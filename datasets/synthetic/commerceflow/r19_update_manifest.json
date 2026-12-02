@@ -1,0 +1,32 @@
+{
+  "base_revision": "R18",
+  "target_revision": "R19",
+  "queries": {
+    "CF012-IE": "I'd like to understand how purchases progress through repeated payment attempts and how failed attempts are followed by subsequent attempts. Show payment requests, authorizations, captures and failures.",
+    "CF086-EE": "I'd like to examine how cancellation-related events occur across all orders. Show checkout submission, order and item cancellations, stock reservations and releases, and failed payments, with one history per order, including orders that were not cancelled.",
+    "CF086-IE": "I'd like to understand how checkout cancellations relate to item cancellations, stock holds and failed payments across purchases, including those that were not cancelled. Show checkout submission, order and item cancellations, stock reservations and releases, and payment failures.",
+    "CF087-EE": "We're investigating how shipments progress through failed and successful quality checks before carrier acceptance. For each shipment, show item assignment, completed and failed quality checks, packing completion, parcel dispatch and carrier acceptance."
+  },
+  "canonical_activity": {
+    "predicate": "inventory_transaction.movement_type = 'RETURN_DAMAGE'",
+    "old": "Returned stock quarantined",
+    "new": "Returned stock placed in damaged inventory"
+  },
+  "case_roles": {
+    "CF008": "Original checkout",
+    "CF097": "Replacement checkout"
+  },
+  "order_grain_cross_shipment_warning": [
+    "CF039",
+    "CF046",
+    "CF092"
+  ],
+  "technical_replay": {
+    "conditions": 188,
+    "passed": 188,
+    "event_rows": 2545966,
+    "changed_conditions": 17,
+    "relabeled_occurrences": 2210
+  },
+  "status": "partial_upload_not_experiment_ready"
+}
