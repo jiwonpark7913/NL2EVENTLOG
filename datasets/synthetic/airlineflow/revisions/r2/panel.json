@@ -1,0 +1,2497 @@
+{
+  "revision": "AirlineFlow-R2-candidate",
+  "base_commit": "a86c8348f6674c2a43100f6f8c6a1bde317878f2",
+  "status": "CANDIDATE_NOT_FROZEN",
+  "main_panel": [
+    {
+      "question_id": "Q13",
+      "text": "For each checked bag on each flight it travels on, extract its acceptance and loading into the aircraft hold as an event log. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Bag Leg",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "bag_scans"
+      ],
+      "gold_group": "G011",
+      "gold_ref": "Q13",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q14",
+      "text": "For each flight segment on a passenger's ticket, create an event log of every checked bag's acceptance and loading into the aircraft hold.",
+      "case_entity": "Passenger Leg",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "bag_legs",
+        "bag_scans"
+      ],
+      "gold_group": "G012",
+      "gold_ref": "Q14",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q15",
+      "text": "I'd like to see when individual bags are accepted and loaded for each operating flight. Create an event log of every bag acceptance and aircraft-hold loading, grouped by individual flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "bag_legs",
+        "bag_scans",
+        "passenger_legs"
+      ],
+      "gold_group": "G013",
+      "gold_ref": "Q15",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q16",
+      "text": "For each visit to a security checkpoint, create an event log of queue entry, screening start and screening completion. I want to examine waiting and screening times. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Security Visit",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "security_events"
+      ],
+      "gold_group": "G014",
+      "gold_ref": "Q16",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q17",
+      "text": "For each flight segment on a passenger's ticket, create an event log of every security queue entry, screening start and screening completion.",
+      "case_entity": "Passenger Leg",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G015",
+      "gold_ref": "Q17",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q18",
+      "text": "When do passengers for each individual operating flight go through security? Build an event log of all passenger queue entries, screening starts and screening completions for each flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "passenger_legs",
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G016",
+      "gold_ref": "Q18",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q19",
+      "text": "How long do passengers take from check-in to successful boarding? For each flight segment on a passenger's ticket, extract completed check-in and confirmed boarding events. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Passenger Leg",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Passenger Boarding Confirmed"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "passenger_actions"
+      ],
+      "gold_group": "G017",
+      "gold_ref": "Q19",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q20",
+      "text": "Build an event log for each ticket so I can follow check-in and successful boarding across its flights. Include every completed check-in and confirmed boarding event.",
+      "case_entity": "Ticket",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Passenger Boarding Confirmed"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "passenger_legs"
+      ],
+      "gold_group": "G018",
+      "gold_ref": "Q20",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q21",
+      "text": "I want to see how travellers booked together progress through departure processing. For each reservation, create an event log of every associated passenger's completed check-ins and confirmed boardings.",
+      "case_entity": "Booking",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Passenger Boarding Confirmed"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "passenger_actions",
+        "passenger_legs",
+        "tickets"
+      ],
+      "gold_group": "G019",
+      "gold_ref": "Q21",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q22",
+      "text": "For each flight segment on a passenger's ticket, show successful boarding confirmations and rejected scans in an event log so I can examine scan outcomes.",
+      "case_entity": "Passenger Leg",
+      "mode": "EE",
+      "activities": [
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "passenger_actions"
+      ],
+      "gold_group": "G020",
+      "gold_ref": "Q22",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q23",
+      "text": "Which tickets have rejected scans as well as successful boarding records? Create an event log per ticket containing all confirmed boarding events and rejected scans, including tickets with no rejections.",
+      "case_entity": "Ticket",
+      "mode": "EE",
+      "activities": [
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "passenger_legs"
+      ],
+      "gold_group": "G021",
+      "gold_ref": "Q23",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q24",
+      "text": "I'd like to identify reservations with rejected boarding scans and see how those records relate to successful boardings. For each reservation, extract every associated rejected scan and boarding confirmation, including reservations without rejections.",
+      "case_entity": "Booking",
+      "mode": "EE",
+      "activities": [
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "passenger_actions",
+        "passenger_legs",
+        "tickets"
+      ],
+      "gold_group": "G022",
+      "gold_ref": "Q24",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q25",
+      "text": "For each aircraft turnaround, build an event log with only completion of cabin cleaning, completion of refuelling, completion of catering loading, confirmed closure of the baggage loading operation, the next departing flight's gate boarding session start and the next departing flight's gate boarding session close. I want to examine the ground-service completion and gate-boarding milestones.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Catering Loading Complete",
+        "Baggage Loading Close",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "turnarounds"
+      ],
+      "gold_group": "G023",
+      "gold_ref": "Q25",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q26",
+      "text": "I want to examine the preparation and departure milestones. Include only completion of cabin cleaning, completion of refuelling, the next departing flight's gate boarding session start, the next departing flight's gate boarding session close, the next departing flight's actual off-block and the next departing flight's actual take-off in an event log for each aircraft turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Off-block",
+        "Take-off",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G024",
+      "gold_ref": "Q26",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q27",
+      "text": "I want to examine the preparation and departure milestones. For each aircraft turnaround, extract an event log of only completion of cabin cleaning, completion of refuelling, the next departing flight's gate boarding session close, aircraft readiness, the next departing flight's actual off-block and the next departing flight's actual take-off.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Off-block",
+        "Take-off",
+        "Boarding Close",
+        "Aircraft Ready"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G025",
+      "gold_ref": "Q27",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q28",
+      "text": "I want to see how ground services and the next flight's boarding are coordinated. Include only completion of passenger disembarkation, completion of baggage unloading, completion of cabin cleaning, completion of refuelling, the next departing flight's gate boarding session start and the next departing flight's gate boarding session close in an event log for each aircraft turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Disembarkation Complete",
+        "Baggage Unloading Complete",
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "turnarounds"
+      ],
+      "gold_group": "G026",
+      "gold_ref": "Q28",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q29",
+      "text": "I want to see how ground services and the next flight's boarding are coordinated. For each aircraft turnaround, extract an event log of only the arriving flight's actual landing, the arriving flight's actual in-block, completion of passenger disembarkation, completion of baggage unloading, the next departing flight's gate boarding session start and the next departing flight's gate boarding session close.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Disembarkation Complete",
+        "Baggage Unloading Complete",
+        "Landing",
+        "In-block",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G027",
+      "gold_ref": "Q29",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q30",
+      "text": "For each aircraft turnaround, build an event log with only the arriving flight's actual landing, the arriving flight's actual in-block, the overall start of ground-handling coordination, completion of passenger disembarkation, completion of baggage unloading and the next departing flight's gate boarding session start. I want to see how ground services and the next flight's boarding are coordinated.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Disembarkation Complete",
+        "Baggage Unloading Complete",
+        "Landing",
+        "In-block",
+        "Boarding Start",
+        "Handling Start"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G028",
+      "gold_ref": "Q30",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q31",
+      "text": "I want to examine the timing of passenger security processing alongside gate boarding and departure preparation. For each flight departing after a turnaround, extract an event log of only individual passengers' security screening starts, individual passengers' security screening completions, gate boarding session start and gate boarding session close.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Screening Start",
+        "Screening Complete",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G029",
+      "gold_ref": "Q31",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.028699",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q32",
+      "text": "For each flight departing after a turnaround, build an event log with only completed passenger check-ins, individual passengers' security screening completions, gate boarding session start and gate boarding session close. I want to examine the timing of passenger security processing alongside gate boarding and departure preparation.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Screening Complete",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_actions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G030",
+      "gold_ref": "Q32",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.029125",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q33",
+      "text": "I want to examine the timing of passenger security processing alongside gate boarding and departure preparation. Include only completed passenger check-ins, individual passengers' security screening completions, gate boarding session close and aircraft readiness in an event log for each flight departing after a turnaround.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Screening Complete",
+        "Boarding Close",
+        "Aircraft Ready"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_actions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G031",
+      "gold_ref": "Q33",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.029125",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q34",
+      "text": "For each flight departing after a turnaround, build an event log with only individual passengers' security queue entries, individual passengers' security screening completions, gate boarding session start and gate boarding session close. I want to examine the timing of passengers' security and departure preparation milestones.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Complete",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G032",
+      "gold_ref": "Q34",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.028625",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q35",
+      "text": "I want to examine the timing of passengers' security and departure preparation milestones. Include only individual passengers' security screening completions, gate boarding session start, confirmed individual passenger boardings and gate boarding session close in an event log for each flight departing after a turnaround.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_actions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G033",
+      "gold_ref": "Q35",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.029638",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q36",
+      "text": "I want to examine the timing of passengers' security and departure preparation milestones. For each flight departing after a turnaround, extract an event log of only individual passengers' security screening completions, confirmed individual passenger boardings, gate boarding session close and aircraft readiness.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Boarding Close",
+        "Aircraft Ready"
+      ],
+      "logical_depth": 3,
+      "physical_join_depth": 2,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "boarding_sessions",
+        "passenger_actions",
+        "passenger_legs",
+        "security_events",
+        "security_visits",
+        "turnarounds"
+      ],
+      "gold_group": "G034",
+      "gold_ref": "Q36",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.029638",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q37",
+      "text": "For each aircraft turnaround, create an event log with the actual start and completion of cabin cleaning. I want to measure how long the cleaning takes.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G035",
+      "gold_ref": "Q37",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q38",
+      "text": "I want to understand how long ground services take and, where applicable, how they overlap. Include only actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling and completion of refuelling in an event log for each aircraft turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G036",
+      "gold_ref": "Q38",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q39",
+      "text": "I want to understand how long ground services take and, where applicable, how they overlap. For each aircraft turnaround, extract an event log of only actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of catering loading, completion of catering loading, actual start of baggage loading and confirmed closure of the baggage loading operation.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G037",
+      "gold_ref": "Q39",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q40",
+      "text": "For each aircraft turnaround, build an event log with actual start of passenger disembarkation, completion of passenger disembarkation, actual start of baggage unloading, completion of baggage unloading, actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of catering loading, completion of catering loading, actual start of baggage loading and confirmed closure of the baggage loading operation. I want to understand how long ground services take and, where applicable, how they overlap. No other events are needed.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close",
+        "Disembarkation Start",
+        "Disembarkation Complete",
+        "Baggage Unloading Start",
+        "Baggage Unloading Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G038",
+      "gold_ref": "Q40",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q41",
+      "text": "I want to examine how ground services lead into the next departure. Include only confirmed closure of the baggage loading operation and the next departing flight's actual off-block in an event log for each aircraft turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G039",
+      "gold_ref": "Q41",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q42",
+      "text": "I want to examine how ground services lead into the next departure. For each aircraft turnaround, extract an event log of only actual start of baggage loading, confirmed closure of the baggage loading operation, the next departing flight's actual off-block and the next departing flight's actual take-off.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G040",
+      "gold_ref": "Q42",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q43",
+      "text": "For each aircraft turnaround, build an event log with actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of baggage loading, confirmed closure of the baggage loading operation, the next departing flight's actual off-block and the next departing flight's actual take-off. I want to examine how ground services lead into the next departure. No other events are needed.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off",
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G041",
+      "gold_ref": "Q43",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q44",
+      "text": "I want to examine how ground services lead into the next departure. Include only actual start of passenger disembarkation, completion of passenger disembarkation, actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of catering loading, completion of catering loading, actual start of baggage loading, confirmed closure of the baggage loading operation, the next departing flight's actual off-block and the next departing flight's actual take-off in an event log for each aircraft turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off",
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Disembarkation Start",
+        "Disembarkation Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G042",
+      "gold_ref": "Q44",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q45",
+      "text": "I want to examine passenger processing alongside the aircraft's ground services. For each flight departing after a turnaround, extract an event log of only completion of cabin cleaning and confirmed individual passenger boardings. Ground services are those performed during the turnaround that prepared the flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Passenger Boarding Confirmed"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "handling_jobs",
+        "passenger_actions",
+        "passenger_legs",
+        "turnarounds"
+      ],
+      "gold_group": "G043",
+      "gold_ref": "Q45",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.030581",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q46",
+      "text": "For each flight departing after a turnaround, build an event log with completed passenger check-ins, actual start of cabin cleaning, completion of cabin cleaning and confirmed individual passenger boardings. I want to examine passenger processing alongside the aircraft's ground services. No other events are needed. Ground services are those performed during the turnaround that prepared the flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Passenger Boarding Confirmed",
+        "Cabin Cleaning Start",
+        "Check-in Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "handling_jobs",
+        "passenger_actions",
+        "passenger_legs",
+        "turnarounds"
+      ],
+      "gold_group": "G044",
+      "gold_ref": "Q46",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.030035",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q47",
+      "text": "I want to examine passenger processing alongside the aircraft's ground services. Include only completed passenger check-ins, actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of catering loading, completion of catering loading and confirmed individual passenger boardings in an event log for each flight departing after a turnaround. Ground services are those performed during the turnaround that prepared the flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Passenger Boarding Confirmed",
+        "Cabin Cleaning Start",
+        "Check-in Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "handling_jobs",
+        "passenger_actions",
+        "passenger_legs",
+        "turnarounds"
+      ],
+      "gold_group": "G045",
+      "gold_ref": "Q47",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.084998",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q48",
+      "text": "I want to examine passenger processing alongside the aircraft's ground services. For each flight departing after a turnaround, extract an event log of only completed passenger check-ins, actual start of baggage unloading, completion of baggage unloading, actual start of cabin cleaning, completion of cabin cleaning, actual start of refuelling, completion of refuelling, actual start of catering loading, completion of catering loading, actual start of baggage loading, confirmed closure of the baggage loading operation and confirmed individual passenger boardings. Ground services are those performed during the turnaround that prepared the flight.",
+      "case_entity": "Flight",
+      "mode": "EE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Passenger Boarding Confirmed",
+        "Cabin Cleaning Start",
+        "Check-in Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close",
+        "Baggage Unloading Start",
+        "Baggage Unloading Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 2,
+      "used_tables": [
+        "handling_jobs",
+        "passenger_actions",
+        "passenger_legs",
+        "turnarounds"
+      ],
+      "gold_group": "G046",
+      "gold_ref": "Q48",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.134066",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q49",
+      "text": "For each checked bag on each flight, build an event log containing its acceptance and individual loading into the aircraft hold. I'd like to measure the time in baggage handling. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Bag Leg",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "bag_scans"
+      ],
+      "gold_group": "G011",
+      "gold_ref": "Q49",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q50",
+      "text": "For each checked bag on each flight, reconstruct its recorded handling journey until it reaches the aircraft hold, so I can measure the handling time. Return an event log. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Bag Leg",
+      "mode": "EI",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "bag_scans"
+      ],
+      "gold_group": "G011",
+      "gold_ref": "Q50",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q51",
+      "text": "I want to measure checked baggage handling time. Create an event log of individual checked-bag acceptance and loading into the aircraft hold. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Bag Leg",
+      "mode": "IE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "bag_scans"
+      ],
+      "gold_group": "G011",
+      "gold_ref": "Q51",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Existing implicit case: independently assess alternate plausible case notions; do not approve based on fixture-only identity coincidence."
+    },
+    {
+      "question_id": "Q53",
+      "text": "Create an event log for each visit to a security checkpoint with queue entry, screening start and screening completion. I need to separate waiting time from screening time. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Security Visit",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "security_events"
+      ],
+      "gold_group": "G014",
+      "gold_ref": "Q53",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q54",
+      "text": "For each security checkpoint visit, reconstruct the recorded process in an event log so I can measure waiting time and actual screening time separately. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Security Visit",
+      "mode": "EI",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "security_events"
+      ],
+      "gold_group": "G014",
+      "gold_ref": "Q54",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q55",
+      "text": "I want to compare waiting time with actual screening time at airport security. Build an event log containing queue entry, screening start and screening completion. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Security Visit",
+      "mode": "IE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "security_events"
+      ],
+      "gold_group": "G014",
+      "gold_ref": "Q55",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Existing implicit case: independently assess alternate plausible case notions; do not approve based on fixture-only identity coincidence."
+    },
+    {
+      "question_id": "Q57",
+      "text": "For each flight segment on a passenger's ticket, create an event log of completed check-in, security queue entry, screening start and completion, rejected gate scans and confirmed boarding, including passengers without rejected scans. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Passenger Leg",
+      "mode": "EE",
+      "activities": [
+        "Check-in Complete",
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G047",
+      "gold_ref": "Q57",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q58",
+      "text": "For each flight segment on a passenger’s ticket, reconstruct the passenger’s own recorded departure processing from check-in through waiting and screening at security to boarding or the last recorded step if boarding was not completed. Include unsuccessful attempts; exclude individual baggage tracking. Return an event log.",
+      "case_entity": "Passenger Leg",
+      "mode": "EI",
+      "activities": [
+        "Check-in Complete",
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G047",
+      "gold_ref": "Q58",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q59",
+      "text": "I want to understand travellers' departure journeys for their flights. Create an event log of completed check-in, security queue entry, screening start and completion, rejected gate scans and confirmed boarding, including travellers without rejected scans. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Passenger Leg",
+      "mode": "IE",
+      "activities": [
+        "Check-in Complete",
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G047",
+      "gold_ref": "Q59",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Existing implicit case: independently assess alternate plausible case notions; do not approve based on fixture-only identity coincidence."
+    },
+    {
+      "question_id": "Q61",
+      "text": "For each turnaround, I want the arriving flight's actual airborne time. Return an event log with its actual take-off at the origin and landing here.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G048",
+      "gold_ref": "Q61",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q62",
+      "text": "For each turnaround, how long was the next departing flight airborne? Extract its actual take-off here and landing at its destination as an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G049",
+      "gold_ref": "Q62",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q63",
+      "text": "How much time passes between an arriving aircraft's landing and its next take-off? For each turnaround, create an event log of the arriving flight's actual landing and the next departing flight's actual take-off.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G050",
+      "gold_ref": "Q63",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q64",
+      "text": "For each turnaround, I need the block time of the arriving flight. Create an event log of its actual off-block at the origin and in-block here.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G051",
+      "gold_ref": "Q64",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q65",
+      "text": "I'd like to compare the block time of the next departing flight across turnarounds. Include its actual off-block here and in-block at its destination in an event log for each turnaround.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G052",
+      "gold_ref": "Q65",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q66",
+      "text": "For each turnaround, how long did the aircraft occupy the stand? Create an event log containing only the arriving flight's actual in-block and the next departing flight's actual off-block.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G053",
+      "gold_ref": "Q66",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q67",
+      "text": "For each turnaround, measure the arriving flight's elapsed time from gate boarding session close at its origin to actual landing here. Return those two events in an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G054",
+      "gold_ref": "Q67",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q68",
+      "text": "For each turnaround, how long did the next departing flight take from gate boarding session close here to actual landing at its destination? Extract those two events as an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G055",
+      "gold_ref": "Q68",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q69",
+      "text": "For each turnaround, how long after the arriving flight's actual landing did the next departing flight's gate boarding session close? Create an event log with those two events.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "Landing",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G056",
+      "gold_ref": "Q69",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q70",
+      "text": "For each turnaround, I want to see the arriving flight's elapsed time from the start of its gate boarding session at the origin to actual in-block here. Extract those two events into an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Boarding Start"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G057",
+      "gold_ref": "Q70",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q71",
+      "text": "For each turnaround, how much time passed from the next departing flight's gate boarding session start here to its actual in-block at the destination? Extract those two events into an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Boarding Start"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G058",
+      "gold_ref": "Q71",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q72",
+      "text": "How soon after an arriving flight was on stand did gate boarding start for the next departing flight? For each turnaround, extract actual inbound in-block and outbound gate boarding session start as an event log.",
+      "case_entity": "Turnaround",
+      "mode": "EE",
+      "activities": [
+        "In-block",
+        "Boarding Start"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G059",
+      "gold_ref": "Q72",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q73",
+      "text": "For each reservation, create an event log of every associated checked bag's acceptance and loading into the aircraft hold across all travellers and operating legs. Preserve partial records and repeated occurrences.",
+      "case_entity": "Booking",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets",
+        "bookings"
+      ],
+      "gold_group": "R2-Q73",
+      "gold_ref": "Q73",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "bag",
+      "terminal_key": "booking_id",
+      "expected_event_count": 11595,
+      "review_note": "Aggregate case chronology, not individual duration pairing. Logical depth 4; optimized physical JOIN depth 3."
+    },
+    {
+      "question_id": "Q74",
+      "text": "For each individual traveller, create an event log of every checked bag's acceptance and loading into the aircraft hold across all of their tickets and flight segments. Preserve partial records and repeated occurrences.",
+      "case_entity": "Passenger",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets",
+        "passengers"
+      ],
+      "gold_group": "R2-Q74",
+      "gold_ref": "Q74",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "bag",
+      "terminal_key": "passenger_id",
+      "expected_event_count": 11595,
+      "review_note": "Aggregate case chronology, not individual duration pairing. Logical depth 4; optimized physical JOIN depth 3."
+    },
+    {
+      "question_id": "Q75",
+      "text": "For each reservation, create an event log of every associated traveller's security queue entries, screening starts and screening completions across all flight segments. Preserve repeated visits and partial records.",
+      "case_entity": "Booking",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets",
+        "bookings"
+      ],
+      "gold_group": "R2-Q75",
+      "gold_ref": "Q75",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "security",
+      "terminal_key": "booking_id",
+      "expected_event_count": 20999,
+      "review_note": "Aggregate case chronology, not individual duration pairing. Logical depth 4; optimized physical JOIN depth 3."
+    },
+    {
+      "question_id": "Q76",
+      "text": "For each individual traveller, create an event log of every security queue entry, screening start and screening completion across all of their tickets and flight segments. Preserve repeated visits and partial records.",
+      "case_entity": "Passenger",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets",
+        "passengers"
+      ],
+      "gold_group": "R2-Q76",
+      "gold_ref": "Q76",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "security",
+      "terminal_key": "passenger_id",
+      "expected_event_count": 20999,
+      "review_note": "Aggregate case chronology, not individual duration pairing. Logical depth 4; optimized physical JOIN depth 3."
+    },
+    {
+      "question_id": "Q77",
+      "text": "For each aircraft turnaround, create an event log that lets me measure the actual duration of cabin cleaning.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G035",
+      "gold_ref": "Q37",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q78",
+      "text": "For each aircraft turnaround, build an event log to compare the actual durations of cabin cleaning and refuelling and determine whether the two jobs overlap.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G036",
+      "gold_ref": "Q38",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q79",
+      "text": "For each aircraft turnaround, create an event log to compare the actual durations and overlap of cabin cleaning, refuelling, catering loading and baggage loading.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G037",
+      "gold_ref": "Q39",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q80",
+      "text": "For each aircraft turnaround, create an event log to measure the actual duration and overlap of every individual ground-service job, excluding gate boarding and overall coordination milestones.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close",
+        "Disembarkation Start",
+        "Disembarkation Complete",
+        "Baggage Unloading Start",
+        "Baggage Unloading Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G038",
+      "gold_ref": "Q40",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q81",
+      "text": "For each aircraft turnaround, create an event log to compare the duration of baggage loading with the taxi-out duration of the next departing flight.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G040",
+      "gold_ref": "Q42",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q82",
+      "text": "For each aircraft turnaround, create an event log to compare cabin-cleaning, refuelling, baggage-loading and next-departure taxi-out durations.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off",
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G041",
+      "gold_ref": "Q43",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q83",
+      "text": "For each aircraft turnaround, create an event log to compare the actual durations of disembarkation, cabin cleaning, refuelling, catering loading, baggage loading and taxi-out of the next departing flight.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off",
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Disembarkation Start",
+        "Disembarkation Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G042",
+      "gold_ref": "Q44",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q84",
+      "text": "For each turnaround, create the event log needed to measure the actual airborne time of the arriving flight, rather than its block time.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G048",
+      "gold_ref": "Q61",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q85",
+      "text": "For each turnaround, create the event log needed to measure the actual airborne time of the next departing flight, rather than its block time.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G049",
+      "gold_ref": "Q62",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q86",
+      "text": "For each turnaround, create the event log needed to measure the arriving flight's actual block time, rather than its airborne time.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G051",
+      "gold_ref": "Q64",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q87",
+      "text": "For each turnaround, create the event log needed to measure the next departing flight's actual block time, rather than its airborne time.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G052",
+      "gold_ref": "Q65",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.500000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q88",
+      "text": "For each turnaround, create an event log to measure the total time the aircraft occupies the stand, rather than the duration of its individual ground-service jobs.",
+      "case_entity": "Turnaround",
+      "mode": "EI",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G053",
+      "gold_ref": "Q66",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q89",
+      "text": "For each flight segment on a passenger's ticket, reconstruct the recorded gate admission outcomes in an event log, including unsuccessful attempts as well as eventual admission where recorded.",
+      "case_entity": "Passenger Leg",
+      "mode": "EI",
+      "activities": [
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "passenger_actions"
+      ],
+      "gold_group": "G020",
+      "gold_ref": "Q22",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q90",
+      "text": "For each reservation, reconstruct the recorded checked-baggage handling journey until the bags reach the aircraft hold, across all its travellers and flights. Preserve repeated occurrences and partial records.",
+      "case_entity": "Booking",
+      "mode": "EI",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets",
+        "bookings"
+      ],
+      "gold_group": "R2-Q73",
+      "gold_ref": "Q73",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "source_kind": "bag",
+      "terminal_key": "booking_id",
+      "expected_event_count": 11595,
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q91",
+      "text": "For each individual traveller, reconstruct the recorded checked-baggage handling journey until the bags reach the aircraft hold, across all tickets and flights. Preserve repeated occurrences and partial records.",
+      "case_entity": "Passenger",
+      "mode": "EI",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "tickets",
+        "passengers"
+      ],
+      "gold_group": "R2-Q74",
+      "gold_ref": "Q74",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "source_kind": "bag",
+      "terminal_key": "passenger_id",
+      "expected_event_count": 11595,
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q92",
+      "text": "For each reservation, reconstruct the recorded airport-security process across its travellers and flights in an event log, retaining the milestones that distinguish queueing from active screening. Preserve repeated visits and partial records.",
+      "case_entity": "Booking",
+      "mode": "EI",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets",
+        "bookings"
+      ],
+      "gold_group": "R2-Q75",
+      "gold_ref": "Q75",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "source_kind": "security",
+      "terminal_key": "booking_id",
+      "expected_event_count": 20999,
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q93",
+      "text": "For each individual traveller, reconstruct the recorded airport-security process across all tickets and flights in an event log, retaining the milestones that distinguish queueing from active screening. Preserve repeated visits and partial records.",
+      "case_entity": "Passenger",
+      "mode": "EI",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 4,
+      "physical_join_depth": 3,
+      "max_total_join_depth": 3,
+      "used_tables": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets"
+      ],
+      "logical_path": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "tickets",
+        "passengers"
+      ],
+      "gold_group": "R2-Q76",
+      "gold_ref": "Q76",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "source_kind": "security",
+      "terminal_key": "passenger_id",
+      "expected_event_count": 20999,
+      "review_note": "No event list; infer required milestones from analytic objective. Reject if scope/granularity is not defensible."
+    },
+    {
+      "question_id": "Q94",
+      "text": "I want to understand how an aircraft is prepared between its arrival and its next departure. Create an event log containing cabin-cleaning completion, refuelling completion, catering-loading completion, confirmed baggage-loading closure, and the next flight's gate boarding start and close.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Catering Loading Complete",
+        "Baggage Loading Close",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "turnarounds"
+      ],
+      "gold_group": "G023",
+      "gold_ref": "Q25",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q95",
+      "text": "I want to examine the preparation of an aircraft for its next departure after arrival. Create an event log containing cabin-cleaning completion, refuelling completion, the next flight's gate boarding start and close, actual off-block and actual take-off.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Off-block",
+        "Take-off",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G024",
+      "gold_ref": "Q26",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q96",
+      "text": "I want to understand how the arrival-side services of an aircraft relate to boarding its next flight. Create an event log with disembarkation completion, baggage-unloading completion, cabin-cleaning completion, refuelling completion, and the next flight's gate boarding start and close.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Disembarkation Complete",
+        "Baggage Unloading Complete",
+        "Cabin Cleaning Complete",
+        "Refuelling Complete",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "turnarounds"
+      ],
+      "gold_group": "G026",
+      "gold_ref": "Q28",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q97",
+      "text": "I want to examine how an arriving aircraft progresses toward boarding its next flight. Create an event log with the arriving flight's actual landing and in-block, disembarkation completion, baggage-unloading completion, and the next flight's gate boarding start and close.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Disembarkation Complete",
+        "Baggage Unloading Complete",
+        "Landing",
+        "In-block",
+        "Boarding Start",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G027",
+      "gold_ref": "Q29",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q98",
+      "text": "I want to compare whether cabin cleaning and refuelling overlap during the same aircraft ground stay. Create an event log containing the actual start and completion of cabin cleaning and of refuelling.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G036",
+      "gold_ref": "Q38",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q99",
+      "text": "I want to compare how four ground services overlap while an aircraft is on the ground between successive flights. Create an event log with actual start and completion of cabin cleaning, refuelling and catering loading, plus actual baggage-loading start and confirmed closure.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Baggage Loading Start",
+        "Baggage Loading Close"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "handling_jobs"
+      ],
+      "gold_group": "G037",
+      "gold_ref": "Q39",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q100",
+      "text": "I want to understand how an aircraft's baggage loading progresses into its next departure. Create an event log containing actual baggage-loading start, confirmed baggage-loading closure, and the next flight's actual off-block and take-off.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G040",
+      "gold_ref": "Q42",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q101",
+      "text": "I want to compare the ground-service work after an aircraft arrives with its eventual departure. Create an event log containing actual start and completion of disembarkation, cabin cleaning, refuelling and catering loading, actual baggage-loading start and confirmed closure, and the next flight's actual off-block and take-off.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Baggage Loading Close",
+        "Off-block",
+        "Baggage Loading Start",
+        "Take-off",
+        "Cabin Cleaning Start",
+        "Cabin Cleaning Complete",
+        "Refuelling Start",
+        "Refuelling Complete",
+        "Catering Loading Start",
+        "Catering Loading Complete",
+        "Disembarkation Start",
+        "Disembarkation Complete"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "handling_jobs",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G042",
+      "gold_ref": "Q44",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q102",
+      "text": "How long does the same aircraft spend between one arrival and its next take-off? Create an event log containing actual landing of the arriving flight and actual take-off of its next departing flight.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Landing",
+        "Take-off"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G050",
+      "gold_ref": "Q63",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q103",
+      "text": "How long is the same aircraft on stand between an arrival and its next departure? Create an event log containing only actual inbound in-block and actual outbound off-block.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "In-block",
+        "Off-block"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G053",
+      "gold_ref": "Q66",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q104",
+      "text": "I want to measure how soon an arriving aircraft reaches the end of boarding for its next flight. Create an event log containing actual inbound landing and the next flight's gate boarding close.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "Landing",
+        "Boarding Close"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G056",
+      "gold_ref": "Q69",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    },
+    {
+      "question_id": "Q105",
+      "text": "I want to measure how soon boarding begins for the same aircraft's next flight after arrival at the stand. Create an event log containing actual inbound in-block and the next flight's gate boarding start.",
+      "case_entity": "Turnaround",
+      "mode": "IE",
+      "activities": [
+        "In-block",
+        "Boarding Start"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "boarding_sessions",
+        "movement_reports",
+        "turnarounds"
+      ],
+      "gold_group": "G059",
+      "gold_ref": "Q72",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "1.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW",
+      "review_note": "Case implied by paired arrival/next departure or ground-stay analysis; reject if a competing case is defensible. Never accept based solely on accidental 1:1 equivalence."
+    }
+  ],
+  "supplementary_l20": [
+    {
+      "question_id": "Q106",
+      "text": "For each airline operating the aircraft, create an event log of every associated checked bag's acceptance and loading into the aircraft hold, across all operating flights. Preserve partial records and repeated occurrences.",
+      "case_entity": "Operating Airline",
+      "mode": "EE",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": null,
+      "physical_join_depth": 4,
+      "max_total_join_depth": 4,
+      "used_tables": [
+        "bag_scans",
+        "bag_legs",
+        "passenger_legs",
+        "flight_dispatch",
+        "aircraft"
+      ],
+      "gold_group": "R2-Q106",
+      "gold_ref": "Q106",
+      "db_variant": "l20",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "bag",
+      "terminal_key": "airline_id",
+      "expected_event_count": 11595,
+      "review_note": "Supplementary only: authored four physical joins via flight resource assignment and aircraft operator; no proven minimum across all SQL rewrites. Airline-level aggregated chronology, not individual durations; small number of airline cases."
+    },
+    {
+      "question_id": "Q107",
+      "text": "For each airline operating the aircraft, create an event log of every associated passenger's security queue entries, screening starts and screening completions across all operating flights. Preserve repeated visits and partial records.",
+      "case_entity": "Operating Airline",
+      "mode": "EE",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": null,
+      "physical_join_depth": 4,
+      "max_total_join_depth": 4,
+      "used_tables": [
+        "security_events",
+        "security_visits",
+        "passenger_legs",
+        "flight_dispatch",
+        "aircraft"
+      ],
+      "gold_group": "R2-Q107",
+      "gold_ref": "Q107",
+      "db_variant": "l20",
+      "pilot_occurrence_overlap": "PENDING_RECOMPUTE",
+      "review_status": "PENDING_SQL_REPLAY_AND_INDEPENDENT_REVIEW",
+      "source_kind": "security",
+      "terminal_key": "airline_id",
+      "expected_event_count": 20999,
+      "review_note": "Supplementary only: authored four physical joins via flight resource assignment and aircraft operator; no proven minimum across all SQL rewrites. Airline-level aggregated chronology, not individual durations; small number of airline cases."
+    }
+  ],
+  "diagnostic_only": [
+    {
+      "question_id": "Q52",
+      "text": "How long does checked baggage take to reach the aircraft hold after passengers hand it over? Build an event log for this analysis from the individual baggage records. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Bag Leg",
+      "mode": "II",
+      "activities": [
+        "Bag Accepted",
+        "Bag Loaded"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "bag_scans"
+      ],
+      "gold_group": "G011",
+      "gold_ref": "Q52",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q56",
+      "text": "How much time do travellers spend waiting for security compared with the screening itself? Create an event log that lets me measure both durations. Preserve recorded partial traces; do not invent missing events.",
+      "case_entity": "Security Visit",
+      "mode": "II",
+      "activities": [
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete"
+      ],
+      "logical_depth": 1,
+      "physical_join_depth": 0,
+      "max_total_join_depth": 0,
+      "used_tables": [
+        "security_events"
+      ],
+      "gold_group": "G014",
+      "gold_ref": "Q56",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    },
+    {
+      "question_id": "Q60",
+      "text": "How do travellers progress through their own recorded departure processing from check-in through airport security, including waiting, to boarding or their last recorded step if boarding is not completed? Create an event log including unsuccessful attempts, excluding individual baggage tracking.",
+      "case_entity": "Passenger Leg",
+      "mode": "II",
+      "activities": [
+        "Check-in Complete",
+        "Queue Entry",
+        "Screening Start",
+        "Screening Complete",
+        "Passenger Boarding Confirmed",
+        "Scan Rejected"
+      ],
+      "logical_depth": 2,
+      "physical_join_depth": 1,
+      "max_total_join_depth": 1,
+      "used_tables": [
+        "passenger_actions",
+        "security_events",
+        "security_visits"
+      ],
+      "gold_group": "G047",
+      "gold_ref": "Q60",
+      "db_variant": "l15",
+      "pilot_occurrence_overlap": "0.000000",
+      "review_status": "PENDING_INDEPENDENT_SEMANTIC_REVIEW"
+    }
+  ],
+  "counts": {
+    "EE": 55,
+    "EI": 20,
+    "IE": 15
+  },
+  "notes": [
+    "Existing files and evaluation results are unchanged. New panel is opt-in only.",
+    "New query aliases share their reference gold; group-aware statistical inference required.",
+    "II excluded from main panel. Q51/Q55/Q59 and all new IE require independent adjudication.",
+    "Depth 4 logical attribution is not equivalent to four physical JOINs. L20 supplementary four-JOIN cases must not be pooled with L15.",
+    "Pilot overlap for new derived Gold not yet recomputed; inherited overlap for same-Gold paraphrases is unchanged."
+  ]
+}
