@@ -1,3 +1,3 @@
 # CommerceFlow
 
-R21 core schema migration is available in [r21_migration](r21_migration/README.md). This is not a complete benchmark upload; do not use this directory as model input until the full dataset and experiment manifests are published.
+[CommerceFlow R21.1 model inputs and questions](r21_1/README.md) are available for the frozen benchmark. The earlier R21 physical-schema migration is retained in [r21_migration](r21_migration/README.md).

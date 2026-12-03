@@ -1,0 +1,46 @@
+{
+  "dataset": "CommerceFlow R21.1",
+  "status": "frozen",
+  "release_date_kst": "2026-12-04",
+  "public_scope": "model inputs and public questions",
+  "primary_scenarios": 70,
+  "primary_requests": 120,
+  "reference_replay": {
+    "conditions_passed": 188,
+    "total_conditions": 188,
+    "occurrences_summed_over_conditions": 2382841
+  },
+  "database_integrity": "verified across four levels",
+  "L20": {
+    "tables": 20,
+    "columns": 190,
+    "rows": 90322
+  },
+  "model_archive": {
+    "name": "CommerceFlow_R21_1_Model_Inputs.zip",
+    "bytes": 7311091,
+    "sha256": "300d4755c039d5ae063f498040df6ceba8496efa13323ef3b5577a88c8d448db"
+  },
+  "question_register": {
+    "name": "CommerceFlow_R21_Queries_Only.csv",
+    "sha256": "b608ba24b96096423cfce60e66ccaa906b1f0525f4f20d660781acc98e2a9c10"
+  },
+  "model_input_hashes": {
+    "L05": {
+      "db_sha256": "0d0dd97fdbf9e910b1c98d7044db4ed38b6475d5a424e377b233ba2ded8557de",
+      "dd_sha256": "8db228293c1a2071456dd51124a19453dc194ce9a40422b5df3bd1cae3d8671c"
+    },
+    "L10": {
+      "db_sha256": "258549e5764774861649ce845c47c5f394d7a6b6be344780d5d03accf94c0967",
+      "dd_sha256": "a87c267d0e20fc476339f450180fccdafe4af52640fde87bdcd541f33656ad51"
+    },
+    "L15": {
+      "db_sha256": "4d8540ea32593268e2a3fb10561653394a722bafb6301776202360d3a3318693",
+      "dd_sha256": "bf83e3e684da4479e06848a77eccfa6360b00dfa1682b58f6e0151a211f6e0a8"
+    },
+    "L20": {
+      "db_sha256": "e23d45b0206827d36a49d7ef309262db346d7fe79b0f19f7e0ce975a5df85e07",
+      "dd_sha256": "4e36d78b29dd742716fdc2c5f65c0ae72006cab1ca3e5b270c88eddd64e36981"
+    }
+  }
+}
