@@ -1,0 +1,29 @@
+{
+  "depots": {
+    "readable_name": "Depot",
+    "definition": "One logistics depot business entity.",
+    "columns": {
+      "commissioned_at": {
+        "definition": "Actual commissioning time of the depot."
+      }
+    }
+  },
+  "transfers": {
+    "readable_name": "Transfer",
+    "definition": "One package transfer business entity between two depots.",
+    "columns": {
+      "sender_id": {
+        "definition": "Sender depot for this transfer."
+      },
+      "receiver_id": {
+        "definition": "Receiver depot for this transfer."
+      },
+      "dispatched_at": {
+        "definition": "Actual time that this transfer was dispatched."
+      },
+      "received_at": {
+        "definition": "Actual time that this transfer was received."
+      }
+    }
+  }
+}

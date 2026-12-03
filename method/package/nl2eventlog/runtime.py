@@ -1,0 +1,181 @@
+"""Construct, persist and reuse a database-bound Event Extraction Graph."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter
+
+from nl2eventlog.eeg.evidence_graph_storage import GRAPH_SCHEMA_VERSION
+from nl2eventlog.common.artifacts import digest, read, value_digest, write
+from nl2eventlog.configuration import RUNTIME_SETTINGS, SETTINGS
+from nl2eventlog.common.runtime_input_contract import RuntimeInputError, require_public_path, sanitize_dictionary, validate_runtime_graph
+from nl2eventlog.common.schema_metadata import database_fingerprint
+from nl2eventlog.eeg.eeg_store import EEGStore
+from nl2eventlog.eeg.evidence_graph_cache import _file_digest, load_or_build
+from nl2eventlog.eeg.evidence_graph_storage import digest_bytes, json_bytes, read_eeg_layers
+from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
+from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import ROLES, SCHEMAS
+
+from nl2eventlog.step2_retrieve_and_interpret.runtime import interpret
+from nl2eventlog.step3_execute.extraction import extract, prepare_extraction
+from nl2eventlog.common.llm_usage import chat_settings
+
+METHOD_VERSION = '1.1.0'
+ROOT = Path(__file__).resolve().parent
+HAIKU = SETTINGS['default_model']
+
+
+@dataclass(frozen=True)
+class PreparedEEG:
+    """A verified graph and index bound to a database snapshot."""
+
+    graph: dict
+    index: EEGStore
+    identity: dict
+
+
+def release_identity():
+    """PURPOSE: Pin shipped runtime source, prompts and role schemas.
+    INPUT: Local release tree. OUTPUT: Canonical source and contract digests without credentials.
+    """
+    source = list(ROOT.rglob('*.py'))
+    templates = list((ROOT/'prompts').rglob('*.md'))
+    def inventory(files):
+        """PURPOSE: Hash shipped files. INPUT: Package paths. OUTPUT: Relative paths mapped to byte digests."""
+        return {str(p.relative_to(ROOT)): digest(p) for p in sorted(files)}
+    return {'method': METHOD_VERSION, 'source_sha256': value_digest(inventory(source)),
+            'prompt_sha256': value_digest(inventory(templates)),
+            'runtime_settings_sha256': digest(RUNTIME_SETTINGS),
+            'schema_sha256': value_digest({role: SCHEMAS[role] for role in ROLES})}
+
+
+def release_public_path(path):
+    """PURPOSE: Check the release's explicit inference boundary before any input read.
+    INPUT: Public artifact path. OUTPUT: Resolved path or a rejection of known evaluator assets.
+    """
+    location = require_public_path(path)
+    if ({part.casefold() for part in location.parts} & {'gold', 'evaluator', 'evaluator_only', 'references'}
+            or location.name.casefold().startswith(('gold.', 'reference.', 'gold_', 'reference_'))):
+        raise RuntimeInputError('Evaluator-only file cannot be a release input')
+    return location
+
+def public_identity(database, dictionary):
+    """PURPOSE: Bind exact standalone SQLite and Original DD bytes before inference.
+    INPUT: Public database and dictionary paths. OUTPUT: Their hashes. Rejects an active WAL.
+    """
+    database, dictionary = map(release_public_path, (database, dictionary))
+    wal = database.with_name(database.name + '-wal')
+    if wal.exists() and wal.stat().st_size:
+        raise ValueError('Release requests require a standalone immutable SQLite snapshot')
+    return {'database_sha256': digest(database), 'dictionary_sha256': digest(dictionary)}
+
+
+def prepare_eeg(database, dictionary, *, build_client=None, config=None, cache=None, snapshot=None):
+    """PURPOSE: Load a verified EEG or use the existing request-independent construction cache.
+    INPUT: Public DB/DD paths, optional build client/config and a captured snapshot directory.
+    OUTPUT: Graph, checked read-only Index and exact DB/DD/graph/configuration identity.
+    """
+    database, dictionary = map(release_public_path, (database, dictionary))
+    inputs = public_identity(database, dictionary)
+    if snapshot is None:
+        config = config or DbuConfig(model=HAIKU)
+        store = load_or_build(database, dictionary, client=build_client, config=config,
+                                 directory=cache)
+        location = Path(store.cache_audit['directory'])
+        cache_manifest = read(location/'manifest.json')
+        graph, _ = read_eeg_layers(location, cache_manifest['artifacts'])
+        graph_hash, index_hash = value_digest(graph), digest(store.path)
+        origin = store.cache_audit['status']
+        construction = cache_manifest.get('construction')
+        if (cache_manifest['contract']['database_digest'] != inputs['database_sha256']
+                or cache_manifest['contract']['dictionary']['digest'] != digest_bytes(json_bytes(read(dictionary)))):
+            raise ValueError('Database or dictionary changed during EEG preparation')
+    else:
+        directory = release_public_path(snapshot)
+        manifest = read(release_public_path(directory/'snapshot.json'))
+        graph = read(release_public_path(directory/'eeg.json'))
+        index_file = release_public_path(directory/'index.sqlite')
+        graph_hash, index_hash = value_digest(graph), digest(index_file)
+        if (manifest['eeg_sha256'], manifest['index_sha256']) != (graph_hash, index_hash):
+            raise ValueError('EEG or Index differs from its snapshot manifest')
+        if any(manifest.get(key, value) != value for key, value in inputs.items()):
+            raise ValueError('Snapshot DB/DD hashes differ from supplied inputs')
+        store = EEGStore(index_file, manifest.get('index_snapshot_id', graph_hash))
+        origin = 'supplied_snapshot'
+        construction = manifest.get('construction')
+    if graph.get('schema_graph_version') != GRAPH_SCHEMA_VERSION:
+        raise ValueError('EEG schema changed; rebuild the snapshot from its source database and dictionary')
+    validate_runtime_graph(graph)
+    _, dd_audit = sanitize_dictionary(read(dictionary))
+    if graph.get('input_contract_audit', {}).get('input_sha256') != dd_audit['input_sha256']:
+        raise ValueError('Original DD does not match the EEG construction input')
+    if graph.get('database_fingerprint') != database_fingerprint(database):
+        raise ValueError('Database does not match the prepared EEG')
+    if config is not None and value_digest(graph.get('build_configuration')) != value_digest(vars(config)):
+        raise ValueError('EEG construction configuration differs from the requested configuration')
+    with store.open(database):
+        pass
+    identity = {**inputs, 'eeg_sha256': graph_hash, 'index_sha256': index_hash,
+                'index_snapshot_id': store.snapshot_id, 'origin': origin, 'construction': construction,
+                'database_fingerprint': graph['database_fingerprint'],
+                'construction_configuration': graph.get('build_configuration'),
+                'construction_configuration_sha256': value_digest(graph.get('build_configuration'))}
+    return PreparedEEG(graph, store, identity)
+
+
+def run(database, question, *, eeg, client, model, encoder=None):
+    """PURPOSE: Interpret and extract using a prepared EEG and one configured provider.
+    INPUT: SQLite snapshot, original request, prepared EEG, provider and optional CPU encoder.
+    OUTPUT: Stage receipt with terminal outcome and reproducibility hashes.
+    """
+    started = perf_counter()
+    database = release_public_path(database)
+    if eeg.identity['database_fingerprint'] != database_fingerprint(database):
+        raise ValueError('Prepared EEG belongs to another database snapshot')
+    if eeg.identity['database_sha256'] != _file_digest(database):
+        raise ValueError('Prepared EEG database bytes changed')
+    result = interpret(database, question, index=eeg.index, client=client, model=model, encoder=encoder)
+    result['process_interpretation'] = result['outcome'].get('pi')
+    closure = prepare_extraction(database, eeg.index, result['outcome'])
+    result['outcome'] = extract(database, closure)
+    result['elapsed_seconds'] = perf_counter() - started
+    settings = {'id': model, 'chat': chat_settings(model), 'effort': getattr(client, 'effort', None)}
+    receipt = {**release_identity(), **eeg.identity, 'model': model, 'model_settings': settings,
+               'model_settings_sha256': value_digest(settings),
+               'wire_sha256': [value_digest(call['prompt']) for call in result['calls']],
+               'terminal_status': result['outcome']['status']}
+    return {**result, 'release': receipt}
+
+
+def save_eeg(eeg, directory):
+    """PURPOSE: Copy a prepared EEG and verified Index to a reusable snapshot directory.
+    INPUT: Prepared EEG and a new destination. OUTPUT: Snapshot with its identity manifest.
+    """
+    from shutil import copy2
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=False)
+    write(directory/'eeg.json', eeg.graph)
+    copy2(eeg.index.path, directory/'index.sqlite')
+    if digest(directory/'index.sqlite') != eeg.identity['index_sha256']:
+        raise ValueError('EEG Index changed before publication')
+    write(directory/'snapshot.json', eeg.identity)
+
+
+def save_release(result, directory, eeg):
+    """PURPOSE: Publish a new standalone result and a reusable verified EEG snapshot.
+    INPUT: Completed method receipt, new output directory and prepared public EEG.
+    OUTPUT: Manifest, PI, ESpec, validation and accepted SQL/CSV when available.
+    """
+    from nl2eventlog.__main__ import write_event_artifacts
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=False)
+    save_eeg(eeg, directory/'eeg')
+    outcome = result['outcome']
+    write(directory/'process_information.json', outcome.get('pi'))
+    write(directory/'extraction_specification.json', outcome.get('es'))
+    write(directory/'verification.json', {'structural': outcome.get('structural'),
+                                          'execution_review': outcome.get('execution_review')})
+    if outcome['status'] == 'accepted':
+        write_event_artifacts(directory, {'sql': outcome['sql'], 'event_log': outcome['rows']}, 'event_log.csv')
+    write(directory/'receipt.json', result)
+    write(directory/'manifest.json', result['release'])

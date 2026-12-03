@@ -1,0 +1,37 @@
+{
+  "protocol_version": "activity-semantics-v1",
+  "decisions": {
+    "equivalent": {
+      "exact_semantic_match": "Exact semantic match",
+      "lexical_variation": "Lexical variation",
+      "synonym": "Synonym",
+      "paraphrase": "Paraphrase",
+      "abbreviation": "Abbreviation",
+      "contextually_valid_omission": "Contextually valid omission",
+      "alternative_equivalent_expression": "Alternative but equivalent expression",
+      "supported_activity_refinement": "Source-supported refinement at granularity permitted by the request"
+    },
+    "non_equivalent": {
+      "incorrect_business_event": "Incorrect business event",
+      "incorrect_business_object": "Incorrect business object",
+      "lifecycle_phase_error": "Lifecycle phase error",
+      "temporal_semantics_error": "Temporal semantics error",
+      "occurrence_condition_error": "Occurrence condition error",
+      "activity_granularity_error": "Activity granularity error",
+      "unsupported_semantic_interpretation": "Unsupported semantic interpretation",
+      "incorrect_contextual_interpretation": "Incorrect contextual interpretation"
+    },
+    "insufficient_evidence": {
+      "missing_business_context": "Missing business context",
+      "missing_extraction_evidence": "Missing extraction evidence",
+      "ambiguous_activity_expression": "Ambiguous activity expression",
+      "ambiguous_event_correspondence": "Ambiguous event correspondence",
+      "insufficient_data_dictionary_information": "Insufficient data dictionary information"
+    }
+  },
+  "labels": {
+    "equivalent": "Equivalent",
+    "non_equivalent": "Non-equivalent",
+    "insufficient_evidence": "Insufficient evidence"
+  }
+}

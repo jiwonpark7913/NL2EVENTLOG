@@ -1,0 +1,22 @@
+{
+  "default_model": "claude-haiku-5-5",
+  "provider_timeout_seconds": 180,
+  "anthropic_effort": "medium",
+  "anthropic_native_max_requests": 400,
+  "interpretation": {
+    "max_calls": 32,
+    "max_estimated_input_tokens": 240000,
+    "max_completion_tokens_per_role": 16000,
+    "role_context_prechecks": {"gpt-4o-mini": 128000, "gpt-4o": 128000}
+  },
+  "implicit_case": {
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "device": "cpu",
+    "bm25_k1": 1.2,
+    "bm25_b": 0.75,
+    "character_ngram_sizes": [2, 3, 4],
+    "minimum_dense_cosine": 0.35,
+    "rrf_constant": 60
+  }
+}

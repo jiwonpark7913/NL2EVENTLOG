@@ -1,0 +1,53 @@
+{
+  "method": "1.1.0",
+  "source_sha256": "75275cdc66e1a0628dd0ba57a127b613be5223006d51b9755ce54aa8bb72a1e5",
+  "prompt_sha256": "a13bc78196a0b9b7ed4e3ff75998a3a5f3bdc0a4071065f3b5ae34afc37d7105",
+  "runtime_settings_sha256": "dcacdbb066dd04628265c9aa86ea325a099c52265832177614008625afaa98ac",
+  "schema_sha256": "c5908a3059f7d2850259227d439b2bf3a3dd94b37ff088b224ddbc63825059a3",
+  "activity_rubric_sha256": "c4d887a0d76d6e2aa4030f6436097c87dbff7012fedd69f11f606c2d18fcf442",
+  "metric_definitions_sha256": "58d35b93e67e783cee12db2d59146704b21dd27949c2a379e6efef26f1a3324b",
+  "locks_sha256": {
+    "requirements-embedding.lock": "baf646fb0a9091048816a120c1f96e25a763c7b3d0c7184b3f237c70fc66b348",
+    "requirements.lock": "0464039389d4ad46dbdee2f3af6e1917bb270fc266f90e9d667cc6de82dd12b0"
+  },
+  "embedding": {
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "device": "cpu"
+  },
+  "changed_files_sha256": {
+    "BISE_NL2EVENTLOG/README.md": "d23bc7948d2e418e84ac07a54341635966acd64bc366d26bf9cf4eff5fc8116a",
+    "BISE_NL2EVENTLOG/nl2eventlog/common/event_definition_eligibility.py": "868f7af0e5ddfc204860cf5652f2383825206f8e47b303729c51c77014bb5e36",
+    "BISE_NL2EVENTLOG/nl2eventlog/eeg/eeg_store.py": "a122d5c0b24656bf5d8fe5ae039943fee3bf09f8aa4e55ebe64f676a847a4ba4",
+    "BISE_NL2EVENTLOG/nl2eventlog/runtime.py": "027a66091bfde42177874918e0fd3a14d539ca18f696fd4615964aa9bfe71f44",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/execute_model_roles.py": "e1727cda8a0180f8228f97f30193c3497c88c9b9366970f98bb7f69af76f018f",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/provisional_evidence.py": "da45fffc2f65a851e63f7f38fe4333e3a440e26742469577f27a7d0b34f50232",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/resolve_history_attribution.py": "32546c8578c6485da7fd53bbc624630c4745ae73bde2574a12752b4c5dd311f0",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/runtime.py": "9eb61781e51aefa6b06b814a9e6389c63648d1a02dc992b0ccde64e77bb46a92",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/selector_choices.py": "c53189cb1799da527c44a98434ca2131c5fdecf4c829bcfffb933a3f7b0d4b23",
+    "BISE_NL2EVENTLOG/nl2eventlog/step3_execute/extraction.py": "88273df874fc20be8e6584148268e09dd5b231924f3bf28fbd4ac267ea1b37a2",
+    "BISE_NL2EVENTLOG/nl2eventlog/step3_execute/materialize_extraction_specification.py": "ceb5f87c7bd9c496b4bfc6d13b5086613418255ed1f95811d2335b1e65f79ba4",
+    "BISE_NL2EVENTLOG/nl2eventlog/step3_execute/retrieve_extraction_bindings.py": "655513238dc745b91f44a5858daf91cd0597c6f9e61a8278fe309ade5e008e3a",
+    "BISE_NL2EVENTLOG/pyproject.toml": "49340c7666d7738d815b9ec623acd125043df2f0029280e56f1f760a8721417b",
+    "BISE_NL2EVENTLOG/tests/test_runtime.py": "6f66b23733f7a0f16c0ecbc2d35c38c467e44a8c9a231f4eed22f2c495ac98e6",
+    "BISE_WRITING/NL2EventLog_Final_main_v1.1.0.pdf": "2aacbe4e8509728c8335ce9c6bc4a322cf6870d74deb337245e55023aa088925",
+    "BISE_WRITING/NL2EventLog_Final_supplement_v1.1.0.pdf": "aa6f82680af8e92dd6b73d1fdbdfa4fbf26549a6dfe1af52f4ffbf4273e7b49d",
+    "BISE_WRITING/method.md": "1160ae298d9718756bc3270c41c883c80a052babb20752dd65be8443eefe575d",
+    "BISE_WRITING/method_ko.md": "6037d415105aea24f1eb717150c40aeecfcd610b3be8b0a38c567381da675749"
+  },
+  "removed_files": [
+    "BISE_NL2EVENTLOG/nl2eventlog/common/project_recovered_events.py",
+    "BISE_NL2EVENTLOG/nl2eventlog/prompts/step2_retrieve_and_interpret/resolve_selected_meanings.md",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/recover_unresolved_events.py",
+    "BISE_NL2EVENTLOG/nl2eventlog/step2_retrieve_and_interpret/resolve_provisional.py"
+  ],
+  "manuscript_base_sha256": {
+    "BISE_WRITING/NL2EventLog_Final_main (17).pdf": "2409308c26c9d4f83763bfd537cba1eec84557284be1e4c81a1b698cda26393e",
+    "BISE_WRITING/NL2EventLog_Final_supplement (13).pdf": "92759fb3054443842214f59644cae02b456f584c9a4a19979edc01e7bf321d5b"
+  },
+  "previous_release": {
+    "method": "1.0.0",
+    "archive": "NL2EVENTLOG_ARCHIVE/BISE_NL2EVENTLOG_1.0.0_pre_alignment.tar.gz",
+    "archive_sha256": "06490602091b051e917ebd17cf461e8b45e0649ff954dbe6528cc962caccc502"
+  }
+}

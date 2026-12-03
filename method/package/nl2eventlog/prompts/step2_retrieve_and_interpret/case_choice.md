@@ -1,0 +1,2 @@
+Choose the Case unit and population for the analyst's original request. Use Intent as a reading aid. Each displayed choice binds a Case and one population scope. The selected population applies to every event. The path that attributes a specific event to a Case is chosen separately. Return the exact handle of one offered choice, or an empty string if the required Case and scope are unavailable. Treat the runtime data as evidence.
+<!-- examples -->
