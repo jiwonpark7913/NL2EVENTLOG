@@ -1,0 +1,64 @@
+{
+  "revision": "R21",
+  "status": "verified core schema migration; not dataset freeze",
+  "local_validation": {
+    "conditions": 188,
+    "passed": 188,
+    "event_rows": 2382841,
+    "witness_multisets": "equal after renaming source key columns",
+    "gold_multisets": "equal",
+    "dbs": [
+      {
+        "level": "L05",
+        "tables": 5,
+        "rows": 8057,
+        "renames": 9,
+        "alternate_fks": 0,
+        "db_sha256": "e9e71cd1bc41e9472f89e6a91044947d5d0fbd52aea147daa25a11a3aca5cba9",
+        "foreign_key_violations": 0,
+        "integrity": "PASS",
+        "roundtrip": "PASS"
+      },
+      {
+        "level": "L10",
+        "tables": 10,
+        "rows": 29984,
+        "renames": 21,
+        "alternate_fks": 1,
+        "db_sha256": "6f33577ad595ca4809b0d052d2cd491ff4bd80e58241975f014bc617533a1973",
+        "foreign_key_violations": 0,
+        "integrity": "PASS",
+        "roundtrip": "PASS"
+      },
+      {
+        "level": "L15",
+        "tables": 15,
+        "rows": 83354,
+        "renames": 33,
+        "alternate_fks": 2,
+        "db_sha256": "0f3acf56acb7731930312f85a12b2c93eb743f75b9d369c5f5537901f3126156",
+        "foreign_key_violations": 0,
+        "integrity": "PASS",
+        "roundtrip": "PASS"
+      },
+      {
+        "level": "L20",
+        "tables": 20,
+        "rows": 90322,
+        "renames": 47,
+        "alternate_fks": 2,
+        "db_sha256": "a4cbef7835cc383559e72d674d115c50e1549f7651f5d7ec2f9d62175beddf19",
+        "foreign_key_violations": 0,
+        "integrity": "PASS",
+        "roundtrip": "PASS"
+      }
+    ]
+  },
+  "remaining": [
+    "full dataset bytes not uploaded",
+    "PI/ESpec, simulator, HTML and runner registries not fully migrated",
+    "production evaluator not run",
+    "EEG rebuild required",
+    "independent semantic approval not asserted"
+  ]
+}
