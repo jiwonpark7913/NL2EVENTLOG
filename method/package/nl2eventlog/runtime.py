@@ -1,11 +1,13 @@
 """Construct, persist and reuse a database-bound Event Extraction Graph."""
 
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from time import perf_counter
 
 from nl2eventlog.eeg.evidence_graph_storage import GRAPH_SCHEMA_VERSION
 from nl2eventlog.common.artifacts import digest, read, value_digest, write
+from nl2eventlog.common.local_semantic_embeddings import local_semantic_encoder
 from nl2eventlog.configuration import RUNTIME_SETTINGS, SETTINGS
 from nl2eventlog.common.runtime_input_contract import RuntimeInputError, require_public_path, sanitize_dictionary, validate_runtime_graph
 from nl2eventlog.common.schema_metadata import database_fingerprint
@@ -15,11 +17,11 @@ from nl2eventlog.eeg.evidence_graph_storage import digest_bytes, json_bytes, rea
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
 from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import ROLES, SCHEMAS
 
-from nl2eventlog.step2_retrieve_and_interpret.runtime import interpret
+from nl2eventlog.step2_retrieve_and_interpret.representation import CASE_INSTRUCTIONS, EEGViews, INTENT_INSTRUCTIONS
 from nl2eventlog.step3_execute.extraction import extract, prepare_extraction
 from nl2eventlog.common.llm_usage import chat_settings
 
-METHOD_VERSION = '1.1.0'
+METHOD_VERSION = '1.2.0'
 ROOT = Path(__file__).resolve().parent
 HAIKU = SETTINGS['default_model']
 
@@ -32,6 +34,17 @@ class PreparedEEG:
     index: EEGStore
     identity: dict
 
+    @cached_property
+    def stage2_views(self):
+        """PURPOSE: Prepare the Pilot's reusable views from the verified EEG.
+        INPUT: This prepared snapshot and the configured local semantic encoder.
+        OUTPUT: One reusable T3 view, or an error before role inference if its encoder is unavailable.
+        """
+        encoder, identity = local_semantic_encoder()
+        if encoder is None:
+            raise RuntimeError(f'T3 requires the local semantic encoder: {identity}')
+        return EEGViews(self.graph, encoder)
+
 
 def release_identity():
     """PURPOSE: Pin shipped runtime source, prompts and role schemas.
@@ -43,7 +56,10 @@ def release_identity():
         """PURPOSE: Hash shipped files. INPUT: Package paths. OUTPUT: Relative paths mapped to byte digests."""
         return {str(p.relative_to(ROOT)): digest(p) for p in sorted(files)}
     return {'method': METHOD_VERSION, 'source_sha256': value_digest(inventory(source)),
-            'prompt_sha256': value_digest(inventory(templates)),
+            'prompt_sha256': value_digest(inventory(templates) | {
+                 'minimal_intent_appendix': value_digest(INTENT_INSTRUCTIONS),
+                 'case_choice_appendix': value_digest(CASE_INSTRUCTIONS),
+             }),
             'runtime_settings_sha256': digest(RUNTIME_SETTINGS),
             'schema_sha256': value_digest({role: SCHEMAS[role] for role in ROLES})}
 
@@ -122,6 +138,16 @@ def prepare_eeg(database, dictionary, *, build_client=None, config=None, cache=N
     return PreparedEEG(graph, store, identity)
 
 
+def interpret_prepared(database, question, *, eeg, client, model, encoder=None):
+    """PURPOSE: Apply the registered T3 representation in the public interpretation path.
+    INPUT: Request, prepared EEG, model client and optional configured encoder.
+    OUTPUT: The frozen Stage 2 receipt and bound PI using both Pilot switches.
+    """
+    views = eeg.stage2_views if encoder is None else EEGViews(eeg.graph, encoder)
+    return views.interpret(database, question, index=eeg.index, client=client, model=model,
+                           summary=True, case_context=True)
+
+
 def run(database, question, *, eeg, client, model, encoder=None):
     """PURPOSE: Interpret and extract using a prepared EEG and one configured provider.
     INPUT: SQLite snapshot, original request, prepared EEG, provider and optional CPU encoder.
@@ -133,7 +159,7 @@ def run(database, question, *, eeg, client, model, encoder=None):
         raise ValueError('Prepared EEG belongs to another database snapshot')
     if eeg.identity['database_sha256'] != _file_digest(database):
         raise ValueError('Prepared EEG database bytes changed')
-    result = interpret(database, question, index=eeg.index, client=client, model=model, encoder=encoder)
+    result = interpret_prepared(database, question, eeg=eeg, client=client, model=model, encoder=encoder)
     result['process_interpretation'] = result['outcome'].get('pi')
     closure = prepare_extraction(database, eeg.index, result['outcome'])
     result['outcome'] = extract(database, closure)

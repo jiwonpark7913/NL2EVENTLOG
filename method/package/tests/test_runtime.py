@@ -14,7 +14,7 @@ from nl2eventlog.common.artifacts import digest, read, value_digest, write
 from nl2eventlog.evaluation.scoring import evaluate
 from nl2eventlog.runtime import HAIKU, prepare_eeg, save_eeg
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
-from nl2eventlog.step2_retrieve_and_interpret.activity_case_evidence import case_mode, compact_evidence
+from nl2eventlog.step2_retrieve_and_interpret.activity_case_evidence import case_mode
 from nl2eventlog.step2_retrieve_and_interpret.runtime import interpret
 from nl2eventlog.step2_retrieve_and_interpret.serialize_role_payloads import restore_payload
 from nl2eventlog.step3_execute.compile_event_log_sql import compile_es
@@ -34,19 +34,16 @@ def test_case_routing_and_complete_event_delivery(example):
     explicit, implicit = [read(example/qid/'receipt.json') for qid in ('explicit', 'implicit')]
     assert explicit['activity_aware_case']['case_mode'] == 'explicit'
     assert not explicit['activity_aware_case']['applied']
-    trace = implicit['activity_aware_case']
-    assert trace['case_mode'] == 'implicit' and trace['ranking'] == 'ranked'
-    eeg = prepare_eeg(example/'source.sqlite', example/'dictionary.json', snapshot=example/'eeg')
-    with eeg.index.open(example/'source.sqlite') as lookup:
-        candidates = compact_evidence(lookup, [card['id'] for card in implicit['case_catalog']])
-    assert set(trace['ed_order']) == {card['id'] for card in candidates['event_catalog']}
-    assert len(trace['ed_order']) == len(candidates['event_catalog'])
+    assert implicit['activity_aware_case']['case_mode'] == 'implicit'
     assert explicit['retrieval'] == implicit['retrieval']
     for value in (explicit, implicit):
         assert [call['role'] for call in value['calls']] == ['minimal_intent', 'case_choice', 'event_choices']
-        for call in value['calls']:
-            assert ('activity_case_evidence' in call['prompt']['user']) == (
-                call['role'] == 'case_choice' and value is implicit)
+        intent, case, event = (call['prompt']['user'] for call in value['calls'])
+        assert '"eeg_summary"' in intent
+        assert '"related_events"' in case
+        assert '"activity_case_evidence"' not in case
+        assert '"related_events"' not in event
+        assert value['activity_aware_case']['added_event_role_profiles']
         assert {row['role'] for row in value['selected_attribution']} == {'sender', 'receiver'}
     for field in ('pi', 'sql', 'rows'):
         assert explicit['outcome'][field] == implicit['outcome'][field]
@@ -227,6 +224,8 @@ def test_cli_build_and_reuse(tmp_path, monkeypatch):
     eeg, output = tmp_path/'eeg', tmp_path/'run'
     assert main(['build', *base, '--cache', str(tmp_path/'cache'), '--output', str(eeg)]) == 0
     before = len(client.roles)
+    monkeypatch.setattr('nl2eventlog.runtime.local_semantic_encoder',
+                        lambda: (ExampleEncoder(), {'status': 'available'}))
     assert main(['extract', *base, '--eeg', str(eeg), '--output', str(output), '--question', EXPLICIT]) == 0
     assert client.roles[before:] == ['minimal_intent', 'case_choice', 'event_choices']
     assert len((output/'event_log.csv').read_text().splitlines()) == 5

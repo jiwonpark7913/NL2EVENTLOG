@@ -1,5 +1,11 @@
 # Official NL2EventLog method
 
+**NL2EventLog 1.2.0** is the default source release. Use the [package and CLI](package/README.md) and its [release manifest](package/freeze.json). The first role receives a reusable EEG Summary, and the second role receives compact Event and role evidence while preserving all Case and scope candidates. The Event selection and deterministic execution contracts continue to use the preserved three-role pipeline.
+
+Install and test from `method/package` using the dependency locks in that directory. Configure the locally available sentence embedding model before running `nl2eventlog extract`. The [1.1.0 T0 tag](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/nl2eventlog-v1.1.0/method/package) preserves the prior package and its tests.
+
+## Historical Refreshed S0 release
+
 **Refreshed S0 v1.0.0** constructs an Event Extraction Graph (EEG), interprets one natural-language request and deterministically extracts and validates a case-centric event log from a read-only SQLite database.
 
 - [Method specification](runtime/COMPLETE_METHODOLOGY_SPEC.md)

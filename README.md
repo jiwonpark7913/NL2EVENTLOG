@@ -6,7 +6,7 @@ This repository publishes benchmark databases, questions, reference extractions 
 
 ## Official method
 
-[Refreshed S0 v1.0.0](method/) is the source release for EEG construction, process interpretation and deterministic event log extraction. The standalone CLI and evaluation runner use the same runtime.
+[NL2EventLog 1.2.0](method/) is the default method for EEG construction, process interpretation and deterministic event log extraction. The release manifest records the T3 representation and verification evidence.
 
 ## Start with a dataset
 
