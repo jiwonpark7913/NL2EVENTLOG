@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "tests_run": 15,
+  "failures": 0,
+  "errors": 0,
+  "runner_sha256": "51063889e8c97b0d21b620373b0fd09bce3dbb726e4ed3f3aed7fb89532441ae",
+  "tests_sha256": "f77a4bfeab6b1986adc27f2c772cf0c17ec3a28e55c51f0d68e00c91e56ea261",
+  "python": "3.12.16",
+  "sqlite": "3.53.1",
+  "tests": [
+    "test_edited_validation_metadata_is_blocked",
+    "test_eeg_reuse_after_metadata_only_commit",
+    "test_external_evaluator_requires_same_commit_pin",
+    "test_missing_builder_provenance_is_blocked",
+    "test_missing_external_evaluator_is_blocked",
+    "test_mixed_commit_is_blocked_before_inference",
+    "test_old_launcher_is_rejected",
+    "test_question_id_is_registered_and_can_contain_hyphen",
+    "test_rehashed_local_inventory_cannot_admit_wrong_dictionary",
+    "test_remote_fetch_failure_has_blocked_manifest",
+    "test_stale_database_is_blocked_before_inference",
+    "test_stale_eeg_is_blocked_before_inference",
+    "test_valid_prepare_and_resume_without_remote_fetch",
+    "test_wrong_dictionary_is_blocked_before_inference",
+    "test_wrong_external_evaluator_is_blocked"
+  ],
+  "fixture": "temporary local Git, synthetic SQLite and ZIP; no real evaluator Gold content",
+  "model_calls": 0,
+  "provider_credentials_read": false,
+  "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_runner.py",
+  "review": "independent focused review closed identified provenance and reuse issues"
+}

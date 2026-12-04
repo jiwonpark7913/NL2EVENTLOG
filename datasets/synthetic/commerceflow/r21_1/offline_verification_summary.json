@@ -1,0 +1,60 @@
+{
+  "dataset": "CommerceFlow R21.1",
+  "verification_kind": "offline delivered-archive replay and scorer compatibility",
+  "release_content_changed": false,
+  "verification_source_commit": "4854e9534bfffcd5b68d51746c1688025e92eafb",
+  "method_version": "1.2.0",
+  "method_tree_oid": "da2b7996cca3b5802c0ba4f5085147da6653842e",
+  "benchmark_archive_sha256": "81599d8c420e07e5b3838c99748f8169db6c3629ea514c22c4b057d191922359",
+  "verified_checksum_files": 1652,
+  "scenario_level_conditions": 188,
+  "reference_scenarios": 94,
+  "event_occurrences": 2382841,
+  "repeated_triple_additional_occurrences": 38747,
+  "reference_check_results": {
+    "PI_ESpec": {
+      "PASS": 188
+    },
+    "SQL_log": {
+      "PASS": 188
+    },
+    "witness": {
+      "PASS": 188
+    },
+    "simulator_ledger": {
+      "PASS": 188
+    },
+    "graphs": {
+      "PASS": 188
+    }
+  },
+  "replayed_csv_identical_to_frozen_receipt": true,
+  "reconstructed_level_manifests_byte_identical": 4,
+  "primary_requests": 120,
+  "primary_scenarios": 70,
+  "primary_modes": {
+    "EE": 70,
+    "EI": 25,
+    "IE": 25
+  },
+  "primary_request_level_conditions": {
+    "L05": 16,
+    "L10": 36,
+    "L15": 60,
+    "L20": 120
+  },
+  "scorer_regressions_passed": 9,
+  "scorer_regressions_total": 9,
+  "zero_support_request_checks": {
+    "L15": 15,
+    "L20": 15
+  },
+  "new_model_inference_calls": 0,
+  "new_paid_api_cost_usd": 0,
+  "limits": [
+    "No model-specific EEG build or comparative performance run was made.",
+    "Full native CommerceFlow EEG/PI component scoring was not established.",
+    "Independent human semantic sign-off is not recorded.",
+    "Browser rendering and the as-of robustness fixture were not rerun in this continuation."
+  ]
+}

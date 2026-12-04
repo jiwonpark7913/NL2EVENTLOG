@@ -2,7 +2,7 @@
   "dataset": "CommerceFlow R21.1",
   "status": "frozen",
   "release_date_kst": "2026-12-04",
-  "public_scope": "model inputs and public questions",
+  "public_scope": "model inputs, public questions, guarded execution code and aggregate verification; evaluator contents remain external",
   "primary_scenarios": 70,
   "primary_requests": 120,
   "reference_replay": {
@@ -42,5 +42,33 @@
       "db_sha256": "e23d45b0206827d36a49d7ef309262db346d7fe79b0f19f7e0ce975a5df85e07",
       "dd_sha256": "4e36d78b29dd742716fdc2c5f65c0ae72006cab1ca3e5b270c88eddd64e36981"
     }
+  },
+  "evaluator_archive": {
+    "name": "CommerceFlow_Benchmark_R21_1.zip",
+    "bytes": 90151962,
+    "sha256": "81599d8c420e07e5b3838c99748f8169db6c3629ea514c22c4b057d191922359",
+    "role": "evaluator_only",
+    "model_input": false,
+    "dataset_content_changed": false,
+    "distribution": "external_user_supplied"
+  },
+  "execution": {
+    "entrypoint": "execution/runner.py",
+    "method_version": "1.2.0",
+    "method_tree_oid": "da2b7996cca3b5802c0ba4f5085147da6653842e",
+    "require_isolated_snapshot": true,
+    "status": "offline_validated",
+    "new_model_inference_calls": 0,
+    "require_same_commit_evaluator_pin": true,
+    "evaluator_source": "explicit local archive matching the exact size and SHA-256 pinned in this commit",
+    "model_performance_status": "not_run_in_this_continuation",
+    "regression_tests_passed": 15,
+    "regression_tests_total": 15
+  },
+  "primary_request_level_conditions": {
+    "L05": 16,
+    "L10": 36,
+    "L15": 60,
+    "L20": 120
   }
 }
