@@ -1,0 +1,961 @@
+{
+  "customer": {
+    "description": "One customer account, containing account attributes and milestone timestamps. Related processing records: cus_veri_hist.",
+    "columns": {
+      "customer_key": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Surrogate customer identifier."
+      },
+      "customer_no": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Account number shown to customers."
+      },
+      "region": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Customer delivery region. SEOUL: Seoul. GYEONGGI: Gyeonggi. BUSAN: Busan. DAEJEON: Daejeon. GWANGJU: Gwangju. DAEGU: Daegu."
+      },
+      "registered_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the account registration was received."
+      },
+      "verified_at": {
+        "declaration": "TEXT",
+        "description": "Time of successful verification, if reached."
+      },
+      "activated_at": {
+        "declaration": "TEXT",
+        "description": "Time the account was first enabled for purchasing, if reached."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Current lifecycle status. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: verified but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+      }
+    }
+  },
+  "seller": {
+    "description": "One marketplace merchant account, containing merchant attributes and milestone timestamps. Related processing records: sel_onb_hist.",
+    "columns": {
+      "merchant_key": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Surrogate merchant identifier."
+      },
+      "seller_no": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Public merchant number."
+      },
+      "region": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Merchant business region. SEOUL: Seoul. GYEONGGI: Gyeonggi. BUSAN: Busan. DAEJEON: Daejeon. GWANGJU: Gwangju. DAEGU: Daegu."
+      },
+      "applied_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Application submission date and time."
+      },
+      "approved_at": {
+        "declaration": "TEXT",
+        "description": "Time of successful approval, if reached."
+      },
+      "activated_at": {
+        "declaration": "TEXT",
+        "description": "Time the approved merchant account was first enabled, if reached."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Current lifecycle status. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: approved but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+      },
+      "storefront_name": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Trading name displayed to marketplace customers."
+      }
+    }
+  },
+  "product": {
+    "description": "Merchant-specific product listing, current commercial terms and milestone timestamps. Related processing records: prd_rev_hist.",
+    "columns": {
+      "item_key": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Surrogate listing identifier."
+      },
+      "merchant_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES seller(merchant_key)",
+        "description": "Merchant owning this listing."
+      },
+      "sku": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Merchant-specific stock keeping code."
+      },
+      "category": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Merchandise category. APPAREL: Apparel. HOME: Home. ELECTRONICS: Electronics. BEAUTY: Beauty. SPORTS: Sports. FOOD: Food."
+      },
+      "current_price_minor": {
+        "declaration": "INTEGER NOT NULL CHECK(current_price_minor>0)",
+        "description": "Current listing price in integer KRW."
+      },
+      "listed_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Submission of a listing for review."
+      },
+      "reviewed_at": {
+        "declaration": "TEXT",
+        "description": "Time of the recorded terminal approval or rejection decision, if reached."
+      },
+      "published_at": {
+        "declaration": "TEXT",
+        "description": "Time the listing first became available for sale, if reached."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Current lifecycle status. PUBLISHED: available for sale. APPROVED_PENDING_PUBLICATION: approved but not yet published. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+      },
+      "listing_title": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Product title used on the seller's listing."
+      }
+    }
+  },
+  "orders": {
+    "description": "Customer checkout header. A checkout may contain products from several merchants.",
+    "columns": {
+      "order_id": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Surrogate order identifier."
+      },
+      "order_no": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Public order number."
+      },
+      "buyer_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES customer(customer_key)",
+        "description": "Purchasing customer."
+      },
+      "prior_checkout": {
+        "declaration": "TEXT UNIQUE REFERENCES orders(order_id) DEFERRABLE INITIALLY DEFERRED",
+        "description": "Earlier checkout replaced by this order."
+      },
+      "shipping_region": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Delivery region supplied at checkout. SEOUL: Seoul. GYEONGGI: Gyeonggi. BUSAN: Busan. DAEJEON: Daejeon. GWANGJU: Gwangju. DAEGU: Daegu."
+      },
+      "created_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time at which checkout was opened."
+      },
+      "submitted_at": {
+        "declaration": "TEXT",
+        "description": "Customer submission of the checkout."
+      },
+      "confirmed_at": {
+        "declaration": "TEXT",
+        "description": "Order confirmation after stock has been secured and payment captured."
+      },
+      "cancelled_at": {
+        "declaration": "TEXT",
+        "description": "Cancellation of the checkout."
+      },
+      "closed_at": {
+        "declaration": "TEXT",
+        "description": "End of fulfillment for this order."
+      },
+      "updated_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Most recent system write to the order record."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Order standing. COMPLETED: All shipped units delivered. PARTIAL_DELIVERY: Some shipments delivered; others returned undelivered. UNDELIVERED: All shipments returned undelivered. CANCELLED_STOCK: Cancelled before payment because insufficient stock. CANCELLED_PAYMENT: Cancelled after exhausted payment attempts. CREATED: Checkout opened. SUBMITTED: Checkout submitted for processing."
+      },
+      "delivery_note": {
+        "declaration": "TEXT",
+        "description": "Delivery instructions supplied by the shopper at checkout."
+      }
+    }
+  },
+  "order_item": {
+    "description": "One line of an order, with historical SKU price and requested quantity.",
+    "columns": {
+      "line_key": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Surrogate order line identifier."
+      },
+      "order_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES orders(order_id)",
+        "description": "Parent order."
+      },
+      "line_no": {
+        "declaration": "INTEGER NOT NULL CHECK(line_no>0)",
+        "description": "Position of the item within its order."
+      },
+      "item_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES product(item_key)",
+        "description": "Purchased listing."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Units requested."
+      },
+      "unit_price_minor": {
+        "declaration": "INTEGER NOT NULL CHECK(unit_price_minor>0)",
+        "description": "Historical purchase unit price in KRW, independent of current catalog price."
+      },
+      "added_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time the line was added to the checkout."
+      },
+      "accepted_at": {
+        "declaration": "TEXT",
+        "description": "When the line was accepted following order confirmation."
+      },
+      "cancelled_at": {
+        "declaration": "TEXT",
+        "description": "Cancellation time of the line."
+      },
+      "closed_at": {
+        "declaration": "TEXT",
+        "description": "When fulfillment of this line ended."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Current observed line state. FULFILLED: All units delivered. PARTIAL_DELIVERY: Some units delivered. UNDELIVERED: All units undelivered. CANCELLED: Cancelled before shipment. ADDED: Requested line awaiting an order decision."
+      }
+    }
+  },
+  "payment": {
+    "description": "One payment attempt for a checkout; failed attempts remain as separate rows.",
+    "columns": {
+      "attempt_ref": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Payment attempt identifier."
+      },
+      "checkout_no": {
+        "declaration": "TEXT NOT NULL REFERENCES orders(order_no)",
+        "description": "Checkout number quoted on the payment request."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER NOT NULL CHECK(attempt_no>0)",
+        "description": "Sequence within the order payment intent."
+      },
+      "method": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Payment instrument category. CARD: Card. WALLET: Digital wallet. TRANSFER: Bank transfer."
+      },
+      "amount_minor": {
+        "declaration": "INTEGER NOT NULL CHECK(amount_minor>0)",
+        "description": "Requested amount in KRW for lines not cancelled at the time of this payment request."
+      },
+      "requested_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Submission time of the payment attempt."
+      },
+      "authorized_at": {
+        "declaration": "TEXT",
+        "description": "Payment provider authorization time, when granted."
+      },
+      "captured_at": {
+        "declaration": "TEXT",
+        "description": "When funds were captured."
+      },
+      "failed_at": {
+        "declaration": "TEXT",
+        "description": "Time of the unsuccessful attempt result."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time the payments service filed the result."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Final attempt result. CAPTURED: Funds captured. FAILED: Payment unsuccessful."
+      }
+    }
+  },
+  "warehouse": {
+    "description": "One physical fulfillment site.",
+    "columns": {
+      "warehouse_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Warehouse identifier."
+      },
+      "warehouse_code": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Operational location code."
+      },
+      "region": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Facility region. SEOUL: Seoul. GYEONGGI: Gyeonggi. BUSAN: Busan. DAEJEON: Daejeon. GWANGJU: Gwangju. DAEGU: Daegu."
+      },
+      "opened_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Facility commencement of operations."
+      },
+      "facility_name": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Site name used on warehouse stationery."
+      }
+    }
+  },
+  "inventory": {
+    "description": "SKU balance at a warehouse as of the snapshot time. Primary key (warehouse_id, product_id).",
+    "columns": {
+      "warehouse_id": {
+        "declaration": "INTEGER NOT NULL REFERENCES warehouse(warehouse_id)",
+        "description": "Warehouse holding the stock."
+      },
+      "product_id": {
+        "declaration": "TEXT NOT NULL REFERENCES product(item_key)",
+        "description": "Listing represented by the stock balance."
+      },
+      "on_hand_qty": {
+        "declaration": "INTEGER NOT NULL CHECK(on_hand_qty>=0)",
+        "description": "Physical sellable units including reserved units."
+      },
+      "reserved_qty": {
+        "declaration": "INTEGER NOT NULL CHECK(reserved_qty>=0)",
+        "description": "Units held for orders but not issued."
+      },
+      "damaged_qty": {
+        "declaration": "INTEGER NOT NULL CHECK(damaged_qty>=0)",
+        "description": "Non-sellable units held separately."
+      },
+      "snapshot_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time the warehouse balance represents."
+      }
+    }
+  },
+  "inv_alloc": {
+    "description": "Units of an order line held at a warehouse. Foreign key (stock_site, stock_item) references inventory (warehouse_id, product_id).",
+    "columns": {
+      "reservation_no": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Reservation identifier."
+      },
+      "sales_line_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES order_item(line_key)",
+        "description": "Order line requesting stock."
+      },
+      "stock_site": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Warehouse holding the reserved stock."
+      },
+      "stock_item": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Listing whose stock was reserved."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Reserved quantity."
+      },
+      "reserved_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the units were set aside for the order line."
+      },
+      "released_at": {
+        "declaration": "TEXT",
+        "description": "Time at which the hold was released without issue."
+      },
+      "consumed_at": {
+        "declaration": "TEXT",
+        "description": "Time the held quantity was committed to outbound fulfillment."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Current reservation disposition. RELEASED: Released without stock issue. CONSUMED: Held units committed to outbound fulfillment. HELD: Stock reserved but not yet committed or released."
+      }
+    }
+  },
+  "inv_txn": {
+    "description": "Warehouse stock journal, with quantities for sellable and damaged stock. Foreign key (site_ref, item_ref) references inventory (warehouse_id, product_id).",
+    "columns": {
+      "movement_ref": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Physical movement identifier."
+      },
+      "site_ref": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Site whose stock changed."
+      },
+      "item_ref": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Listing whose stock changed."
+      },
+      "reservation_ref": {
+        "declaration": "INTEGER REFERENCES inv_alloc(reservation_no)",
+        "description": "Stock reservation associated with the movement."
+      },
+      "transfer_ref": {
+        "declaration": "TEXT",
+        "description": "Dispatch and receipt reference for an inter-site transfer."
+      },
+      "from_site": {
+        "declaration": "INTEGER REFERENCES warehouse(warehouse_id)",
+        "description": "Sending site of a stock transfer."
+      },
+      "to_site": {
+        "declaration": "INTEGER REFERENCES warehouse(warehouse_id)",
+        "description": "Receiving site of a stock transfer."
+      },
+      "movement_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Reason for the inventory posting. OPENING: Opening stock receipt. REPLENISH: Supplier restock receipt. SHIP: Physical issue to outbound shipment. UNDELIVERED_RESTOCK: Undelivered merchandise added to sellable inventory. RETURN_RESTOCK: Customer return accepted as sellable. RETURN_DAMAGE: Customer return placed in damaged stock. T31: Inter-site transfer dispatched from sending site. T32: Inter-site transfer received at destination site."
+      },
+      "on_hand_delta": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed change in sellable physical units."
+      },
+      "damaged_delta": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed change in non-sellable stock."
+      },
+      "occurred_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time of the movement at the site."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Posting time in the stock journal."
+      }
+    }
+  },
+  "carrier_mst": {
+    "description": "One contracted delivery provider.",
+    "columns": {
+      "carrier_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Carrier identifier."
+      },
+      "carrier_code": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Provider code."
+      },
+      "service_class": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Service classification. STANDARD: Standard parcel service. EXPRESS: Expedited service. ECONOMY: Economy parcel service."
+      },
+      "contracted_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Start of the provider agreement."
+      }
+    }
+  },
+  "shipment": {
+    "description": "One outbound shipment from a warehouse, for one order. An order may have multiple shipments.",
+    "columns": {
+      "shipment_ref": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Shipment identifier."
+      },
+      "shipment_no": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Public shipment tracking reference."
+      },
+      "order_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES orders(order_id)",
+        "description": "Order being fulfilled."
+      },
+      "dispatch_site": {
+        "declaration": "INTEGER NOT NULL REFERENCES warehouse(warehouse_id)",
+        "description": "Original dispatch warehouse."
+      },
+      "origin_carrier_id": {
+        "declaration": "INTEGER NOT NULL REFERENCES carrier_mst(carrier_id)",
+        "description": "Origin collection and line-haul provider."
+      },
+      "last_mile_carrier_id": {
+        "declaration": "INTEGER NOT NULL REFERENCES carrier_mst(carrier_id)",
+        "description": "Provider assigned the final delivery."
+      },
+      "created_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Creation of the shipment instruction."
+      },
+      "promised_delivery_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Delivery deadline communicated at shipment creation."
+      },
+      "planned_dispatch_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Dispatch time in the warehouse plan."
+      },
+      "dispatched_at": {
+        "declaration": "TEXT",
+        "description": "When the parcel left the fulfillment site."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Parcel standing. DELIVERED: Recipient received parcel. RETURNED_UNDELIVERED: Undelivered parcel recovered by sender."
+      },
+      "packaging_note": {
+        "declaration": "TEXT",
+        "description": "Packing instructions printed on the parcel worksheet."
+      }
+    }
+  },
+  "shipment_item": {
+    "description": "One reserved portion of an order line assigned to an outbound shipment.",
+    "columns": {
+      "shipment_item_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Shipment line identifier."
+      },
+      "shipment_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES shipment(shipment_ref)",
+        "description": "Containing shipment."
+      },
+      "line_no": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Shipment-local line number."
+      },
+      "sales_line_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES order_item(line_key)",
+        "description": "Original order line."
+      },
+      "reservation_ref": {
+        "declaration": "INTEGER NOT NULL UNIQUE REFERENCES inv_alloc(reservation_no)",
+        "description": "Reservation supplying the quantity in the parcel."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Units assigned to parcel."
+      },
+      "assigned_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the reserved quantity was assigned to the parcel."
+      }
+    }
+  },
+  "wh_task": {
+    "description": "Warehouse work order attempt associated with a shipment; rework receives a new attempt number.",
+    "columns": {
+      "job_no": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Task attempt identifier."
+      },
+      "dispatch_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES shipment(shipment_ref)",
+        "description": "Shipment being prepared."
+      },
+      "task_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Type of work assigned. PICK: Retrieve goods. CHECK: Inspect picked goods. PACK: Pack goods. LABEL: Apply and verify shipping labels. LOAD: Stage and load packed parcel for dispatch."
+      },
+      "scheduled_start_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Start time on the warehouse work schedule."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER NOT NULL CHECK(attempt_no>0)",
+        "description": "Sequence of attempts of this task type within shipment."
+      },
+      "created_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Task issuance time."
+      },
+      "started_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the operator began the assigned work."
+      },
+      "completed_at": {
+        "declaration": "TEXT",
+        "description": "Successful completion of the work."
+      },
+      "failed_at": {
+        "declaration": "TEXT",
+        "description": "Time work ended unsuccessfully."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the work outcome was written to the system."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Task disposition. COMPLETED: Task succeeded. FAILED: Task failed and requires rework."
+      }
+    }
+  },
+  "shp_hist": {
+    "description": "Tracking updates supplied by carriers for individual parcels.",
+    "columns": {
+      "scan_record_no": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Carrier update identifier."
+      },
+      "shipment_no": {
+        "declaration": "TEXT NOT NULL REFERENCES shipment(shipment_no)",
+        "description": "Parcel number supplied by the carrier."
+      },
+      "reported_by": {
+        "declaration": "INTEGER NOT NULL REFERENCES carrier_mst(carrier_id)",
+        "description": "Provider submitting the tracking update."
+      },
+      "event_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Kind of tracking update. ACCEPTED: Carrier accepted parcel. IN_TRANSIT: Parcel entered carrier network. H06: Line-haul provider presented parcel for handover. H07: Final-delivery provider accepted parcel at handover. OUT_FOR_DELIVERY: Parcel sent out on delivery round. ATTEMPTED: Delivery attempted. FAILED_ATTEMPT: Delivery attempt failed. DELIVERED: Recipient received parcel. RETURN_TO_SENDER: Carrier initiated undelivered return. RECEIVED_BACK: Carrier confirms arrival back at the dispatch site."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER",
+        "description": "Delivery round number associated with this update."
+      },
+      "occurred_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time at which the tracking event identified by event_type occurred, as recorded by the carrier."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time at which the marketplace system received the carrier's tracking update."
+      }
+    }
+  },
+  "rtn_req": {
+    "description": "Customer request to return delivered merchandise.",
+    "columns": {
+      "return_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Return request identifier."
+      },
+      "return_no": {
+        "declaration": "TEXT NOT NULL UNIQUE",
+        "description": "Public return reference."
+      },
+      "purchase_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES orders(order_id)",
+        "description": "Original purchase order."
+      },
+      "receipt_site": {
+        "declaration": "INTEGER NOT NULL REFERENCES warehouse(warehouse_id)",
+        "description": "Facility assigned to receive the merchandise."
+      },
+      "pickup_carrier_id": {
+        "declaration": "INTEGER REFERENCES carrier_mst(carrier_id)",
+        "description": "Provider assigned to collect the merchandise."
+      },
+      "reason": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Customer reason category. DEFECT: Product defect. FIT: Size/fit. CHANGE_OF_MIND: Customer preference. WRONG_ITEM: Wrong item."
+      },
+      "requested_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Customer submission time of the return request."
+      },
+      "approved_at": {
+        "declaration": "TEXT",
+        "description": "Authorization time of an accepted request."
+      },
+      "rejected_at": {
+        "declaration": "TEXT",
+        "description": "Denial decision time."
+      },
+      "collected_at": {
+        "declaration": "TEXT",
+        "description": "When authorized merchandise was picked up."
+      },
+      "expected_receipt_at": {
+        "declaration": "TEXT",
+        "description": "Arrival estimate supplied to the returns facility."
+      },
+      "received_at": {
+        "declaration": "TEXT",
+        "description": "Arrival of the goods at the designated return facility."
+      },
+      "closed_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "End of processing for the return request."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Return request standing. CLOSED: Authorized return completed. REJECTED: Request denied."
+      },
+      "customer_comment": {
+        "declaration": "TEXT",
+        "description": "Optional comment supplied by the shopper when opening a return."
+      }
+    }
+  },
+  "return_item": {
+    "description": "Merchandise and quantity claimed against a delivered shipment line.",
+    "columns": {
+      "return_item_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Return line identifier."
+      },
+      "request_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES rtn_req(return_id)",
+        "description": "Parent return request."
+      },
+      "original_line_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id)",
+        "description": "Original physically delivered shipment line."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Quantity requested for return."
+      },
+      "registered_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Registration time of the requested merchandise line."
+      },
+      "inspected_at": {
+        "declaration": "TEXT",
+        "description": "Completion of the merchandise inspection."
+      },
+      "condition_code": {
+        "declaration": "TEXT",
+        "description": "Condition of the inspected units. SELLABLE: Suitable for resale. DAMAGED: Damaged on inspection."
+      },
+      "disposition_ref": {
+        "declaration": "TEXT UNIQUE REFERENCES inv_txn(movement_ref)",
+        "description": "Stock movement resulting from the merchandise inspection."
+      }
+    }
+  },
+  "refund": {
+    "description": "One refund attempt for a delivered return or undelivered shipment line; multiple attempts per refund intent.",
+    "columns": {
+      "refund_attempt_key": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Refund attempt identifier."
+      },
+      "refund_ref": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Stable refund intent reference."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER NOT NULL CHECK(attempt_no>0)",
+        "description": "Attempt sequence within intent."
+      },
+      "capture_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES payment(attempt_ref)",
+        "description": "Original captured payment."
+      },
+      "shipped_line_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id)",
+        "description": "Original shipment line whose units are refunded."
+      },
+      "return_line_ref": {
+        "declaration": "INTEGER REFERENCES return_item(return_item_id)",
+        "description": "Customer return line associated with the refund."
+      },
+      "reason": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Business reason for refund. RETURN: Customer return. UNDELIVERED: Undelivered parcel."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Units covered by refund intent."
+      },
+      "amount_minor": {
+        "declaration": "INTEGER NOT NULL CHECK(amount_minor>0)",
+        "description": "Requested refund in KRW."
+      },
+      "requested_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time the refund attempt was submitted."
+      },
+      "completed_at": {
+        "declaration": "TEXT",
+        "description": "When funds were successfully returned."
+      },
+      "failed_at": {
+        "declaration": "TEXT",
+        "description": "Time at which the refund attempt ended unsuccessfully. NULL if the attempt did not fail."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Time at which the refunds service recorded the attempt outcome in its system."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Final attempt result. COMPLETED: Funds returned. FAILED: Attempt failed."
+      }
+    }
+  },
+  "settlement": {
+    "description": "One merchant settlement batch for a weekly accounting period; signed amounts allow subsequent debits.",
+    "columns": {
+      "batch_no": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Settlement batch identifier."
+      },
+      "merchant_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES seller(merchant_key)",
+        "description": "Merchant being settled."
+      },
+      "period_start": {
+        "declaration": "TEXT NOT NULL",
+        "description": "First instant of the accounting interval (inclusive)."
+      },
+      "period_end": {
+        "declaration": "TEXT NOT NULL",
+        "description": "End boundary of the accounting interval (exclusive)."
+      },
+      "created_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Generation time of the accounting batch."
+      },
+      "approved_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the batch was approved for settlement."
+      },
+      "paid_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Execution time of the merchant credit or debit."
+      },
+      "scheduled_pay_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Payment date and time on the settlement schedule."
+      },
+      "net_minor": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed net KRW; negative amount is merchant debit."
+      },
+      "status": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Final settlement result. SETTLED: Merchant credit, zero reconciliation or debit executed."
+      }
+    }
+  },
+  "stl_item": {
+    "description": "One sale credit or return adjustment in a merchant settlement batch, tied to one shipment line.",
+    "columns": {
+      "settlement_item_id": {
+        "declaration": "INTEGER PRIMARY KEY",
+        "description": "Batch entry identifier."
+      },
+      "batch_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES settlement(batch_no)",
+        "description": "Parent merchant settlement."
+      },
+      "outbound_line_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id)",
+        "description": "Fulfilled line that generated credit or adjustment."
+      },
+      "refund_attempt_ref": {
+        "declaration": "TEXT UNIQUE REFERENCES refund(refund_attempt_key)",
+        "description": "Refund underlying the accounting adjustment."
+      },
+      "entry_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Financial entry type. SALE: Credit for delivered merchandise. RETURN_ADJUSTMENT: Debit and fee reversal for completed customer refund."
+      },
+      "quantity": {
+        "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+        "description": "Units covered by entry."
+      },
+      "gross_minor": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed gross KRW."
+      },
+      "fee_minor": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed platform fee KRW."
+      },
+      "net_minor": {
+        "declaration": "INTEGER NOT NULL",
+        "description": "Signed gross less signed fee, in KRW."
+      },
+      "booked_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "When the accounting entry was posted."
+      }
+    }
+  },
+  "prd_rev_hist": {
+    "description": "Chronological audit trail for product listing review and publication. Each row records one business milestone; revisions and reviews may recur for a listing.",
+    "columns": {
+      "review_record_id": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Unique audit record identifier."
+      },
+      "listing_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES product(item_key)",
+        "description": "Identifier of the product record whose processing is logged."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER",
+        "description": "Processing attempt number within the object. Starts at one; incremented when a revised or retried application is submitted."
+      },
+      "event_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Recorded business action. SUBMITTED: Listing submitted. REVIEW_STARTED: Listing review started. CHANGES_REQUESTED: Listing changes requested. RESUBMITTED: Listing resubmitted. APPROVED: Listing approved. REJECTED: Listing rejected. WITHDRAWN: Listing withdrawn. PUBLISHED: Listing published."
+      },
+      "occurred_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Actual UTC time when the business action occurred."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "UTC time when the system persisted the audit record, which may be later than the business action."
+      },
+      "reason_code": {
+        "declaration": "TEXT",
+        "description": "Optional reason for unsuccessful review or applicant withdrawal. DOCUMENT_INCOMPLETE: incomplete evidence; DETAIL_MISMATCH: inconsistent details; QUALITY_CHECK: listing review check did not meet requirements; POLICY_NOT_MET: policy rejection; APPLICANT_WITHDREW: applicant withdrew."
+      }
+    }
+  },
+  "cus_veri_hist": {
+    "description": "Chronological registration, contact verification and activation records. Each row is a business occurrence; verification can be retried.",
+    "columns": {
+      "verification_record_id": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Unique audit record identifier."
+      },
+      "customer_ref": {
+        "declaration": "TEXT NOT NULL REFERENCES customer(customer_key)",
+        "description": "Identifier of the customer record whose processing is logged."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER",
+        "description": "Processing attempt number within the object. Starts at one; incremented when a revised or retried application is submitted."
+      },
+      "event_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Recorded business action. REGISTERED: Account registered. VERIFICATION_STARTED: Account verification started. VERIFICATION_FAILED: Account verification failed. RETRY_SUBMITTED: Account verification retried. VERIFIED: Account verified. REJECTED: Account verification rejected. WITHDRAWN: Account registration withdrawn. ACTIVATED: Account activated."
+      },
+      "occurred_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Actual UTC time when the business action occurred."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "UTC time when the system persisted the audit record, which may be later than the business action."
+      },
+      "reason_code": {
+        "declaration": "TEXT",
+        "description": "Optional reason for unsuccessful review or applicant withdrawal. DOCUMENT_INCOMPLETE: incomplete evidence; DETAIL_MISMATCH: inconsistent details; QUALITY_CHECK: account verification check did not meet requirements; POLICY_NOT_MET: policy rejection; APPLICANT_WITHDREW: applicant withdrew."
+      }
+    }
+  },
+  "sel_onb_hist": {
+    "description": "Chronological merchant application and review records. Each row is a business occurrence; document revision and repeat review are possible.",
+    "columns": {
+      "onboarding_record_id": {
+        "declaration": "TEXT NOT NULL PRIMARY KEY",
+        "description": "Unique audit record identifier."
+      },
+      "merchant_ref": {
+        "declaration": "INTEGER NOT NULL REFERENCES seller(merchant_key)",
+        "description": "Identifier of the seller record whose processing is logged."
+      },
+      "attempt_no": {
+        "declaration": "INTEGER",
+        "description": "Processing attempt number within the object. Starts at one; incremented when a revised or retried application is submitted."
+      },
+      "event_type": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Recorded business action. APPLIED: Merchant applied. REVIEW_STARTED: Merchant review started. CHANGES_REQUESTED: Merchant changes requested. RESUBMITTED: Merchant resubmitted. APPROVED: Merchant approved. REJECTED: Merchant rejected. WITHDRAWN: Merchant application withdrawn. ACTIVATED: Merchant activated."
+      },
+      "occurred_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "Actual UTC time when the business action occurred."
+      },
+      "recorded_at": {
+        "declaration": "TEXT NOT NULL",
+        "description": "UTC time when the system persisted the audit record, which may be later than the business action."
+      },
+      "reason_code": {
+        "declaration": "TEXT",
+        "description": "Optional reason for unsuccessful review or applicant withdrawal. DOCUMENT_INCOMPLETE: incomplete evidence; DETAIL_MISMATCH: inconsistent details; QUALITY_CHECK: merchant review check did not meet requirements; POLICY_NOT_MET: policy rejection; APPLICANT_WITHDREW: applicant withdrew."
+      }
+    }
+  }
+}
