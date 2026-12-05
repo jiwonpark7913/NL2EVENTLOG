@@ -1,0 +1,150 @@
+{
+  "dataset": "AirlineFlow",
+  "release": "R20261205-RC",
+  "source_commit": "bb1e6f5a8def2fb7c8a1bb712f26cfbad4631261",
+  "fixture": "Stochastic-v2-CompactIDs-20261127",
+  "schema": "Operational v1",
+  "status": "RELEASE_CANDIDATE",
+  "native_integration": "NOT_VERIFIED",
+  "model_input": {
+    "variants": {
+      "l05": {
+        "tables": 5,
+        "columns": 30,
+        "rows": 2100,
+        "database.sqlite": {
+          "path": "variants/l05/database.sqlite",
+          "git_blob_sha": "9a2e8b0be05c83060f17b28df0cbb79b2676405c",
+          "sha256": "f8b84ed512e66a75370c332b1588cf8eb1b8004984d6f313abdeb65d4bf2b826"
+        },
+        "data_dictionary.json": {
+          "path": "variants/l05/data_dictionary.json",
+          "git_blob_sha": "75cb3decf21a07e495dbf3d5775ca85277cd863d",
+          "sha256": "83ec1c099c9cb1509f4fa20bfae18fe6a537dc94751e6eb7c8cd24981a124272"
+        },
+        "schema.sql": {
+          "path": "variants/l05/schema.sql",
+          "git_blob_sha": "622074ccbf13f4deed01702df75f39201eb08a91",
+          "sha256": "c4835fe3b96efaff266fb64b5c9b377024733df5116f019e45c62a6dfedcf0cc"
+        }
+      },
+      "l10": {
+        "tables": 10,
+        "columns": 83,
+        "rows": 34563,
+        "database.sqlite": {
+          "path": "variants/l10/database.sqlite",
+          "git_blob_sha": "02581ea2484555f22dacf10eff6895d325a3a72b",
+          "sha256": "7a01243a1f835ed53792236dbd155e306b64c8b632cffb3a0390bab1f6d1afbc"
+        },
+        "data_dictionary.json": {
+          "path": "variants/l10/data_dictionary.json",
+          "git_blob_sha": "336c4c3083030e325bdcbc1613880d0d5265eab1",
+          "sha256": "e37651a03611f92d406f081d9eeca279110bf1460370f103810493b85f5aaa82"
+        },
+        "schema.sql": {
+          "path": "variants/l10/schema.sql",
+          "git_blob_sha": "63fbea600bdb5a54a28730dbfddd3fc24a46db93",
+          "sha256": "6be1808b5529117ee57e544eab91e2a85759fd2388fcdca92d9a06eb7703f181"
+        }
+      },
+      "l15": {
+        "tables": 15,
+        "columns": 125,
+        "rows": 80077,
+        "database.sqlite": {
+          "path": "variants/l15/database.sqlite",
+          "git_blob_sha": "313e82365dc8442fed2ea5071719e54857a0cb81",
+          "sha256": "4808606306ce77252d7ee4ef5ab3dfb28ca1567df389cfdf0b0a19eab4d72113"
+        },
+        "data_dictionary.json": {
+          "path": "variants/l15/data_dictionary.json",
+          "git_blob_sha": "3020bd067cc8b9c28ae3ad5ddbc6be4786c30258",
+          "sha256": "2aceaae8364cc42547ffd6b3dddc3dd7f84f84c8e9c9a634eb3ac83f48e388fa"
+        },
+        "schema.sql": {
+          "path": "variants/l15/schema.sql",
+          "git_blob_sha": "db31af96ea149332fccbfbccb45be4185cf5b6db",
+          "sha256": "88e56672b2b9cea07a3d4f45876e1b3053a7f776c9982baed595d038bd85e08b"
+        }
+      },
+      "l20": {
+        "tables": 20,
+        "columns": 168,
+        "rows": 80289,
+        "database.sqlite": {
+          "path": "variants/l20/database.sqlite",
+          "git_blob_sha": "f3f504fded6de220692b39f4620af87274bad7ef",
+          "sha256": "dd22715c13632c60d67ff769556e1a66ed489dc0ecd5457d3f482629f8f88d41"
+        },
+        "data_dictionary.json": {
+          "path": "variants/l20/data_dictionary.json",
+          "git_blob_sha": "973f151f14263b65d9427d71da29be873da9ae41",
+          "sha256": "70bc816178ab3ed36ec13bb1fc1d12d2243e32dc4c168509fcb661bdd311c972"
+        },
+        "schema.sql": {
+          "path": "variants/l20/schema.sql",
+          "git_blob_sha": "0727ac5b7d4bf8a60ad1272247d858c6a025cc4b",
+          "sha256": "7ee78c2413964567942b409f3299a74dbf8b67a9f3f16bad1f4adfa03213e954"
+        }
+      }
+    },
+    "questions": [
+      {
+        "path": "pilot_questions.jsonl",
+        "git_blob_sha": "fe713eef61ffbf3240a9afc4ffe0e24e3365dbc2"
+      },
+      {
+        "path": "test_questions_all.jsonl",
+        "git_blob_sha": "8144492bd2051c19a643b270e23187b7d87a04d1"
+      },
+      {
+        "path": "main_questions.jsonl",
+        "git_blob_sha": "2422296ed15dfa6b94e9f7d018b68a62757d57c6"
+      }
+    ],
+    "dictionary_edition": "standard-v1-operational-v1"
+  },
+  "cohort": {
+    "registered": 72,
+    "pilot": 12,
+    "test_all": 60,
+    "main_l15": 57,
+    "excluded_from_main_only": [
+      "Q52",
+      "Q56",
+      "Q60"
+    ],
+    "main_modes": {
+      "EE": 51,
+      "EI": 3,
+      "IE": 3
+    },
+    "registered_db_request_conditions": 108
+  },
+  "independent_audit": {
+    "database_raw_sha256_matches": 4,
+    "original_dictionary_raw_sha256_matches": 4,
+    "table_and_record_counts_matches": 4,
+    "nested_shared_records": "PASS",
+    "gold_csv_count_checks": 72,
+    "independent_relational_reference_replays": 72,
+    "replayed_event_occurrences": 514324,
+    "missing": 0,
+    "extra": 0,
+    "stale_legacy_dfg_json": 72,
+    "regenerated_activity_dfg_private": 72,
+    "duplicate_bearing_requests": 15,
+    "single_bucket_variant_requests": 22,
+    "sqlite_engine_rerun_in_current_environment": "NOT_RUN",
+    "human_semantic_signoff": "PENDING",
+    "native_compiler": "NOT_RUN",
+    "production_scorer": "NOT_RUN",
+    "model_inference": "NOT_RUN"
+  },
+  "evaluator_distribution": {
+    "new_reference_artifacts": "external evaluator-only",
+    "historical_reference_paths": "unchanged; already publicly accessible at historical source commit, not blind held-out answers",
+    "legacy_dfg_json": "STALE; do not use as current graph"
+  }
+}

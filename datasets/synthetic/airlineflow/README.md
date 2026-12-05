@@ -1,5 +1,7 @@
 # AirlineFlow
 
+> **2026-12-05 audit update:** [R20261205 Release Candidate](r20261205_rc/README.md) contains verified model-only inputs, the explicit 57/60 cohort distinction, and a shared audit protocol. Legacy `gold/Qxx/dfg.json` counts are stale for all 72 requests; see the RC status before use. Historical inputs and answers remain unchanged.
+
 **A synthetic relational benchmark for natural-language event-log extraction and process mining.**
 
 AirlineFlow models aircraft turnarounds at a focal airport, connecting arriving and departing flight legs to ground services, boarding, passenger processing, baggage and security records. Given a natural-language analysis request, a system extracts an event log with `case_id`, `activity`, and `timestamp` from a relational database and its general data dictionary.
