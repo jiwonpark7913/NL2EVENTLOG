@@ -1,0 +1,34 @@
+# CommerceFlow-Test — QA gate and migration contract
+
+Status: **NO-GO / source package incomplete**. This is a QA-only branch, not a new dataset release. Source: main commit adf57e49b2e31f9430ac6598c4e5eed3e4e610d5, datasets/synthetic/commercialflow_test (R23.5 Candidate). Do not use it for official inference or scoring. Existing release inputs and production method/scorer remain unchanged.
+
+## Baseline facts and blockers
+- Public CSV parsed: 120 nonempty requests; 120 unique variant IDs, 70 scenario-ID prefixes; EE/EI/IE = 70/25/25. No identical question strings. Scenario IDs do not establish semantic independence or equivalence.
+- Public dictionary: 23 tables, 211 column entries, no empty column descriptions. Manifest declares 94,896 rows. Actual database counts, bytes and business meanings are not independently verified.
+- The directory contains schema, constraint metadata, DD and questions, but not database.sqlite or the registered model ZIP. Obtain exactly CommerceFlow_R23_5_Candidate_Model_Inputs.zip (3,392,851 bytes; SHA-256 afeb1bfb2d8aa4c0fe85f35610997b46c6f9bad393cd6ed0b0444ace15cef552). Never silently substitute R23.4 or cached inputs.
+- Obtain the matching external, private evaluator package, generator/configuration and source event ledger. Reconcile the two question-text discrepancies reported by the release manifest before scoring. Do not publish evaluator-only materials, scenario mappings, extraction recipes, SQL, Gold, ledger, simulation internals, dependency details or reviewer HTML.
+- Schema constraints permit multiple order lines, payment attempts, shipment lines and return lines, but realized multiplicities cannot be inferred. Payment, refund and warehouse task rows require one terminal outcome; settlement timestamps are non-null. Assess business realism of these modeling choices and observation-window censoring rather than assuming all unfinished objects are defects.
+- Freeze the pinned source first. Do not change release.json or checksums for the old release. A future independently constructed test candidate receives a new version, manifest and hashes.
+
+## Final target and independence
+Use the existing candidate as a design/audit starting point, not as a held-out benchmark merely by relabeling, trimming requests or changing the seed. Build a new business model, schema, simulator, database and reference scenarios; preserve valid domain semantics from the existing design. If the final artifact reuses development scenarios or data, label it a revised development candidate and document overlap; do not claim independent evaluation without evidence.
+- Approximately 50,000 rows; about 30–40 tables is a nonbinding design guideline. Expand genuine business areas (e.g., procurement and customer service) only as needed.
+- Exactly 100 requests / 60 independent scenarios; 60 EE, 20 EI, 20 IE; each scenario has one EE request. Activity counts 3–4 / 5–7 / 8–10 / 11+ = 20/40/25/15 requests and 12/24/15/9 independent scenarios. Repetitions do not increase distinct activity count.
+- Required-table distribution is a target, not a reason for redundant joins: 1 / 2 / 3–4 / 5–6 / 7+ tables = 0/10/45/30/15 percent. Separately measure event-source tables, logical relationship depth, physical join depth, relationship-role complexity and case-scope complexity. Include meaningful depth 3–4 and at least three event sources in complex scenarios.
+- Use independent evidence, not previous method outcomes, to select cases, data and queries. Do not run or modify the method, prompts, EEG builder or production evaluator.
+
+## Acceptance procedure
+1. Recover and verify exact source bytes and private evaluator provenance; archive immutable source snapshot. Keep model-facing and evaluator-only paths isolated.
+2. Define workflow, entity identities, relationship roles, timestamps and simulator variation. Generate business occurrences before persisting relational rows; independently record source identities and object relationships in a private ledger.
+3. Profile actual parent-child distributions, entity key collisions and case partitions; verify same-row milestones versus distinct occurrences, temporal consistency, status/NULL distributions, trace lengths, duration and process variants. Preserve same-time distinct occurrences and reject join fanout duplicates; never globally DISTINCT or adjust timestamps to conceal duplicates.
+4. Author neutral DD describing row unit, keys, cardinality, status, time semantics, NULLs and conditional relationships. Do not include question-specific extraction rules or references.
+5. Independently interpret every question using DB/DD first, then compare against its reference. Classify EE/EI/IE based on actual semantic explicitness; implicit concepts must be reasonably inferable. Resolve genuinely ambiguous interpretations or document approved equivalence privately. Ensure no activity/scope change between variants.
+6. Construct reference process definitions, PI, ESpec, SQL, gold and source-event witnesses privately. Compare exact occurrence-level multisets via independently implemented ledger/Python and SQL paths. Distinguish legal cross-case reuse from within-case join fanout. Confirm every requested activity occurs in aggregate gold.
+7. Compute activity, ED, ET, case, timestamp, relationship/role, path and source-table dependency at question, independent scenario and gold-volume weighting. Report CV, Gini, max/median, top-3/top-5 concentration, co-occurrence and scenario similarity. Stress test event-only loss separately from whole-request loss. Report trace median/P95/max, variants and gold concentration. No arbitrary frequency caps, deletion or case splitting.
+8. Record technical, business semantic, NL semantic, reference equivalence, independent cross-review, and human approval separately. AutomotiveFlow reviewer sees DB/DD/questions first and records independent interpretation before reference disclosure; original builder fixes findings and reviewer retests. Keep detailed evidence private. Apply any protocol change to both builders.
+9. Classify defects by Dataset, DD, Reference, Gold, Evaluator, Method, Viewer. Do not remove valid scenarios to fit a method limitation; do not modify production method/evaluator.
+10. Create new manifest, schema/ERD, business model, simulator/config, DD evidence, model package, evaluator package, private reports and review HTML; hash each artifact. Only authorized public files may be published. Final freeze requires all critical acceptance criteria, cross-review and human approval.
+
+Run the read-only preflight in this directory with Python 3.11+:
+    python qa_preflight.py /path/to/pinned_model_input_directory
+The directory must include release.json and exact model files. Exit 1 is intentional when the final semantic gate remains unapproved. This does not replace independent validation or the production scorer.
