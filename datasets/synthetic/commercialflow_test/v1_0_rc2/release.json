@@ -1,0 +1,48 @@
+{
+  "dataset": "CommerceFlow-Test",
+  "version": "1.0-rc2",
+  "status": "CANDIDATE_TECHNICAL_PASS_REVIEW_PENDING",
+  "official_evaluation_ready": false,
+  "construction": "RC1 independent test simulation; compact typed storage revision, unchanged question cohort and occurrence-level Gold",
+  "tables": 32,
+  "columns": 249,
+  "rows": 47863,
+  "primary_requests": 100,
+  "primary_scenarios": 60,
+  "query_modes": {
+    "EE": 60,
+    "EI": 20,
+    "IE": 20
+  },
+  "activity_request_distribution": {
+    "3-4": 20,
+    "5-7": 40,
+    "8-10": 25,
+    "11+": 15
+  },
+  "common_protocol_commit": "ded7e8434a0893825db4b6d3c36b37e783707dec",
+  "model_files_sha256": {
+    "BUSINESS_MODEL.md": "93a56bb5f9c73ba107251d79e9a82782de58c2fdbe08da9d1e8a589ff17a5303",
+    "DATABASE_DESCRIPTION.md": "f555bdaaf1f4502eee693e2d1a53935c94c21ece089d721b2413f0bf5c2171c6",
+    "README.md": "acb1ac6d2bea9368e9730c13ff7fc4ed55f6187f86a187c01ca716df0f2ca69e",
+    "data_dictionary.json": "b6ee8506b8c42abb6bf3101236d4b6c0e2a8a81a32ed32ab49a3d7b7ddf3716b",
+    "database.sqlite": "3bf88ddcb74a4238256490fc08fb1dca2441618604d74de3d2c58833ef767b5e",
+    "erd.dot": "0ebf0b5c8d5afc1eb7bcc6481fbe4bc7bb41e855f13c3555b840142746463a9f",
+    "erd.svg": "0f7bd8e9c96bd8c292590f615261a979315478700be13b6f85d91935bfbcbdf4",
+    "questions.csv": "bd4f33a50c4df68d9b24826ba6d40040f4b3c9bea6bf26f98d0608bcd02d2672",
+    "schema.sql": "4a247742a1a53775a7da3e1147746ef6393c734fa80694bfe5b80dbfb286e8c5",
+    "schema_constraints.json": "e0171138586c1ecda58c5636eae26f3227a5f04e51a9ff1fe1b647ec3d2d6b41"
+  },
+  "evaluator_distribution": "separate private package; no evaluator materials published",
+  "model_scope": {
+    "offline": [
+      "database.sqlite",
+      "schema.sql",
+      "data_dictionary.json"
+    ],
+    "online": "one authorized request"
+  },
+  "method_changed_or_run": false,
+  "production_evaluator_changed_or_run": false,
+  "parent_version": "1.0-rc1"
+}
