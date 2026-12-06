@@ -1,3 +1,5 @@
+> Scope clarification (CommerceFlow-Test v1.0): the R23.5 exact ZIP and its private evaluator package are prerequisites only for historical R23.5 reconstruction/audit. They are NOT prerequisites for new independent dataset construction. The historical technical preflight below remains scoped to the pinned R23.5 package; a new dataset has its own manifest, generator, evidence and read-only validation contract. See [Common Dataset Construction Protocol v1.0](../../../../docs/datasets/common/v1.0/DATASET_CONSTRUCTION_PROTOCOL.md). Do not use the historical manifest as the new candidate's provenance.
+
 # CommerceFlow-Test — QA gate and migration contract
 
 Status: **NO-GO / source package incomplete**. This is a QA-only branch, not a new dataset release. Source: main commit adf57e49b2e31f9430ac6598c4e5eed3e4e610d5, datasets/synthetic/commercialflow_test (R23.5 Candidate). Do not use it for official inference or scoring. Existing release inputs and production method/scorer remain unchanged.
