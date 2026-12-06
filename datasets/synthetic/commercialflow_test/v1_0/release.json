@@ -1,0 +1,47 @@
+{
+  "dataset": "CommerceFlow-Test",
+  "version": "1.0-rc1",
+  "status": "CANDIDATE_TECHNICAL_PASS_REVIEW_PENDING",
+  "official_evaluation_ready": false,
+  "construction": "new independently simulated dataset; R23.5 public designs used as reference only",
+  "tables": 37,
+  "columns": 269,
+  "rows": 47873,
+  "primary_requests": 100,
+  "primary_scenarios": 60,
+  "query_modes": {
+    "EE": 60,
+    "EI": 20,
+    "IE": 20
+  },
+  "activity_request_distribution": {
+    "3-4": 20,
+    "5-7": 40,
+    "8-10": 25,
+    "11+": 15
+  },
+  "common_protocol_commit": "ded7e8434a0893825db4b6d3c36b37e783707dec",
+  "model_files_sha256": {
+    "BUSINESS_MODEL.md": "78d28c6bf722d96f1164e9e163daf06fe9ef3e8ed802979305fec46a8b189f6d",
+    "DATABASE_DESCRIPTION.md": "f555bdaaf1f4502eee693e2d1a53935c94c21ece089d721b2413f0bf5c2171c6",
+    "README.md": "bca19692495ff7b1976b2acf005f5aa0be16cb3b63cc895363ec7ef2a1648fe1",
+    "data_dictionary.json": "d23e75c2d403cf3eb00af64f9dfe6f67b0ae1ac04e5f5843205c8a2455e7ebe8",
+    "database.sqlite": "904def9475b78909e7008a5d4fb129d317757d01c7ed1cb7bb1067c93627c413",
+    "erd.dot": "d5963dac6f6ce1f5d579d7e26205549498ca798c6830b7035ba159d7961bf417",
+    "erd.svg": "0b1619d0df20ffd3afb318a32dc7b556cb0300633f2eabeda586024fcad0f42d",
+    "questions.csv": "bd4f33a50c4df68d9b24826ba6d40040f4b3c9bea6bf26f98d0608bcd02d2672",
+    "schema.sql": "58b06cf16c757c2f484895b512182e30f942f224146aa11eb174f3b397ee95bd",
+    "schema_constraints.json": "c4566cb8db4e561734e27a78eb16cb405b61731e7af9ff80edab25dbbe752541"
+  },
+  "evaluator_distribution": "separate private package; no evaluator materials published",
+  "model_scope": {
+    "offline": [
+      "database.sqlite",
+      "schema.sql",
+      "data_dictionary.json"
+    ],
+    "online": "one authorized request"
+  },
+  "method_changed_or_run": false,
+  "production_evaluator_changed_or_run": false
+}
