@@ -16,6 +16,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     for n,b in payload.items():
         dst = root/n
         dst.parent.mkdir(parents=True,exist_ok=True)
+        # Keep newer repository-authored documentation; model inputs always use exact frozen bytes.
+        if n not in m["model_files_sha256"] and dst.exists() and n != "SHA256SUMS.txt":
+            continue
         dst.write_bytes(b)
 m["publication"] = "EXACT_PUBLIC_FILES_STAGED_VERIFY_REMOTE_AFTER_PUSH"
 (root/"release.json").write_text(json.dumps(m,indent=2)+"\n")

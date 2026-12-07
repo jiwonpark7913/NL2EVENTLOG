@@ -4,16 +4,31 @@
 
 Synthetic operational relational database for a fictional automotive manufacturer, covering sales, product engineering, production, procurement, inventory, quality and outbound distribution. All records are synthetic.
 
+## Operational systems
+
+The following groups represent business-system responsibilities in the synthetic database, not separate vendor products or physical database instances.
+
+| System | Tables | Role in AutomotiveFlow |
+|---|---:|---|
+| **Master Data — Master Data Management** | 3 | Maintains shared identifiers for business partners, operating locations, and products used across operational systems. |
+| **ERP — Enterprise Resource Planning** | 7 | Manages dealer demand, commercial orders, production planning and authorization, and allocation of finished vehicles to sales commitments. |
+| **PLM — Product Lifecycle Management** | 3 | Controls engineering specifications, bill-of-material revisions, component requirements, and approved alternative parts. |
+| **MES — Manufacturing Execution System** | 8 | Records shop-floor work instructions, job dispatch, vehicle-level operations, interruptions, production confirmations, and rework execution. |
+| **SCM — Supply Chain Management** | 7 | Coordinates procurement requests, supplier purchase orders, delivery schedules, and inbound shipments of production materials. |
+| **WMS — Warehouse Management System** | 3 | Tracks material reservations, physical receipts, inventory transfers, production issues, and material returns. |
+| **QMS — Quality Management System** | 4 | Manages vehicle inspections, inspection outcomes, corrective work orders, and quality release decisions. |
+| **Logistics — Outbound Transportation and Delivery** | 4 | Coordinates vehicle transport consignments, loading and unloading, dealer acceptance, and commercial delivery to customers. |
+
 ## Entity–relationship overview
 
 ```mermaid
 flowchart LR
-  subgraph S0["Master"]
+  subgraph S0["Master Data — Master Data Management"]
     business_partner["business_partner"]
     operating_location["operating_location"]
     product_catalog["product_catalog"]
   end
-  subgraph S1["ERP"]
+  subgraph S1["ERP — Enterprise Resource Planning"]
     business_change["business_change"]
     sales_order["sales_order"]
     sales_item["sales_item"]
@@ -22,12 +37,12 @@ flowchart LR
     vehicle_allocation["vehicle_allocation"]
     sales_order_status["sales_order_status"]
   end
-  subgraph S2["PLM"]
+  subgraph S2["PLM — Product Lifecycle Management"]
     bom_revision["bom_revision"]
     bom_component["bom_component"]
     approved_substitute["approved_substitute"]
   end
-  subgraph S3["MES"]
+  subgraph S3["MES — Manufacturing Execution System"]
     production_confirmation["production_confirmation"]
     production_operation["production_operation"]
     vehicle["vehicle"]
@@ -37,7 +52,7 @@ flowchart LR
     job_dispatch["job_dispatch"]
     rework_job_history["rework_job_history"]
   end
-  subgraph S4["SCM"]
+  subgraph S4["SCM — Supply Chain Management"]
     purchase_request["purchase_request"]
     purchase_order["purchase_order"]
     purchase_item["purchase_item"]
@@ -46,18 +61,18 @@ flowchart LR
     supplier_shipment_item["supplier_shipment_item"]
     purchase_request_status["purchase_request_status"]
   end
-  subgraph S5["WMS"]
+  subgraph S5["WMS — Warehouse Management System"]
     material_reservation["material_reservation"]
     receipt["receipt"]
     material_movement["material_movement"]
   end
-  subgraph S6["QMS"]
+  subgraph S6["QMS — Quality Management System"]
     inspection_lot["inspection_lot"]
     inspection_result["inspection_result"]
     rework_order["rework_order"]
     inspection_lot_status["inspection_lot_status"]
   end
-  subgraph S7["Logistics"]
+  subgraph S7["Logistics — Outbound Transportation and Delivery"]
     outbound_shipment["outbound_shipment"]
     shipment_vehicle["shipment_vehicle"]
     delivery_document["delivery_document"]
