@@ -279,8 +279,7 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
             application['revalidation'] = {identifier: {
                 'extraction_status': final_bindings[identifier].get('extraction_status'),
                 'extraction_checks': final_bindings[identifier].get('extraction_checks', {}),
-                'validation_axes': final_bindings[identifier].get('validation_axes', {}),
-                'time_conversion': final_bindings[identifier].get('review_time_validation', {})}
+                'validation_axes': final_bindings[identifier].get('validation_axes', {})}
                 for identifier in sorted(affected) if identifier in final_bindings}
 
     graph.data['source_coverage_claims'] = claims

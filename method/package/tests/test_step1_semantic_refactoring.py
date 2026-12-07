@@ -52,12 +52,14 @@ class ScopedEventClient(ExampleClient):
     ('foreign', 'This value denotes the instant of the passage of custody.', ['2024-06-01 09:00:00'], 'unresolved'),
     ('conflict', 'This value denotes the instant of the passage of custody.', ['2024-06-01 09:00:00'], 'unresolved'),
     ('empty', '', [], 'unresolved'),
-    ('invalid', 'This value denotes the instant of the passage of custody.', ['invalid'], 'unresolved'),
-    ('mixed', 'This value denotes the instant of the passage of custody.', ['2024-06-01 09:00:00', 'invalid'], 'unresolved'),
+    ('unrecognized', 'This value denotes the instant of the passage of custody.', ['1 mars 2024 09:00:00'], 'executable'),
+    ('mixed', 'This value denotes the instant of the passage of custody.',
+     ['2024-06-01 09:00:00', '1 mars 2024 09:00:00'], 'executable'),
+    ('scheduled', 'Planned time for the passage of custody.', ['2024-06-01 09:00:00'], 'unresolved'),
 ])
 def test_semantic_evidence_cannot_waive_physical_or_scope_validation(tmp_path, scenario, definition, rows, expected):
     """PURPOSE: Follow unknown clocks through the production pipeline with rigorously paired controls.
-    INPUT: Independent typed table, DD paraphrases/missing claims and malformed values. OUTPUT: Distinct proof/status.
+    INPUT: Independent typed table, DD claims and mixed supported or unrecognized formats. OUTPUT: Distinct proof/status.
     """
     database, dd = tmp_path/'sample.sqlite', tmp_path/'dictionary.json'
     with closing(sqlite3.connect(database)) as connection, connection:
@@ -76,10 +78,12 @@ def test_semantic_evidence_cannot_waive_physical_or_scope_validation(tmp_path, s
         assert len(client.event_requests) == 1
         assert event['semantic_signature']['method'] == 'reused_occurrence_review'
         assert event['validation_axes']['physical_validity'] == 'valid'
-    if scenario in {'invalid', 'mixed'}:
-        assert event['validation_axes']['physical_validity'] == 'invalid'
-    if scenario == 'empty':
-        assert event['validation_axes']['physical_validity'] == 'not_verified'
+    if scenario in {'unrecognized', 'mixed'}:
+        assert clock['parse_ratio'] < 1
+        assert event['validation_axes']['rule_executable']['status'] == 'pass'
+    if scenario in {'empty', 'scheduled'}:
+        assert event['validation_axes']['physical_validity'] == 'valid'
+        assert event['extraction_checks']['time'] != 'supported'
 
 
 def test_judgment_scope_and_review_disposition():

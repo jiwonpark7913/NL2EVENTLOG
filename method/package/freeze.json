@@ -1,23 +1,23 @@
 {
   "name": "NL2EventLog",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "status": "frozen",
   "date_utc": "2026-12-07",
-  "method_tag": "nl2eventlog-v1.2.1",
-  "previous_public_tag": "nl2eventlog-v1.2.0",
+  "method_tag": "nl2eventlog-v1.2.2",
+  "previous_public_tag": "nl2eventlog-v1.2.1",
   "method": {
-    "method": "1.2.1",
-    "source_sha256": "dfea95cce253d8a3d4fad3ba542061a4d51eed6b069a16adbf393e657262954e",
+    "method": "1.2.2",
+    "source_sha256": "eb35fd02c4f03b2a7184acd6f435f4ebe2278c8c3258bb952eaa4c0ac1ae99a0",
     "prompt_sha256": "bbbde0ba6fc1ccbb8a228710f69e0f5fea0726306826b66c2bfcd5087d8170e1",
     "runtime_settings_sha256": "dcacdbb066dd04628265c9aa86ea325a099c52265832177614008625afaa98ac",
     "schema_sha256": "c5908a3059f7d2850259227d439b2bf3a3dd94b37ff088b224ddbc63825059a3"
   },
   "approved_predecessor": {
-    "method_commit": "a3ee3205ce2b2238fa22ddf2a71fa62ae386cd33",
-    "method_tag": "nl2eventlog-v1.2.0-b-s0-v3-partial-final",
+    "method_commit": "5aca8d3f0b74bf13c264c0313e5524e7066f1b6b",
+    "method_tag": "nl2eventlog-v1.2.1",
     "release_identity": {
-      "method": "1.2.0-recovery.3",
-      "source_sha256": "7fdc96f90f3bfaf768b9e71d802f414bfcaf01c47bc97bb6365578475899e96c",
+      "method": "1.2.1",
+      "source_sha256": "dfea95cce253d8a3d4fad3ba542061a4d51eed6b069a16adbf393e657262954e",
       "prompt_sha256": "bbbde0ba6fc1ccbb8a228710f69e0f5fea0726306826b66c2bfcd5087d8170e1",
       "runtime_settings_sha256": "dcacdbb066dd04628265c9aa86ea325a099c52265832177614008625afaa98ac",
       "schema_sha256": "c5908a3059f7d2850259227d439b2bf3a3dd94b37ff088b224ddbc63825059a3"
@@ -29,25 +29,30 @@
     "partial_execution": {
       "enabled": true,
       "integration_commit": "be5318cb6ae42f7c6bee908ea9e519fe954800cd"
-    }
+    },
+    "freeze_manifest_sha256": "6db620fdf487fe9ef5e5c7146cc53120ebfed9237523aa2d1034227ed44b0ae2",
+    "approved_design_commit": "a3ee3205ce2b2238fa22ddf2a71fa62ae386cd33"
   },
   "changes": [
-    "Preserve stored timestamps and use raw order for homogeneous order-preserving clocks.",
-    "Validate optional structured timezone metadata and report limits to ordering.",
-    "Terminate unresolved Case choices before Event-local Partial Execution."
+    "Use schema, observed storage and occurrence evidence for clock discovery without requiring parser acceptance.",
+    "Remove SQLite timestamp normalization and conversion-based Event Definition approval.",
+    "Retain physical clock identity and effective units independently of optional timezone and presentation metadata.",
+    "Preserve split-clock values and storage types and compare supported clocks at source precision.",
+    "Keep source ordering for incomparable cases and separate chronology limits from event publication."
   ],
   "eeg_graph_schema": 9,
-  "execution_spec_sha256": "59ba90b46f36b9524b3eaa3740cf1a39666e616b932ec02dbb93ef14d905bfc6",
+  "execution_spec_sha256": "7c7ce71ce99d00a530d65e339b91d4ab3f5ffdb739192f3513039cf43862f679",
   "locked_dependencies": {
     "requirements.lock": "0464039389d4ad46dbdee2f3af6e1917bb270fc266f90e9d667cc6de82dd12b0",
     "requirements-embedding.lock": "baf646fb0a9091048816a120c1f96e25a763c7b3d0c7184b3f237c70fc66b348"
   },
   "verification": {
-    "command": "python -m pytest -q tests",
-    "passed": 174,
+    "command": "python -m pytest -q -p no:cacheprovider tests (with external sockets disabled)",
+    "passed": 181,
     "subtests_passed": 14,
-    "read_only_snapshot_compatibility_checks": 6,
-    "read_only_espec_compiler_checks": 77,
+    "historical_eeg_snapshot_checks": 8,
+    "historical_espec_compile_and_query_plan_checks": 4,
+    "predecessor_eeg_pi_and_espec_extraction_checks": 1,
     "performance_evaluation_run": false,
     "new_provider_calls": 0
   }

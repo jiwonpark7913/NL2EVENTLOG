@@ -21,7 +21,7 @@ from nl2eventlog.step2_retrieve_and_interpret.representation import CASE_INSTRUC
 from nl2eventlog.step3_execute.execute_interpretation import complete_interpretation
 from nl2eventlog.common.llm_usage import chat_settings
 
-METHOD_VERSION = '1.2.1'
+METHOD_VERSION = '1.2.2'
 ROOT = Path(__file__).resolve().parent
 HAIKU = SETTINGS['default_model']
 

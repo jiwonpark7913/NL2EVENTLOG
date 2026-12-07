@@ -37,7 +37,8 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
         for event in graph['bindings']:
             table=event['table'];alpha=event['alpha'];time=times.get(event.get('ts_id'),{})
             row_key=list(objects.get(table,{}).get('pk',[]))
-            columns=list(dict.fromkeys([*row_key,*time.get('columns',[]),*([alpha['column']] if alpha.get('kind')=='value' else [])]))
+            clock_columns = time.get('columns', [])
+            columns=list(dict.fromkeys([*row_key,*clock_columns,*([alpha['column']] if alpha.get('kind')=='value' else [])]))
             signature=(table,tuple(columns),alpha.get('column') if alpha.get('kind')=='value' else None)
             if signature not in probes:
                 probe={'status':'not_run','basis':'no_live_projection_probe'}
@@ -56,7 +57,7 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
             physical=dict(probes[signature]);key_valid=keys.get((table,tuple(row_key)),{}).get('unique') is True
             format_known=bool(time.get('detected_format') or time.get('source')=='composite')
             physical['occurrence_key_validated']=key_valid;physical['time_format_known']=format_known
-            if physical['status']=='pass' and not (key_valid and format_known):physical['status']='unknown'
+            if physical['status']=='pass' and not (key_valid and clock_columns):physical['status']='unknown'
             checks=event.get('extraction_checks',{})
             semantic_states=[checks.get(k,'unresolved') for k in ('activity','occurrence','time')]
             semantics={'status':'pass' if all(s=='supported' for s in semantic_states) else
@@ -83,13 +84,9 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
                 population=concept.get('population',{})
                 populations[target_id]={'status':'pass' if population.get('status')=='valid' and
                     population.get('identity_complete') is True else 'unknown','population_id':population.get('id')}
-            time_proof = event.get('review_time_validation', {})
             key = keys.get((table, tuple(row_key)), {})
-            physical_state = ('invalid' if (physical['status'] == 'fail' or key.get('unique') is False
-                                  or time.get('physical_validity') == 'invalid')
-                              or time_proof.get('invalid_rows', 0) else
-                              'valid' if physical['status'] == 'pass' and time.get('parse_ratio', 1) == 1
-                              or physical['status'] == 'pass' and time_proof.get('status') == 'pass' else 'not_verified')
+            physical_state = ('invalid' if physical['status'] == 'fail' or key.get('unique') is False else
+                              'valid' if physical['status'] == 'pass' else 'not_verified')
             executable = ('not_executable' if physical_state == 'invalid' or event.get('execution_issue') else
                           'executable' if physical_state == 'valid' and event.get('extraction_status') == 'executable'
                           else 'not_verified')

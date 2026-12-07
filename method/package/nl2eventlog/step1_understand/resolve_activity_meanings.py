@@ -386,8 +386,6 @@ def column_review_eligible(timestamp):
     uncertain; False for clocks a rule has settled as ingestion/planned/recorded or a non-transition effective time.
     """
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
-    if timestamp.get("physical_validity") == "invalid":
-        return False
     if occurrence_time_policy(timestamp)["eligible"]:
         return True
     role, status = timestamp.get("semantic_role", "unknown"), timestamp.get("role_status", "unknown")

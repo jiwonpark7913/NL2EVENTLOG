@@ -14,6 +14,7 @@ from nl2eventlog.step2_retrieve_and_interpret.event_definition_granularity impor
 from nl2eventlog.step3_execute.compile_event_log_sql import _condition
 
 POLICY_VERSION = 'carrier-event-families-v4'
+from nl2eventlog.common.timestamp_policy import comparison_encoding
 from nl2eventlog.step1_understand.eeg_configuration import INTEGRATED_POLICY
 PATH_STATES = {'valid', 'rule_confirmed_no_occurrences'}
 
@@ -24,7 +25,7 @@ def _clock_semantics(definition):
     """
     signature = definition.get('semantic_signature') or {}
     clocks = definition.get('timestamp_candidates', [])
-    if (len(clocks) != 1 or clocks[0].get('kind') != 'direct'
+    if (len(clocks) != 1 or clocks[0].get('kind') not in {'direct', 'epoch_seconds', 'epoch_ms'}
             or signature.get('interpretation_status') != 'supported'
             or signature.get('transition') is not None):
         return None
@@ -37,7 +38,7 @@ def _clock_semantics(definition):
     if not column or not any(s == reference or s.startswith(reference + ':')
                              for s in signature.get('evidence_refs', [])):
         return None
-    return column, role, clock.get('time_role'), clock.get('timezone'), clock.get('format')
+    return column, role, clock.get('time_role'), comparison_encoding(clock)
 
 
 def _carrier_partition(broad, children, alternatives):
@@ -215,7 +216,7 @@ def _candidate_families(graph, connection):
             diagnostic['residue_reasons'] = dict(residue)
         diagnostics.append(diagnostic)
         if status == 'proven':
-            clock, phase, time_role, _, _ = _clock_semantics(broad)
+            clock, phase, time_role, _ = _clock_semantics(broad)
             family_id = stable_id('event_family', [broad_id, members])
             families.append({'id': family_id, 'label': broad.get('activity_label') or broad['activity'],
                              'scope': 'carrier_specializations_of_one_recorded_phase',

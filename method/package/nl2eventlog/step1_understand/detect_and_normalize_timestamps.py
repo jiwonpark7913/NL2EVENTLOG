@@ -1,8 +1,8 @@
-"""Recall-oriented timestamp-unit discovery and normalization metadata."""
+"""Recall-oriented timestamp-unit discovery and stored-format evidence."""
 
 from __future__ import annotations
 from collections import Counter
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 import json
@@ -12,6 +12,7 @@ import sqlite3
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
 from nl2eventlog.common.data_dictionary import dictionary_indexes
 from nl2eventlog.common.graph_identifiers import timestamp_id
+from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, FRACTIONAL_SECOND
 from nl2eventlog.common.database_io import connect_readonly, quote_identifier
 from nl2eventlog.eeg.evidence_graph_models import Table
 SQL_TIME_TYPES = (
@@ -285,53 +286,54 @@ def _epoch_format(number: float) -> tuple[str, str] | None:
     return None
 
 
-def parse_temporal(value: Any, dd_format: str = "") -> tuple[str, str, datetime | None] | None:
+def parse_temporal(value: Any, dd_format: str = "") -> tuple[str, str] | None:
     """PURPOSE: Recognize supported timestamp representations without assigning event meaning.
     INPUT: SQLite scalar and optional documented format.
-    OUTPUT: (format ID, precision, parsed datetime when available) or None.
+    OUTPUT: Observed format and precision, or None when the sample provides no recognized format.
     """
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        text = str(value)
         integer = str(int(value)) if float(value).is_integer() else ""
         if integer and len(integer) in (8, 12, 14):
             try:
                 fmt = {8: "%Y%m%d", 12: "%Y%m%d%H%M", 14: "%Y%m%d%H%M%S"}[len(integer)]
-                return "compact", {8: "day", 12: "minute", 14: "second"}[len(integer)], datetime.strptime(integer, fmt)
+                datetime.strptime(integer, fmt)
+                return "compact", {8: "day", 12: "minute", 14: "second"}[len(integer)]
             except ValueError:
                 pass
         epoch = _epoch_format(float(value))
         if epoch:
-            return epoch[0], epoch[1], datetime.fromtimestamp(float(value) / {
-                "epoch_s": 1, "epoch_ms": 1e3, "epoch_us": 1e6, "epoch_ns": 1e9}[epoch[0]], tz=timezone.utc)
+            return epoch
         if 2_440_588 <= float(value) <= 2_488_070:
-            return "julianday", "ms", datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(days=float(value)-2440587.5)
+            return "julianday", "unknown"
         if 25_569 <= float(value) <= 73_051:
-            return "excel_serial", "day", datetime(1899, 12, 30) + timedelta(days=float(value))
+            return "excel_serial", "day"
         return None
     text = str(value).strip()
     if not text:
         return None
     if re.fullmatch(r"\d{4}", text):
-        return "year_only", "year", datetime(int(text), 1, 1)
+        return "year_only", "year"
     if re.fullmatch(r"\d{4}-\d{2}", text) or re.fullmatch(r"\d{6}", text):
         try:
-            return "year_month", "month", datetime.strptime(text, "%Y-%m" if "-" in text else "%Y%m")
+            datetime.strptime(text, "%Y-%m" if "-" in text else "%Y%m")
+            return "year_month", "month"
         except ValueError:
             return None
     if re.fullmatch(r"\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?", text) or re.fullmatch(r"\d{6}", text):
         for fmt, precision in (("%H:%M", "minute"), ("%H:%M:%S", "second"), ("%H:%M:%S.%f", "us"), ("%H%M%S", "second")):
             try:
-                return "time_only", precision, datetime.strptime(text, fmt)
+                datetime.strptime(text, fmt)
+                return "time_only", precision
             except ValueError:
                 continue
     if re.fullmatch(r"\d{8}(?:T?\d{6}Z?)?", text):
         clean = text.replace("T", "").rstrip("Z")
         try:
-            parsed = datetime.strptime(clean, "%Y%m%d" if len(clean) == 8 else "%Y%m%d%H%M%S")
+            datetime.strptime(clean, "%Y%m%d" if len(clean) == 8 else "%Y%m%d%H%M%S")
             return ("iso_basic" if "T" in text or text.endswith("Z") else "compact",
-                    "day" if len(clean) == 8 else "second", parsed)
+                    "day" if len(clean) == 8 else "second")
         except ValueError:
             pass
     iso = text.replace("Z", "+00:00")
@@ -339,11 +341,13 @@ def parse_temporal(value: Any, dd_format: str = "") -> tuple[str, str, datetime 
     try:
         parsed = datetime.fromisoformat(iso)
         offset = parsed.tzinfo is not None or text.endswith("Z") or bool(re.search(r"[+-]\d{2}:?\d{2}$", text))
-        precision = "us" if "." in text else "second" if re.search(r":\d{2}(?:[.+-]|$|Z)", text) else "minute" if "T" in text or " " in text else "day"
-        return ("iso_offset" if offset else "iso_datetime" if ":" in text else "iso_date", precision, parsed)
+        fraction = FRACTIONAL_SECOND.search(text)
+        precision = (f"fractional_second_{len(fraction[1])}" if fraction else
+                     "second" if re.search(r":\d{2}:\d{2}", text) else
+                     "minute" if re.search(r"\d{2}:\d{2}", text) else "day")
+        return ("iso_offset" if offset else "iso_datetime" if ":" in text else "iso_date", precision)
     except ValueError:
         pass
-    ambiguous = bool(re.fullmatch(r"\d{1,2}[/.]\d{1,2}[/.]\d{4}(?:\s+.*)?", text))
     dd_day_first = not bool(re.search(r"MM[/.-]DD", dd_format, re.I))
     formats = ["%d/%m/%Y", "%m/%d/%Y", "%d.%m.%Y", "%Y/%m/%d", "%Y.%m.%d"]
     if not dd_day_first:
@@ -351,13 +355,14 @@ def parse_temporal(value: Any, dd_format: str = "") -> tuple[str, str, datetime 
     for fmt in formats:
         for suffix, precision in (("", "day"), (" %H:%M", "minute"), (" %H:%M:%S", "second")):
             try:
-                return "slash_dot", precision, datetime.strptime(text, fmt + suffix)
+                datetime.strptime(text, fmt + suffix)
+                return "slash_dot", precision
             except ValueError:
                 continue
     for fmt in ("%d-%b-%Y", "%b %d, %Y", "%d %B %Y", "%d %B %Y %H:%M"):
         try:
-            parsed = datetime.strptime(text, fmt)
-            return "month_name", "minute" if "%H" in fmt else "day", parsed
+            datetime.strptime(text, fmt)
+            return "month_name", "minute" if "%H" in fmt else "day"
         except ValueError:
             continue
     if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", text):
@@ -380,10 +385,11 @@ def _scan_values(connection: sqlite3.Connection, table: str, column: str, limit:
         f"WHERE {quote_identifier(column)} IS NOT NULL ORDER BY {order} LIMIT ?", (limit,))]
 
 
-def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[Any], config: DbuConfig) -> dict[str, Any]:
-    """PURPOSE: Compute S1–S5 and format distribution for one physical column.
-    INPUT: Schema, DD record, bounded values and configuration.
-    OUTPUT: Complete acceptance/rejection trace.
+def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[Any],
+             config: DbuConfig, *, documented_occurrence=False) -> dict[str, Any]:
+    """PURPOSE: Identify clock candidates from schema, public meaning and observed storage.
+    INPUT: Physical column, DD, bounded samples and optional independently established occurrence role.
+    OUTPUT: Discovery decision and format observations. Unrecognized samples do not veto schema or DD evidence.
     """
     declared = column.declared_type.upper()
     dd_type_text = " ".join(str(dd_column.get(key, "")) for key in ("type", "representation_class", "format")).casefold()
@@ -393,6 +399,8 @@ def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[
     s2 = any(keyword.casefold() in dd_type_text for keyword in config.dd_time_type_keywords)
     s3 = any(re.search(r"\b" + re.escape(word.casefold()) + r"\b", definition) for word in config.dd_time_words)
     s4 = bool(tokens.intersection(config.ts_name_tokens))
+    describes_clock = bool(re.search(r"\b(?:date|time|timestamp|clock|instant|moment)\b", definition))
+    documented_clock = documented_occurrence and (describes_clock or s4 or bool(dd_column.get("event_activity")))
     parsed = [parse_temporal(value, str(dd_column.get("format", ""))) for value in values]
     counts = Counter(item[0] for item in parsed if item)
     ratio = sum(item is not None for item in parsed) / len(values) if values else 0.0
@@ -403,26 +411,29 @@ def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[
     accepted_by = None
     if s1: accepted_by = "S1"
     elif s2: accepted_by = "S2"
+    elif documented_clock: accepted_by = "documented_occurrence"
     elif ratio >= config.ts_parse_ratio_strict: accepted_by = "strict_parse"
     elif not numeric_only and ratio >= config.ts_parse_ratio_loose: accepted_by = "observed_partial_parse"
     elif ratio >= config.ts_parse_ratio_loose and (s3 or s4): accepted_by = "numeric_parse_with_temporal_hint"
     rejection = None
-    if detected == "year_only":
+    if detected == "year_only" and not (s1 or s2 or documented_clock):
         accepted_by, rejection = None, "year_only"
-    elif numeric_only and numeric_formats and not (s2 or s3 or s4):
+    elif numeric_only and numeric_formats and not (s1 or s2 or s3 or s4 or documented_clock):
         accepted_by, rejection = None, "numeric_without_support"
     key_columns = set(table.primary_key)
     for fk in table.foreign_keys:
         key_columns.update(left for left, _ in fk["columns"])
     is_key = column.name in key_columns
-    if is_key and not (s1 or s2):
+    if is_key and not (s1 or s2 or documented_clock):
         accepted_by, rejection = None, "key_without_type_support"
-    precision = next((item[1] for item in parsed if item and item[0] == detected), None)
-    physical_validity = ("invalid" if (s1 or s2) and values and not counts
-                         else "valid" if accepted_by and values and ratio == 1 else "not_verified")
+    precisions = {item[1] for item in parsed if item and item[0] == detected}
+    precision = next(iter(precisions)) if len(precisions) == 1 else None
+    declared_format = str(dd_column.get("format") or "").casefold().strip()
+    comparison_format = (declared_format if declared_format in EPOCH_UNITS
+                         else detected if ratio == 1 and len(counts) == 1 else None)
     return {"S1": s1, "S2": s2, "S3": s3, "S4": s4, "parse_ratio": ratio,
-            "physical_validity": physical_validity,
-            "detected_format": detected, "format_mix": format_mix, "precision": precision,
+            "detected_format": detected, "comparison_format": comparison_format,
+            "format_mix": format_mix, "precision": precision,
             "accepted_by": accepted_by, "rejection_reason": rejection, "is_key": is_key,
             "sample_count": len(values)}
 
@@ -449,6 +460,8 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
     INPUT: Allowed DB/DD inputs, physical schema, profiles and thresholds.
     OUTPUT: Accepted TimestampUnits and per-table column/JSON/rejection traces.
     """
+    from nl2eventlog.common.event_clock import NON_OCCURRENCE_ROLES
+
     indexes = dictionary_indexes(dd)
     connection = connect_readonly(db_path)
     units: list[dict[str, Any]] = []
@@ -461,12 +474,15 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                 dd_column = indexes["columns"].get((table.name, column.name), {})
                 column_zone = dd_column.get("timezone") or table_zone
                 values = _scan_values(connection, table.name, column.name, config.ts_scan_limit, table.primary_key)
-                trace = _signals(table, column, dd_column, values, config)
+                role = timestamp_semantic_role(table.name, [column.name], dd_column)
+                trace = _signals(table, column, dd_column, values, config,
+                                 documented_occurrence=occurrence_time_policy(role)["eligible"])
                 column_traces[column.name] = trace
                 if trace["accepted_by"]:
                     unit = {"ts_id": timestamp_id(table.name, [column.name]), "table": table.name,
                             "source": "column", "columns": [column.name], "json_path": None,
                             "detected_format": trace["detected_format"], "format_mix": trace["format_mix"],
+                            "comparison_format": trace["comparison_format"],
                             "precision": trace["precision"], "timezone": column_zone,
                             "parse_ratio": trace["parse_ratio"], "null_ratio": profiles[table.name]["columns"][column.name]["null_count"] / max(1, profiles[table.name]["row_count"]),
                             "is_key": trace["is_key"], "ambiguous_format": False,
@@ -474,15 +490,11 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                             "documented_event_activity": dd_column.get("event_activity") or None,
                             "source_origin": dd_column.get("source_origin") or None,
                             "evidence": _timestamp_evidence(trace, dd_column)}
-                    if re.search(r"MM[/.-]DD", str(dd_column.get("format", "")), re.I):
-                        unit["month_first"] = True  # same day/month rule parse_temporal applied
-                    unit["physical_validity"] = trace["physical_validity"]
-                    unit.update(timestamp_semantic_role(table.name, [column.name], dd_column))
+                    unit.update(role)
                     if trace["detected_format"] == "time_only":
                         time_only.append(unit)
                     else:
                         accepted.append(unit)
-                json_values = []
                 parsed_json = []
                 for value in values:
                     if not isinstance(value, str): continue
@@ -501,22 +513,22 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                             json_unit = {"ts_id": timestamp_id(table.name, [column.name], path), "table": table.name,
                                 "source": "json_path", "columns": [column.name], "json_path": path,
                                 "detected_format": jtrace["detected_format"], "format_mix": jtrace["format_mix"],
+                                "comparison_format": jtrace["comparison_format"],
                                 "precision": jtrace["precision"], "timezone": column_zone,
                                 "parse_ratio": jtrace["parse_ratio"], "null_ratio": 0.0, "is_key": False,
                                 "ambiguous_format": False, "accepted_by": jtrace["accepted_by"],
                                 "dd_definition_id": dd_column.get("id"), "evidence": _timestamp_evidence(jtrace, dd_column)}
-                            json_unit["physical_validity"] = jtrace["physical_validity"]
                             json_unit.update(timestamp_semantic_role(
                                 table.name, [column.name], dd_column, json_path=path))
                             accepted.append(json_unit)
-            used = set()
             for clock in time_only:
                 clock_name = clock["columns"][0]
                 clock_stem = _time_stem(clock_name)
                 dates = [item for item in accepted if item["source"] == "column" and item["precision"] == "day" and _time_stem(item["columns"][0]) == clock_stem]
-                if dates:
-                    date = sorted(dates, key=lambda item: item["ts_id"])[0]
-                    accepted.remove(date); used.add(clock_name)
+                if len(dates) == 1 and not (clock["role_status"] == "supported"
+                                             and clock["semantic_role"] in NON_OCCURRENCE_ROLES):
+                    date = dates[0]
+                    accepted.remove(date)
                     composite = dict(date)
                     composite.update({"ts_id": timestamp_id(table.name, [date["columns"][0], clock_name]),
                                       "source": "composite", "columns": [date["columns"][0], clock_name],
@@ -527,6 +539,8 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                         table.name, composite["columns"],
                         indexes["columns"].get((table.name, date["columns"][0]), {})))
                     accepted.append(composite)
+                elif occurrence_time_policy(clock)["eligible"]:
+                    accepted.append(clock)
                 else:
                     column_traces[clock_name]["rejection_reason"] = "time_only_unpaired"
             units.extend(accepted)
@@ -558,74 +572,3 @@ def _timestamp_evidence(trace: dict[str, Any], dd_column: dict[str, Any]) -> lis
                      "scope": "bounded_prefix_by_pk_else_rowid"})
     evidence.append({"kind": "rule", "id": "R1." + str(trace["accepted_by"]), "outcome": "accepted"})
     return evidence
-
-
-def normalization_sql(unit: dict[str, Any]) -> str:
-    """PURPOSE: Compile a TimestampUnit to a deterministic UTC-oriented SQLite expression.
-    INPUT: Validated TimestampUnit with real columns/path and detected format.
-    OUTPUT: SQL expression returning ISO-like text or NULL on SQLite conversion failure.
-    """
-    from nl2eventlog.common.sql_identifiers import quote_identifier as q
-    def clock(text: str) -> str:
-        # 'H:MM[:SS]' -> zero-padded hour; colon-free 'HHMMSS' (time_only %H%M%S) -> 'HH:MM:SS'.
-        """PURPOSE: Compile zero-padded hour, minute, and second text.
-        INPUT: SQLite expression for H:MM[:SS] or compact HHMMSS.
-        OUTPUT: SQL expression preserving the supplied clock components."""
-        digits = f"printf('%06d', {text})"
-        return (f"CASE WHEN instr({text},':')=0 THEN substr({digits},1,2)||':'||substr({digits},3,2)||':'||substr({digits},5,2) "
-                f"ELSE printf('%02d', substr({text},1,instr({text},':')-1))||substr({text},instr({text},':')) END")
-    def token(text: str, n: int) -> str:
-        # Fixed-width split: each space becomes 64 spaces, so token n sits alone in window n (values < 64 chars).
-        """PURPOSE: Select one whitespace-delimited component in a timestamp expression.
-        INPUT: SQLite text expression and a one-based token index; tokens are under 64 characters.
-        OUTPUT: SQL expression yielding the trimmed component."""
-        return f"trim(substr(replace({text},' ',printf('%64s','')),{(n-1)*64+1},64))"
-    def instant(year: str, month: str, day: str, time: str = "'00:00'") -> str:
-        # NULL unless SQLite keeps the date as written (it silently rolls 31-Feb into March).
-        """PURPOSE: Compose an ISO timestamp while rejecting calendar rollover.
-        INPUT: SQL expressions for year, month, day, and an optional clock.
-        OUTPUT: SQL timestamp expression, or NULL for an invalid calendar date."""
-        date = f"{year}||'-'||printf('%02d',{month})||'-'||printf('%02d',{day})"
-        return f"CASE WHEN date({date})=({date}) THEN strftime('%Y-%m-%dT%H:%M:%fZ', {date}||' '||{time}) END"
-    if unit["source"] == "composite":
-        day = normalization_sql({**unit, "source": "column", "columns": unit["columns"][:1]})
-        return f"strftime('%Y-%m-%dT%H:%M:%fZ', substr({day},1,10)||' '||{clock('CAST(' + q(unit['columns'][1]) + ' AS TEXT)')})"
-    if unit["source"] == "json_path":
-        value = f"json_extract({q(unit['columns'][0])}, '{unit['json_path']}')"
-    else:
-        value = q(unit["columns"][0])
-    fmt = unit.get("detected_format")
-    text = f"trim(CAST({value} AS TEXT))"
-    if fmt == "year_month":
-        return f"strftime('%Y-%m-%dT%H:%M:%fZ', CASE WHEN length({text})=6 THEN substr({text},1,4)||'-'||substr({text},5,2) ELSE {text} END||'-01')"
-    if fmt in {"slash_dot", "month_name"}:
-        parts = f"replace(replace(replace(replace({text},'/',' '),'.',' '),'-',' '),',','')"
-        t1, t2, t3, t4 = (token(parts, n) for n in range(1, 5))
-        time = f"CASE {t4} WHEN '' THEN '00:00' ELSE {clock(t4)} END"
-        if fmt == "slash_dot":
-            if unit.get("month_first"):
-                dmy = instant(t3, t1, t2, time)
-            else:
-                dmy = instant(t3, t2, t1, time)
-            return f"CASE WHEN length({t1})=4 THEN {instant(t1, t2, t3, time)} ELSE {dmy} END"
-        def month(name: str) -> str:
-            """PURPOSE: Convert a documented English month token to its ordinal.
-            INPUT: SQL expression containing the month name.
-            OUTPUT: SQL expression for a month number from one to twelve."""
-            return f"(instr('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC', upper(substr({name},1,3)))+2)/3"
-        # '02-Mar-2024' / '02 March 2024 10:00' are day-first; 'Mar 02, 2024' starts with the month.
-        return (f"CASE WHEN {t1} GLOB '[0-9]*' THEN {instant(t3, month(t2), t1, time)} "
-                f"ELSE {instant(t3, month(t1), t2)} END")
-    if fmt in {"epoch_s","epoch_ms","epoch_us","epoch_ns"}:
-        divisor={"epoch_s":1,"epoch_ms":1000,"epoch_us":1000000,"epoch_ns":1000000000}[fmt]
-        return f"strftime('%Y-%m-%dT%H:%M:%fZ', ({value}) / {divisor}.0, 'unixepoch')"
-    if fmt == "julianday":
-        return f"strftime('%Y-%m-%dT%H:%M:%fZ', {value})"
-    if fmt == "excel_serial":
-        return f"strftime('%Y-%m-%dT%H:%M:%fZ', (({value}) - 25569) * 86400, 'unixepoch')"
-    if fmt in {"compact","iso_basic"}:
-        text=f"CAST({value} AS TEXT)"
-        return ("CASE length("+text+") WHEN 8 THEN substr("+text+",1,4)||'-'||substr("+text+",5,2)||'-'||substr("+text+",7,2)||'T00:00:00Z' "
-                "WHEN 12 THEN substr("+text+",1,4)||'-'||substr("+text+",5,2)||'-'||substr("+text+",7,2)||'T'||substr("+text+",9,2)||':'||substr("+text+",11,2)||':00Z' "
-                "WHEN 14 THEN substr("+text+",1,4)||'-'||substr("+text+",5,2)||'-'||substr("+text+",7,2)||'T'||substr("+text+",9,2)||':'||substr("+text+",11,2)||':'||substr("+text+",13,2)||'Z' END")
-    return f"strftime('%Y-%m-%dT%H:%M:%fZ', {value})"

@@ -248,6 +248,8 @@ def validate_rebuilt_bindings(db_path: Path, table: Table,
             unit = time_by_id.get(ts_id)
             if unit is None:
                 errors.append("unknown_or_foreign_timestamp")
+            elif not unit.get("columns") or not set(unit["columns"]) <= known_columns:
+                errors.append("unknown_timestamp_columns")
             elif (binding.get("event_kind") == "business" and
                   unit.get("semantic_role") in {"scheduled_time", "ingestion_time"}):
                 errors.append("business_event_uses_non_occurrence_time")

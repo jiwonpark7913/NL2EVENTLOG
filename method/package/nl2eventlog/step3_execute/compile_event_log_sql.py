@@ -13,7 +13,7 @@ from nl2eventlog.common.attribution_policy import path_issues, database_path_iss
 from nl2eventlog.common.carrier_values import carrier_equality, carrier_key, carrier_membership
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.schema_metadata import stable_id, timestamp_columns
-from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, binding_timezone, order_extracted_events
+from nl2eventlog.common.timestamp_policy import binding_timezone, comparison_encoding, order_extracted_events
 from nl2eventlog.common.sql_identifiers import quote_identifier as qi
 from nl2eventlog.common.entity_population import case_expression, source_case, population_cte, validate_population
 ES_VERSION = 5
@@ -147,7 +147,7 @@ def _timestamp_timezone(value, binding, *, clock_only=False):
     """PURPOSE: Expose the inline source offset or documented timezone. INPUT: Raw SQL value and binding.
     OUTPUT: SQL expression with unknown timezone represented by NULL.
     """
-    text = f'trim(CAST(({value}) AS TEXT))'
+    text = f'trim({value})'
     extended = (f"substr({text},5,1)='-' AND substr({text},8,1)='-' "
                 f"AND substr({text},11,1) IN ('T','t',' ') AND substr({text},12,2) GLOB '[0-2][0-9]'")
     basic = (f"substr({text},1,8) GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' "
@@ -157,10 +157,11 @@ def _timestamp_timezone(value, binding, *, clock_only=False):
                (3, '[+-][0-2][0-9]')]
     terms = " ".join(
         f"WHEN substr({text},-{n}) GLOB '{pattern}' "
-        f"AND CAST(substr({text},{1-n},2) AS INTEGER)<24 THEN substr({text},-{n})"
+        f"AND substr({text},{1-n},2) COLLATE BINARY<'24' THEN substr({text},-{n})"
         for n, pattern in choices)
     fallback = sql_literal(binding_timezone(binding))
-    return (f"CASE WHEN {time_present} THEN CASE WHEN substr({text},-1)='Z' THEN 'Z' "
+    return (f"CASE WHEN typeof({value})='text' AND {time_present} "
+            f"THEN CASE WHEN substr({text},-1)='Z' THEN 'Z' "
             f"{terms} ELSE {fallback} END ELSE {fallback} END")
 
 
@@ -175,30 +176,19 @@ def _timestamp_component_fields(binding, alias):
     raw_column = binding.get('column') if direct or kind == 'json_path' else None
     day_column = binding.get('date_column')
     clock_column = binding.get('clock_column') or binding.get('seconds_column')
-    detected = binding.get('detected_format', binding.get('format'))
     raw_value = _timestamp(binding, alias) if raw_column else 'NULL'
     zone_value = f'{alias}.{qi(clock_column)}' if clock_column else raw_value
-    clock_encoding = ('seconds_since_midnight' if 'seconds_column' in binding else
-                      'compact_hhmmss' if kind == 'date_compact_clock' else
-                      'text' if clock_column else detected if detected in EPOCH_UNITS or detected == 'compact' else None)
-
-    def source_value(column):
-        """PURPOSE: Preserve one physical component as text or SQL NULL.
-        INPUT: Optional validated source-column name.
-        OUTPUT: SQL expression with no date/time normalization.
-        """
-        return _text(alias, column) if column else 'NULL'
 
     return {
         'timestamp_kind': sql_literal(kind),
         'timestamp_raw_value': raw_value,
         'timestamp_raw_column': sql_literal(raw_column),
         'timestamp_json_path': sql_literal(binding.get('json_path')) if kind == 'json_path' else 'NULL',
-        'timestamp_day': source_value(day_column),
+        'timestamp_day': f'{alias}.{qi(day_column)}' if day_column else 'NULL',
         'timestamp_day_column': sql_literal(day_column),
-        'timestamp_clock': source_value(clock_column),
+        'timestamp_clock': f'{alias}.{qi(clock_column)}' if clock_column else 'NULL',
         'timestamp_clock_column': sql_literal(clock_column),
-        'timestamp_clock_encoding': sql_literal(clock_encoding),
+        'timestamp_clock_encoding': sql_literal(comparison_encoding(binding)),
         'timestamp_timezone': _timestamp_timezone(zone_value, binding, clock_only=bool(clock_column)),
     }
 
@@ -773,26 +763,30 @@ def _compiler_rule(source, rules, case):
     return branch
 
 
-def _json_field_expression(spec, *, source_alias='s0', item_alias='j'):
+def _json_field_expression(spec, *, source_alias='s0', item_alias='j', preserve_timestamp=False):
     """PURPOSE: Compile one enumerated JSON-source field selector.
-    INPUT: Field spec with exactly one of column, path, or array_index.
-    OUTPUT: SQLite expression; malformed/unbound selectors raise ESValidationError.
+    INPUT: Bound selector, SQL aliases and optional raw timestamp mode.
+    OUTPUT: Scalar timestamp or legacy text projection. Invalid selectors raise ESValidationError.
     """
     if not isinstance(spec, dict):
         raise ESValidationError('JSON field selector must be an object')
     choices = [name for name in ('column', 'path', 'array_index', 'lookup_column') if name in spec]
     if len(choices) != 1:
         raise ESValidationError('JSON field selector needs exactly one binding')
-    if choices[0] == 'column':
-        return _text(source_alias, spec['column'])
-    if choices[0] == 'lookup_column':
-        return _text('jl', spec['lookup_column'])
-    if choices[0] == 'array_index':
-        return f'CAST({item_alias}.key AS TEXT)'
-    path = spec['path']
-    if not isinstance(path, str) or not path.startswith('$'):
-        raise ESValidationError('JSON path must start with $')
-    return f'CAST(json_extract({item_alias}.value,{sql_literal(path)}) AS TEXT)'
+    if choices[0] == 'path':
+        path = spec['path']
+        if not isinstance(path, str) or not path.startswith('$'):
+            raise ESValidationError('JSON path must start with $')
+        if preserve_timestamp:
+            return _json_timestamp(f'{item_alias}.value', path)
+        value = f'json_extract({item_alias}.value,{sql_literal(path)})'
+    elif choices[0] == 'array_index':
+        value = f'{item_alias}.key'
+    elif choices[0] == 'column':
+        value = f'{source_alias}.{qi(spec["column"])}'
+    else:
+        value = f'jl.{qi(spec["lookup_column"])}'
+    return value if preserve_timestamp else f'CAST({value} AS TEXT)'
 
 
 def _json_activity_expression(rules, spec, *, source_alias='s0', item_alias='j'):
@@ -864,13 +858,7 @@ def _compile_json_event_source(source, rules, case, *, case_only=False):
         rules, spec.get('activity', {}))
     clock = spec.get('timestamp', {})
     timestamp_spec = {'timezone': spec.get('timezone'), **clock}
-    timestamp = _json_field_expression(clock)
-    if 'path' in clock:
-        timestamp = _json_timestamp('j.value', clock['path'])
-    elif 'column' in clock:
-        timestamp = f's0.{qi(clock["column"])}'
-    elif 'lookup_column' in clock:
-        timestamp = f'jl.{qi(clock["lookup_column"])}'
+    timestamp = _json_field_expression(clock, preserve_timestamp=True)
     case_value = _json_field_expression(spec.get('case', {}))
     event_value = _json_field_expression(spec.get('event_id', {'array_index': True}))
     source_keys = source.get('event_identity', {}).get('key_columns', [])
@@ -898,7 +886,7 @@ def _compile_json_event_source(source, rules, case, *, case_only=False):
             'timestamp_json_path': sql_literal(spec.get('timestamp', {}).get('path')),
             'timestamp_day': 'NULL', 'timestamp_day_column': 'NULL',
             'timestamp_clock': 'NULL', 'timestamp_clock_column': 'NULL',
-            'timestamp_clock_encoding': sql_literal(timestamp_spec.get('detected_format') or timestamp_spec.get('format')),
+            'timestamp_clock_encoding': sql_literal(comparison_encoding(timestamp_spec)),
             'timestamp_timezone': _timestamp_timezone(timestamp, timestamp_spec)}
         components = ', '.join(f'{value} AS {name}' for name, value in component_fields.items())
         original_activity = f"json_object('type',typeof({raw_activity}),'value',{raw_activity})"

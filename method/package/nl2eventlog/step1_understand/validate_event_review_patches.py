@@ -265,27 +265,6 @@ def patch_binding(connection, table, definition, unit, indexes, *, previous=None
             'evidence': [{'kind': 'dd', 'ref': c['evidence_id'], 'quote': c['quote']} for c in citations]}
 
 
-def validate_materialized_time(connection, binding, unit):
-    """PURPOSE: Execute the actual normalization expression on the repaired definition's source rows.
-    INPUT: Read-only connection, materialized definition and actual TimestampUnit.
-    OUTPUT: Counts and errors; non-NULL source values that normalize to NULL reject the patch.
-    """
-    from nl2eventlog.step1_understand.validate_event_attribution_paths import _binding_predicate
-    from nl2eventlog.common.database_io import quote_identifier
-    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import normalization_sql
-    predicate, parameters = _binding_predicate(binding)
-    expression = normalization_sql(unit)
-    try:
-        total, parsed = connection.execute(
-            f'SELECT COUNT(*), COALESCE(SUM(({expression}) IS NOT NULL), 0) '
-            f'FROM {quote_identifier(binding["table"])} s0 WHERE {predicate}', parameters).fetchone()
-    except Exception as error:
-        return {'status': 'fail', 'error': type(error).__name__}, ['time:normalization_sql_failed']
-    receipt = {'status': 'pass' if total and parsed == total else 'unknown' if not total else 'fail',
-               'source_rows': total, 'normalized_rows': parsed, 'invalid_rows': total - parsed}
-    return receipt, ['time:normalization_failed'] if total > parsed else []
-
-
 def definition_conflicts(bindings, touched_ids) -> list[dict[str, Any]]:
     """PURPOSE: Detect duplicate occurrences and unresolved mutually exclusive interpretations.
     INPUT: Proposed final table definitions and IDs changed by this patch.
@@ -347,8 +326,6 @@ def apply_patch(db_path, table, bindings, patch, context, timestamps, dd):
     OUTPUT: (proposed global bindings, errors, change audit); any error leaves the caller's graph untouched.
     """
     from contextlib import closing
-    from pathlib import Path
-    import sqlite3
     from nl2eventlog.common.data_dictionary import dictionary_indexes
     from nl2eventlog.step1_understand.collect_event_review_evidence import validate_rebuilt_bindings
 
@@ -378,20 +355,12 @@ def apply_patch(db_path, table, bindings, patch, context, timestamps, dd):
             except ValueError as error:
                 errors.append('reference:' + str(error))
                 continue
-            receipt, time_errors = validate_materialized_time(connection, item, times[item['ts_id']])
-            item['review_time_validation'] = receipt
-            errors.extend(time_errors)
             if item['id'] in local:
                 errors.append('conflict:existing_definition_requires_explicit_update')
                 continue
             local[item['id']] = item
             touched.add(item['id'])
             audit['updated' if target else 'added'].append({'before': target, 'after': item['id']})
-        for item in local.values():
-            if item['id'] in touched and 'review_time_validation' not in item:
-                receipt, time_errors = validate_materialized_time(connection, item, times[item['ts_id']])
-                item['review_time_validation'] = receipt
-                errors.extend(time_errors)
     generated = [b for b in local.values() if b['id'] in touched]
     if generated:
         errors.extend(validate_rebuilt_bindings(db_path, table, generated, list(times.values())))

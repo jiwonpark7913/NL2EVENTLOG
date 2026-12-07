@@ -484,7 +484,6 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             pairs.append((resolution, pair))
                             if (relationship["status"] == "unresolved" and resolution["status"] == "supported"
                                     and clock_doc.get("definition") and clock_doc.get("id")
-                                    and scoped.get("physical_validity") != "invalid"
                                     and (statistic["support_count"] or not statistic["population_count"])):
                                 pending.append((identifier, {"value": value, "resolution": resolution,
                                     "unit": scoped, "clock": clock_doc, "relationship": relationship}))
@@ -498,8 +497,7 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             "value_semantics_status": resolution["status"], "value_meaning": resolution["code_meaning"],
                             "value_citations": resolution.get("citations", []),
                             "value_review_status": resolution.get("review_status"), **relationship})
-                        provisional = (relationship["status"] == "unresolved" and statistic["support_count"] > 0
-                                       and unit.get("physical_validity") != "invalid")
+                        provisional = relationship["status"] == "unresolved" and statistic["support_count"] > 0
                         if relationship["status"] not in {"supported", "non_occurrence"} and not provisional:
                             continue
                         canonical = {**alpha, "name": relationship.get("label", alpha["name"])}

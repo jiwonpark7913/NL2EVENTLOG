@@ -3,18 +3,24 @@
 from collections import Counter, defaultdict
 from nl2eventlog.step3_execute.summarize_event_log_behavior import build_process_summary
 from nl2eventlog.common.schema_metadata import stable_id
+from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, comparison_encoding
 DEFAULT_LIMITS = dict(rounds=2, witness_queries=6, per_field=5, candidates=20, timeout_seconds=10)
 OPERATIONS = {'path': 'replace_attribution_path', 'timestamp': 'replace_timestamp'}
 
 
 def timestamp_signature(timestamp):
-    """PURPOSE: Compare executable time expressions independently of metadata wording.
-    INPUT: Compiler timestamp expression.
-    OUTPUT: Canonical physical expression mapping, including timezone and normalization.
+    """PURPOSE: Compare the physical clock selected by the PI with the compiled clock.
+    INPUT: ESpec or EEG timestamp binding.
+    OUTPUT: Physical projection identity and effective units. Timezone hints and profile labels are optional.
     """
-    return {k: timestamp.get(k) for k in ('kind', 'column', 'date_column', 'clock_column',
-            'time_column', 'seconds_column', 'components', 'json_path', 'detected_format',
-            'format', 'timezone', 'offset_minutes', 'unit')}
+    kind = timestamp.get('kind')
+    encoding = comparison_encoding(timestamp)
+    if kind in ('date_clock', 'date_compact_clock', 'compact_date_seconds'):
+        return ('split', timestamp.get('date_column'),
+                timestamp.get('clock_column') or timestamp.get('seconds_column'), encoding)
+    source = 'column' if kind in ('direct', 'epoch_seconds', 'epoch_ms') else kind
+    return (source, timestamp.get('column'), timestamp.get('json_path') if source == 'json_path' else None,
+            EPOCH_UNITS.get(encoding, encoding))
 
 
 def _path_signature(path):

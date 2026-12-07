@@ -5,7 +5,6 @@ import copy
 import re
 from collections import defaultdict
 from nl2eventlog.common.attribution_policy import path_issues
-from nl2eventlog.common.timestamp_policy import documented_timezone
 from nl2eventlog.common.runtime_input_contract import validate_runtime_graph, require_no_oracle_payload
 from nl2eventlog.common.schema_metadata import stable_id, timestamp_columns
 from nl2eventlog.step3_execute.retrieve_extraction_bindings import classify_attribution_path
@@ -165,11 +164,6 @@ def _activity_rule(candidate, decision, source_id):
     OUTPUT: Activity Rule containing label/value/time and decision evidence only.
     """
     binding = candidate['binding']
-    timestamp = copy.deepcopy(candidate['timestamp'])
-    assertions = _assertions(candidate)
-    if (zone := documented_timezone(assertions)) and not timestamp.get('timezone'):
-        timestamp['timezone'] = zone
-        timestamp.pop('native_timezone', None)
     return {
         'id': candidate['id'], 'source_id': source_id,
         'source_event_definition_id': binding['id'],
@@ -188,7 +182,7 @@ def _activity_rule(candidate, decision, source_id):
             r'[^a-z0-9]+', ' ', (binding.get('activity_label') or binding['activity']).casefold()).strip()),
         'raw_values': list(binding.get('raw_values', []))
                       if binding['source_kind'] == 'row_activity' else [],
-        'timestamp': timestamp,
+        'timestamp': copy.deepcopy(candidate['timestamp']),
         'eventness': decision['eventness'],
         'history_completeness': decision['history_completeness'],
         'attribution': decision['attribution'],

@@ -99,10 +99,33 @@ def localize(parsed, zone):
     return next(iter(instants)) if len(instants) == 1 else None
 
 
-def timestamp_order(value, zone=None, encoding=None, *, day=None, clock=None):
+def date_only(value):
+    """PURPOSE: Recognize a calendar day without filling in a clock.
+    INPUT: Raw clock text. OUTPUT: True for an ISO calendar date with no time of day.
+    """
+    return bool(re.fullmatch(r"[0-9]{4}(?:-[0-9]{2}-[0-9]{2}|[0-9]{4})", value))
+
+
+def comparison_encoding(binding):
+    """PURPOSE: Read the clock encoding actually used for ordering.
+    INPUT: ESpec clock with profile evidence or a legacy clock with its recorded format.
+    OUTPUT: An applicable encoding or None. Optional display formats never change the selected source.
+    """
+    kind = binding.get("kind")
+    split = {"date_clock": "text", "date_compact_clock": "compact_hhmmss",
+             "compact_date_seconds": "seconds_since_midnight"}
+    if kind in split:
+        return "seconds_since_midnight" if binding.get("seconds_column") else split[kind]
+    if kind in EPOCH_UNITS:
+        return kind
+    observed = binding.get("comparison_format", binding.get("detected_format") or binding.get("format"))
+    return observed if observed in EPOCH_UNITS or observed == "compact" else None
+
+
+def timestamp_order(value, zone=None, encoding=None, *, day=None, clock=None, source_precision=False):
     """PURPOSE: Sort comparable instants without modifying the exported timestamp.
-    INPUT: Raw occurrence, source zone, optional epoch or split-clock encoding and components.
-    OUTPUT: Domain-ranked ordering key. Absolute, local and invalid clocks remain separate.
+    INPUT: Raw clock, optional zone/encoding/components and Method precision mode.
+    OUTPUT: Domain-ranked key. Source precision keeps fractional split seconds and offset components for Method order.
     """
     if value is None or value == "":
         return (3, "", "")
@@ -116,8 +139,10 @@ def timestamp_order(value, zone=None, encoding=None, *, day=None, clock=None):
             clock = str(clock)
             if encoding == "seconds_since_midnight":
                 midnight, _ = iso_clock(day)
-                parsed = midnight + timedelta(seconds=int(clock))
-                fraction = Fraction(0)
+                seconds = Fraction(clock) if source_precision else int(clock)
+                whole_seconds = int(seconds)
+                parsed = midnight + timedelta(seconds=whole_seconds)
+                fraction = seconds - whole_seconds
             else:
                 if encoding == "compact_hhmmss":
                     clock = f"{clock[:2]}:{clock[2:4]}:{clock[4:]}"
@@ -126,6 +151,8 @@ def timestamp_order(value, zone=None, encoding=None, *, day=None, clock=None):
             text = str(value).strip()
             if encoding == "compact" and len(text) == 8 and text.isdecimal():
                 text = f"{text[:4]}-{text[4:6]}-{text[6:]}"
+            if source_precision and date_only(text):
+                return (2, "", str(value))
             parsed, fraction = iso_clock(text)
         if parsed.tzinfo is None and (known := as_timezone(zone)):
             aware = localize(parsed, known)
@@ -134,6 +161,8 @@ def timestamp_order(value, zone=None, encoding=None, *, day=None, clock=None):
             parsed = aware
         if parsed.tzinfo is not None:
             delta = parsed.astimezone(timezone.utc).replace(tzinfo=None) - EPOCH
+            if source_precision:
+                fraction += Fraction(delta.microseconds, 10**6)
             return (0, "", delta.days * 86400 + delta.seconds + fraction)
         delta = parsed - EPOCH
         return (1, "", delta.days * 86400 + delta.seconds + fraction)
@@ -146,7 +175,8 @@ def event_time_order(row):
     return timestamp_order(row.get("occurrence_timestamp", row.get("timestamp")),
                            row.get("timestamp_timezone"),
                            row.get("timestamp_clock_encoding") or row.get("timestamp_kind"),
-                           day=row.get("timestamp_day"), clock=row.get("timestamp_clock"))
+                           day=row.get("timestamp_day"), clock=row.get("timestamp_clock"),
+                           source_precision=True)
 
 
 @lru_cache(maxsize=512)
@@ -214,7 +244,9 @@ def order_extracted_events(rows):
         domains = {key[:2] for key, _ in keyed}
         if len(domains) != 1 or any(rank >= 2 for rank, _ in domains):
             diagnostics["incomparable_cases"] += 1
-        elif (1, "") in domains:
+            ordered.extend(case)
+            continue
+        if (1, "") in domains:
             diagnostics["wall_clock_only_cases"] += 1
         keyed.sort(key=lambda item: (item[0], item[1]["event_id"]))
         ordered.extend(row for _, row in keyed)

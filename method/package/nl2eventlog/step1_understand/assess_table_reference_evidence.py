@@ -3,12 +3,14 @@
 from __future__ import annotations
 from collections import defaultdict
 from heapq import heappop, heappush
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 import re
 import sqlite3
 from nl2eventlog.common.database_io import connect_readonly, quote_identifier
-from nl2eventlog.step1_understand.detect_and_normalize_timestamps import name_tokens, normalization_sql
+from nl2eventlog.common.timestamp_policy import event_time_order, source_order_domain
+from nl2eventlog.step1_understand.detect_and_normalize_timestamps import name_tokens
 PART_WORDS = re.compile(
     r"\b(component of|part of|belongs to|derived from|"
     r"parent\s+as[ -]rolled(?:\s+material|\s+plate)?)\b", re.I)
@@ -80,18 +82,6 @@ def _table_interval(table: str, timestamps: list[dict[str, Any]],
     return {"start": start, "end": end,
             "selection_evidence": {"start_score": scored_start[0][0],
                                    "end_score": scored_end[0][0]}}
-
-
-def _qualified_time_sql(unit: dict[str, Any], alias: str) -> str:
-    """PURPOSE: Reuse timestamp normalization while qualifying its physical columns.
-    INPUT: Accepted TimestampUnit and trusted SQL alias.
-    OUTPUT: SQLite expression safe to embed in a joined relation probe.
-    """
-    expression = normalization_sql(unit)
-    for column in sorted(unit.get("columns", []), key=len, reverse=True):
-        quoted = quote_identifier(column)
-        expression = expression.replace(quoted, f"{alias}.{quoted}")
-    return expression
 
 
 def _key_expression(alias: str, columns: list[str]) -> str:
@@ -174,18 +164,18 @@ def profile_structural_evidence(connection: sqlite3.Connection, reference: dict[
     return base
 
 
-def _sibling_overlap_ratio(rows: list[tuple[str, str, float, float, float, float]]) -> float | None:
+def _sibling_overlap_ratio(rows: list[tuple[str, str, Fraction, Fraction, Fraction, Fraction]]) -> float | None:
     """PURPOSE: Measure overlapping child intervals within each parent efficiently.
-    INPUT: Linked rows containing child/parent keys and normalized epoch boundaries.
+    INPUT: Linked rows containing child/parent keys and comparable clock boundaries.
     OUTPUT: Overlapping sibling-pair ratio, or None when no sibling pairs exist.
     """
-    by_parent: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    by_parent: dict[str, list[tuple[Fraction, Fraction]]] = defaultdict(list)
     for _, parent, child_start, child_end, _, _ in rows:
         by_parent[parent].append((child_start, child_end))
     overlaps = total_pairs = 0
     for intervals in by_parent.values():
         total_pairs += len(intervals) * (len(intervals) - 1) // 2
-        active: list[float] = []
+        active: list[Fraction] = []
         for start, end in sorted(intervals):
             while active and active[0] <= start:
                 heappop(active)
@@ -201,7 +191,7 @@ def profile_temporal_evidence(connection: sqlite3.Connection, reference: dict[st
                               tolerance_seconds: int) -> dict[str, Any]:
     """PURPOSE: Test whether linked child intervals lie within parent intervals.
     INPUT: Read-only DB, reference, representative Keys, accepted TimestampUnits, DD and thresholds.
-    OUTPUT: Containment/precedence/overlap evidence; missing intervals are unavailable, not failed.
+    OUTPUT: Containment and precedence evidence on comparable source clocks, or unavailable.
     """
     child_interval = _table_interval(reference["child_table"], timestamps, dd)
     parent_interval = _table_interval(reference["parent_table"], timestamps, dd)
@@ -227,20 +217,38 @@ def profile_temporal_evidence(connection: sqlite3.Connection, reference: dict[st
                 "parent_interval": [parent_interval["start"]["ts_id"], parent_interval["end"]["ts_id"]]}
     child_q = quote_identifier(reference["child_table"])
     parent_q = quote_identifier(reference["parent_table"])
-    expressions = [
-        _qualified_time_sql(child_interval["start"], "c"),
-        _qualified_time_sql(child_interval["end"], "c"),
-        _qualified_time_sql(parent_interval["start"], "p"),
-        _qualified_time_sql(parent_interval["end"], "p"),
-    ]
-    epochs = [f"(julianday({expression})-2440587.5)*86400.0" for expression in expressions]
+    from nl2eventlog.step1_understand.project_runtime_evidence_graph import _timestamp_candidate
+    from nl2eventlog.step3_execute.compile_event_log_sql import _timestamp, _timestamp_component_fields
+
+    endpoints = [(side[endpoint], alias) for side, alias in ((child_interval, "c"), (parent_interval, "p"))
+                 for endpoint in ("start", "end")]
+    clock_columns = ("timestamp_day", "timestamp_clock", "timestamp_clock_encoding", "timestamp_kind")
+    expressions, timezones = [], []
+    for unit, alias in endpoints:
+        binding = _timestamp_candidate(unit)
+        fields = _timestamp_component_fields(binding, alias)
+        expressions.extend([_timestamp(binding, alias), *(fields[column] for column in clock_columns)])
+        timezones.append(binding["timezone"])
     sql = (f"SELECT {_key_expression('c', child_row_key)}, "
-           f"{_key_expression('p', parent_row_key)}, {', '.join(epochs)} "
+           f"{_key_expression('p', parent_row_key)}, {', '.join(expressions)} "
            f"FROM {child_q} c JOIN {parent_q} p ON {_join_condition(reference)}")
-    raw_rows = connection.execute(sql).fetchall()
-    rows = [tuple(row) for row in raw_rows if all(value is not None for value in row[2:])]
-    if not rows:
-        return {**unavailable, "reason": "no_complete_linked_intervals",
+    size = 1 + len(clock_columns)
+    rows, domains = [], set()
+    linked_rows = 0
+    for child, parent, *values in connection.execute(sql):
+        linked_rows += 1
+        clocks = [
+            {**dict(zip(("timestamp", *clock_columns), values[index:index + size], strict=True)),
+             "timestamp_timezone": zone}
+            for index, zone in zip(range(0, len(values), size), timezones, strict=True)
+        ]
+        keys = [event_time_order(clock) for clock in clocks]
+        bases = {key[:2] for key in keys}
+        if bases == {(0, "")} or (bases == {(1, "")} and source_order_domain(clocks) == "wall_clock_only"):
+            domains.update(bases)
+            rows.append((child, parent, *(key[2] for key in keys)))
+    if not rows or len(domains) != 1:
+        return {**unavailable, "reason": "no_comparable_linked_intervals",
                 "child_interval": [child_interval["start"]["ts_id"], child_interval["end"]["ts_id"]],
                 "parent_interval": [parent_interval["start"]["ts_id"], parent_interval["end"]["ts_id"]]}
     contained = sum(parent_start - tolerance_seconds <= child_start and
@@ -255,6 +263,8 @@ def profile_temporal_evidence(connection: sqlite3.Connection, reference: dict[st
         "child_interval": [child_interval["start"]["ts_id"], child_interval["end"]["ts_id"]],
         "parent_interval": [parent_interval["start"]["ts_id"], parent_interval["end"]["ts_id"]],
         "linked_complete_intervals": len(rows),
+        "linked_uncompared_intervals": linked_rows - len(rows),
+        "clock_basis": "absolute" if domains == {(0, "")} else "wall_clock",
         "interval_containment_ratio": containment_ratio,
         "child_before_parent_ratio": before_ratio,
         "sibling_overlap_ratio": _sibling_overlap_ratio(rows),

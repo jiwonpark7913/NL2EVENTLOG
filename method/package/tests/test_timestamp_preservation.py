@@ -1,6 +1,8 @@
 """Regress lossless clock projection and timezone-aware ordering."""
 
 from contextlib import closing
+from fractions import Fraction
+import json
 from pathlib import Path
 import sqlite3
 
@@ -12,6 +14,7 @@ from nl2eventlog.step1_understand.detect_and_normalize_timestamps import detect_
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
 from nl2eventlog.step1_understand.project_runtime_evidence_graph import _timestamp_candidate
 from nl2eventlog.step3_execute.compile_event_log_sql import _timestamp, _timestamp_component_fields
+from nl2eventlog.step3_execute.diagnose_output import timestamp_signature
 from nl2eventlog.step3_execute.summarize_event_log_behavior import build_process_summary
 
 
@@ -92,7 +95,6 @@ def test_timezone_flows_from_dictionary_to_event_binding(tmp_path):
         {"name":"approvals","columns":[{"name":"approved_at","description":"Actual approval timestamp."}]}]}
     from nl2eventlog.common.database_io import load_inputs
     dd_path = Path(tmp_path) / "dictionary.json"
-    import json
     dd_path.write_text(json.dumps(raw))
     tables, dd, _ = load_inputs(db_path, dd_path)
     from nl2eventlog.step1_understand.profile_table_values import profile_tables
@@ -152,8 +154,8 @@ def test_mixed_absolute_order_uses_comparison_keys_and_marks_unknown_cases():
         {"case_id": "C4", "event_id": "UTC", "timestamp": "2025-11-02T05:30:00Z"},
     ]
     ordered, diagnostics = order_extracted_events(rows)
-    assert ordered == [rows[i] for i in (1, 0, 3, 2, 5, 4, 7, 6)]
-    assert [row["event_id"] for row in ordered] == ["offset", "Z", "ms", "s", "aware", "local", "UTC", "DST"]
+    assert ordered == [rows[i] for i in (1, 0, 3, 2, 4, 5, 6, 7)]
+    assert [row["event_id"] for row in ordered] == ["offset", "Z", "ms", "s", "local", "aware", "DST", "UTC"]
     assert diagnostics == {"source_value_cases": 0, "comparison_key_cases": 4,
                            "wall_clock_only_cases": 0, "incomparable_cases": 2}
 
@@ -161,3 +163,128 @@ def test_mixed_absolute_order_uses_comparison_keys_and_marks_unknown_cases():
 def test_invalid_inline_offset_has_no_instant():
     """PURPOSE: Avoid interpreting malformed source offsets. INPUT: Invalid minutes. OUTPUT: Incomparable clock."""
     assert event_time_order({"timestamp": "2025-03-01T01:00:00+00:99"})[0] == 2
+
+
+def test_unknown_format_survives_the_public_extraction_path(tmp_path):
+    """PURPOSE: Prove a documented occurrence survives discovery, PI binding and publication.
+    INPUT: Public synthetic transfers, two source clock formats and an invalid timezone hint.
+    OUTPUT: Original values, preserved clock source and an explicit chronology limit.
+    """
+    from examples.run import EXPLICIT, FIXTURE, ExampleClient, ExampleEncoder, make_database
+    from nl2eventlog.runtime import HAIKU, prepare_eeg, run
+
+    database = tmp_path / 'source.sqlite'
+    dictionary = tmp_path / 'dictionary.json'
+    make_database(database)
+    raw = json.loads((FIXTURE / 'dictionary.json').read_text())
+    raw['timezone'] = 'This describes the storage policy, rather than naming an executable timezone.'
+    dictionary.write_text(json.dumps(raw))
+    unrecognized = '1 mars 2025 09:00:00.123456789'
+    offset_seconds = '2025-03-02T09:00:30.123456789+01:00:30'
+    with closing(sqlite3.connect(database)) as db, db:
+        db.executemany('UPDATE transfers SET dispatched_at=? WHERE id=?',
+                       [(unrecognized, 1), (offset_seconds, 2)])
+
+    eeg = prepare_eeg(database, dictionary, build_client=ExampleClient(), cache=tmp_path / 'cache')
+    dispatch = next(ed for ed in eeg.graph['event_definitions']
+                    if ed['timestamp_columns'] == ['dispatched_at'])
+    clock, = dispatch['timestamp_candidates']
+    assert clock['parse_ratio'] == 0.5
+    assert clock['timezone'] is None
+    assert dispatch['validation_axes']['physical_validity'] == 'valid'
+    result = run(database, EXPLICIT, eeg=eeg, client=ExampleClient(),
+                 model=HAIKU, encoder=ExampleEncoder())['outcome']
+    assert result['status'] == 'accepted'
+    assert {row['timestamp'] for row in result['rows'] if row['timestamp_raw_column'] == 'dispatched_at'} == {
+        unrecognized, offset_seconds,
+    }
+    assert result['execution_review']['report']['execution']['diagnostics']['timestamp_order']['incomparable_cases'] == 2
+
+
+def test_split_clock_retains_source_types_and_fractional_order():
+    """PURPOSE: Keep original split components and compare documented fractional elapsed seconds.
+    INPUT: INTEGER calendar day, REAL seconds within the day and a structured zone.
+    OUTPUT: Exact fractional key and unchanged typed components in the log.
+    """
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.execute('CREATE TABLE events (day INTEGER, seconds REAL)')
+        db.execute('INSERT INTO events VALUES (20260101, 1.25)')
+        row, = projected_clock(db, {'kind': 'compact_date_seconds', 'date_column': 'day',
+                                   'seconds_column': 'seconds', 'timezone': 'UTC'})
+    assert row['timestamp'] == '[20260101,1.25]'
+    assert type(row['timestamp_day']) is int and row['timestamp_day'] == 20260101
+    assert type(row['timestamp_clock']) is float and row['timestamp_clock'] == 1.25
+    earlier = event_time_order({'timestamp': '2026-01-01T00:00:01.000Z'})
+    later = event_time_order(row)
+    assert later[:2] == earlier[:2] == (0, '')
+    assert later[2] - earlier[2] == Fraction(1, 4)
+
+
+def test_optional_clock_metadata_does_not_change_source_identity():
+    """PURPOSE: Recognize real clock changes independently of optional metadata.
+    INPUT: A source binding, documentary changes and different columns or units. OUTPUT: Physical equality only.
+    """
+    base = {'kind': 'direct', 'column': 'created_at', 'format': 'iso_offset'}
+    assert timestamp_signature(base) == timestamp_signature({
+        **base, 'timezone': 'UTC', 'format': 'iso_datetime', 'offset_minutes': 0,
+    })
+    assert timestamp_signature(base) != timestamp_signature({**base, 'column': 'updated_at'})
+    assert timestamp_signature({**base, 'kind': 'epoch_seconds'}) != timestamp_signature({
+        **base, 'kind': 'epoch_ms',
+    })
+
+
+def test_source_clock_orders_fractional_offsets_without_changing_legacy_scoring():
+    """PURPOSE: Preserve exact Method order while keeping the evaluator's existing time-key contract.
+    INPUT: Equivalent nanosecond instants with Z and a fractional-second offset.
+    OUTPUT: Equal Method comparison keys and the unchanged legacy clock value.
+    """
+    from nl2eventlog.common.timestamp_policy import timestamp_order
+
+    utc = '2026-01-01T00:00:00.000000001Z'
+    offset = '2026-01-01T01:00:00.500000001+01:00:00.5'
+    assert event_time_order({'timestamp': utc}) == event_time_order({'timestamp': offset})
+    assert timestamp_order(offset)[2] == timestamp_order(utc)[2] - Fraction(1, 2)
+
+
+def test_relation_evidence_reads_source_clocks_and_preserves_precision():
+    """PURPOSE: Keep optional temporal relationship evidence independent of SQL date conversion.
+    INPUT: Linked child/parent intervals with a nanosecond boundary and an optional local-only clock.
+    OUTPUT: Exact overlap classification or unavailable evidence for mixed time axes.
+    """
+    from nl2eventlog.step1_understand.assess_table_reference_evidence import profile_temporal_evidence
+
+    reference = {'child_table': 'child', 'parent_table': 'parent', 'columns': [('parent_id', 'id')]}
+    keys = [{'table': table, 'pk': ['id']} for table in ('child', 'parent')]
+    clocks = [{'table': table, 'ts_id': f'{table}.{column}', 'source': 'column', 'columns': [column]}
+              for table in ('child', 'parent') for column in ('started_at', 'finished_at')]
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE parent (id INTEGER PRIMARY KEY, started_at TEXT, finished_at TEXT);
+            CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER, started_at TEXT, finished_at TEXT);
+            INSERT INTO parent VALUES (1, '2026-01-01T01:00:30.000000002+01:00:30', '2026-01-01T00:00:01Z');
+            INSERT INTO child VALUES (1, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00.000000001Z');
+        """)
+        options = {'containment_threshold': 1, 'precedes_threshold': 1, 'tolerance_seconds': 0}
+        comparable = profile_temporal_evidence(db, reference, keys, clocks, {}, **options)
+        db.execute("UPDATE child SET started_at='2026-01-01 00:00:00'")
+        incomparable = profile_temporal_evidence(db, reference, keys, clocks, {}, **options)
+    assert comparable['clock_basis'] == 'absolute'
+    assert comparable['temporal_relation'] == 'temporal_precedes'
+    assert comparable['interval_containment_ratio'] == 0
+    assert incomparable['status'] == 'unavailable'
+
+
+def test_calendar_day_does_not_supply_a_midnight_instant():
+    """PURPOSE: Preserve day granularity when comparing unlike clock representations.
+    INPUT: A calendar date and a timezone-aware occurrence on the same case.
+    OUTPUT: Original source order with an incomparable chronology receipt.
+    """
+    rows = [
+        {'case_id': 'A', 'event_id': 'day', 'timestamp': '2025-03-01', 'timestamp_timezone': 'UTC'},
+        {'case_id': 'A', 'event_id': 'clock', 'timestamp': '2025-03-01T08:00:00Z'},
+    ]
+    ordered, diagnostics = order_extracted_events(rows)
+    assert ordered == rows
+    assert diagnostics['incomparable_cases'] == 1
+    assert order_extracted_events(rows[:1])[1]['source_value_cases'] == 1

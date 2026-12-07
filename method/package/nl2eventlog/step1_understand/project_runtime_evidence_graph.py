@@ -24,13 +24,14 @@ def _timestamp_candidate(unit: dict[str, Any]) -> dict[str, Any]:
     components=[{"column":column,"role":"date" if index==0 else "time"}
                 for index,column in enumerate(unit["columns"])]
     detected=unit.get("detected_format")
+    encoding=unit.get("comparison_format", detected)
     if unit["source"] == "composite":
         kind="date_clock"
     elif unit["source"] == "json_path":
         kind="json_path"
-    elif detected == "epoch_s":
+    elif encoding in {"epoch_s", "epoch_seconds"}:
         kind="epoch_seconds"
-    elif detected == "epoch_ms":
+    elif encoding == "epoch_ms":
         kind="epoch_ms"
     else:
         kind="direct"
@@ -47,6 +48,8 @@ def _timestamp_candidate(unit: dict[str, Any]) -> dict[str, Any]:
            "time_role":unit.get("time_role", "unresolved"),
            "role_evidence":unit.get("role_evidence", []),
            "role_hypotheses":[],"evidence":unit.get("evidence",[])}
+    if "comparison_format" in unit:
+        value["comparison_format"] = encoding
     if unit["source"]=="composite":
         value.update({"date_column":unit["columns"][0],"clock_column":unit["columns"][1],
                       "time_column":unit["columns"][1]})

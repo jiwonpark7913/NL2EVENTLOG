@@ -3,11 +3,12 @@
 from __future__ import annotations
 from collections import Counter, defaultdict
 import json
-from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, binding_timezone, timestamp_order
+from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, binding_timezone, comparison_encoding, timestamp_order
+from fractions import Fraction
 from itertools import combinations
 import re
 from nl2eventlog.common.schema_metadata import stable_id, timestamp_columns
-TEMPORAL_VERSION = 1
+TEMPORAL_VERSION = 2
 DEFAULT_BUDGET = {'max_candidates': 24, 'max_pairs': 96, 'max_cases': 200, 'min_support': 5, 'max_events': 10000}
 
 
@@ -35,23 +36,24 @@ def scoped_assertions(candidate):
 def parse_event_time(value, *, assumed_timezone=None, clock_domain=None, encoding=None):
     """PURPOSE: Measure a source clock at supported observational precision.
     INPUT: Raw clock, documented zone/domain and physical encoding.
-    OUTPUT: Integer-microsecond interval, or None for invalid or unrepresentable clocks.
+    OUTPUT: Exact internal interval in microsecond units, or None when the clock is unavailable.
     """
     day = clock = None
-    if encoding in ('date_clock', 'compact_hhmmss', 'seconds_since_midnight'):
+    if encoding in ('text', 'date_clock', 'compact_hhmmss', 'seconds_since_midnight'):
         try:
             day, clock = json.loads(value)
         except (TypeError, ValueError):
             return None
-    rank, _, key = timestamp_order(value, assumed_timezone, encoding, day=day, clock=clock)
+    rank, _, key = timestamp_order(value, assumed_timezone, encoding, day=day, clock=clock,
+                                   source_precision=True)
     if rank >= 2:
         return None
     text = str(clock if clock is not None else value)
     fraction = re.search(r'^.*?(?:[T ]|^)\d{2}:?\d{2}:?\d{2}[.,](\d+)', text)
     if encoding in EPOCH_UNITS:
-        precision = 1000000 / EPOCH_UNITS[encoding]
+        precision = Fraction(10**6, EPOCH_UNITS[encoding])
     elif fraction:
-        precision = 10 ** (6 - len(fraction[1]))
+        precision = Fraction(10**6, 10**len(fraction[1]))
     elif encoding in ('compact_hhmmss', 'seconds_since_midnight') or re.search(r'\d{2}:\d{2}:\d{2}', text):
         precision = 1000000
     elif re.search(r'\d{2}:\d{2}', text):
@@ -59,12 +61,10 @@ def parse_event_time(value, *, assumed_timezone=None, clock_domain=None, encodin
     else:
         precision = 86400000000
     start = key * 1000000
-    if precision < 1 or start.denominator != 1:
-        return None
     domain = 'UTC' if rank == 0 else ('local:' + clock_domain
               if isinstance(clock_domain, str) and clock_domain and clock_domain != 'conflicting' else None)
-    return {'start': int(start), 'end': int(start) + int(precision), 'domain': domain,
-            'precision_us': int(precision)}
+    return {'start': start, 'end': start + precision, 'domain': domain,
+            'precision_us': precision}
 
 
 def compare_event_times(left, right):
@@ -92,10 +92,7 @@ def prepare_observations(candidate, case, observations):
     assertions = scoped_assertions(candidate)
     binding_time = candidate['timestamp']
     assumed = binding_timezone(binding_time) or binding_timezone(assertions)
-    kind = binding_time.get('kind')
-    encoding = {'date_compact_clock': 'compact_hhmmss', 'compact_date_seconds': 'seconds_since_midnight'}.get(
-        kind, kind if kind in EPOCH_UNITS or kind == 'date_clock'
-        else binding_time.get('detected_format') or binding_time.get('format'))
+    encoding = comparison_encoding(binding_time)
     cases, seen, counts = defaultdict(list), set(), Counter()
     binding = candidate['binding']
     discriminator = binding.get('timestamp_columns') if binding['source_kind'] == 'column_event' else 'row_event'
