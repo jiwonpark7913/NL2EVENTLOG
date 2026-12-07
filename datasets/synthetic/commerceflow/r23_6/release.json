@@ -1,0 +1,43 @@
+{
+  "dataset": "CommerceFlow R23.6 Paraphrase Candidate",
+  "base": "R23.5 Candidate",
+  "base_commit": "adf57e49b2e31f9430ac6598c4e5eed3e4e610d5",
+  "level": "L23",
+  "status": "CANDIDATE_AUTHOR_REVIEWED_NATIVE_AND_INDEPENDENT_REVIEW_PENDING",
+  "production_ready": false,
+  "publication": {
+    "status": "PUBLIC_TEXT_PUBLISHED_BINARY_ARCHIVE_EXTERNAL",
+    "public_archive_present": false
+  },
+  "primary_requests": 120,
+  "primary_scenarios": 70,
+  "query_modes": {
+    "EE": 70,
+    "EI": 25,
+    "IE": 25
+  },
+  "paraphrased": 30,
+  "paraphrase_modes": {
+    "EE": 23,
+    "EI": 7
+  },
+  "untouched_retained": 67,
+  "unchanged_R23_5_replacement_requests": 23,
+  "model_archive": {
+    "name": "CommerceFlow_R23_6_Paraphrase_Candidate_Model_Inputs.zip",
+    "bytes": 3393312,
+    "sha256": "c6e0889ab9b8f52016d745c78f533fc3d1dfa3fac807b3816a85a8609f4a33b5"
+  },
+  "source_model_archive_sha256": "afeb1bfb2d8aa4c0fe85f35610997b46c6f9bad393cd6ed0b0444ace15cef552",
+  "model_files_sha256": {
+    "CommerceFlow_R23_Queries_Only.csv": "31e3b5d28a654a93a2603f4308eea8966b67e0c275e4115bf1b28aab86b95303",
+    "databases/L23/data_dictionary.json": "f553846883ebadbe9e8964d76c1692d81d67a8bdf8d8434098c38d9a9a134a6e",
+    "databases/L23/database.sqlite": "170d3aa70dd73993fc1f1e73b1ce745c5f886ebb2e02d9e547f87fcb6283aa39",
+    "databases/L23/schema.sql": "3abe52798fd3c1ff9dbad284e2cafd967b9beea8ea5352e434ef50e4235d6681",
+    "databases/L23/schema_constraints.json": "1507461129d80978d920c95fde72ae2dffe561d806dc65f3442456e3096a7034"
+  },
+  "independent_semantic_review": "PENDING",
+  "native_integration": "PENDING",
+  "evaluator_distribution": "external private only",
+  "note": "DB/DD/DDL/Reference/Gold unchanged. Thirty retained Explicit Case requests were paraphrased without using model results. Two pre-existing evaluator text discrepancies were synchronized to registered R23.5 model input text; independent IE taxonomy review remains pending. No Method or scorer changes."
+}

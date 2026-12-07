@@ -1,0 +1,7 @@
+# CommerceFlow R23.6 — Case wording diversity candidate (L23)
+
+**Candidate, not production-ready. Independent semantic review and Native integration remain pending.**
+
+This is an additive release based on the registered [R23.5 Candidate](../../commercialflow_test/README.md). Thirty retained Explicit Case requests (23 EE, 7 EI) use more varied business-language grouping descriptions. All 23 replacement requests introduced in R23.5 and the other 67 retained requests are unchanged. The cohort remains 120 requests / 70 scenarios (70 EE, 25 EI, 25 IE). DB, schema, dictionary, reference and Gold contents are unchanged; no method/scorer or model-result-driven changes were made.
+
+The complete model-only ZIP was generated and is distributed separately: `CommerceFlow_R23_6_Paraphrase_Candidate_Model_Inputs.zip` (3,393,312 bytes; SHA-256 `c6e0889ab9b8f52016d745c78f533fc3d1dfa3fac807b3816a85a8609f4a33b5`). **The binary SQLite/ZIP is not included in this Git directory.** Verify the exact archive and member hashes before inference. Public files are the model-facing question CSV, DD, DDL, constraints, checksum manifest and this release registration. Private evaluator material is not published. Two existing model/evaluator wording discrepancies were synchronized in private metadata; independent semantic and IE classification review remains pending. All 70 reference log SQL replays matched unchanged Gold on SQLite. This technical check is not a substitute for semantic approval or production integration.
