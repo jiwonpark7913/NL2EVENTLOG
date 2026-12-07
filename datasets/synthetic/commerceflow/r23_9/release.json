@@ -1,0 +1,45 @@
+{
+  "dataset": "CommerceFlow R23.9 Attribution Candidate",
+  "base": "R23.8",
+  "base_commit": "6728597de700372b1d03e6c9e30be652e778eb97",
+  "level": "L23",
+  "status": "CANDIDATE_TECHNICAL_PASS_PENDING_INDEPENDENT_SEMANTIC_AND_NATIVE_INTEGRATION",
+  "production_ready": false,
+  "tables": 23,
+  "columns": 201,
+  "rows": 94896,
+  "primary_requests": 120,
+  "primary_scenarios": 70,
+  "query_modes": {
+    "EE": 75,
+    "EI": 25,
+    "IE": 20
+  },
+  "legacy_mode_ids": [
+    "CF020-IE",
+    "CF022-IE",
+    "CF103-IE",
+    "CF307-IE",
+    "CF312-IE"
+  ],
+  "publication": {
+    "status": "PUBLIC_TEXT_PUBLISHED_BINARY_ARCHIVE_EXTERNAL",
+    "public_archive_present": false
+  },
+  "model_archive": {
+    "name": "CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip",
+    "bytes": 3374305,
+    "sha256": "7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356"
+  },
+  "model_files_sha256": {
+    "CommerceFlow_R23_Queries_Only.csv": "0d670f4a24e8f8506630089c4493d7c6f5f9e17f8b83d2b1a5f12dc4511e853e",
+    "databases/L23/data_dictionary.json": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb",
+    "databases/L23/database.sqlite": "2fdba9630bca9c166a53b7e47028a94cdf454538b7f62e220028fd23914170e2",
+    "databases/L23/schema.sql": "35b0e22f7a093f38007588e4f3bea12d03029b4f54874e9f52971b2fe18e141e",
+    "databases/L23/schema_constraints.json": "15cb2622724a9153cda1eac1125cfc4ec08af7367e9aa5a80cf64acae592ee50"
+  },
+  "independent_semantic_review": "PENDING",
+  "native_integration": "PENDING",
+  "evaluator_distribution": "external private only",
+  "method_and_scorer_changed": false
+}
