@@ -1,0 +1,80 @@
+{
+  "dataset": "CommerceFlow-Test",
+  "version": "1.0",
+  "frozen_source_version": "1.0-rc8",
+  "status": "CONTENT_FROZEN_BY_USER_DIRECTION_PUBLICATION_INCOMPLETE",
+  "dataset_content_frozen": true,
+  "freeze_date": "2026-12-07",
+  "official_evaluation_ready": false,
+  "publication": {
+    "status": "METADATA_REGISTERED_MODEL_BYTES_PENDING",
+    "required_model_directory": "model/",
+    "reason": "Binary transfer from the local artifact workspace is unavailable; do not substitute other releases."
+  },
+  "tables": 32,
+  "columns": 249,
+  "rows": 48514,
+  "primary_requests": 100,
+  "primary_scenarios": 60,
+  "query_modes_intended": {
+    "EE": 60,
+    "EI": 20,
+    "IE": 20
+  },
+  "activity_request_distribution": {
+    "3-4": 20,
+    "5-7": 40,
+    "8-10": 25,
+    "11+": 15
+  },
+  "common_protocol_commit": "ded7e8434a0893825db4b6d3c36b37e783707dec",
+  "model_files_sha256": {
+    "model/BUSINESS_MODEL.md": "485dfe54108d3172e2d2092a54f49226695061189bc4e3a4514777e2981b1a36",
+    "model/DATABASE_DESCRIPTION.md": "f555bdaaf1f4502eee693e2d1a53935c94c21ece089d721b2413f0bf5c2171c6",
+    "model/README.md": "89e45daceedc7b625b2f6b9d60dbaba827041465db7afd850a5152971f9b364d",
+    "model/TASK_INSTRUCTION.md": "cd2076a4f0ca3811aaaef3c586681ea02662f79badd983b51cf6f2ebd199f880",
+    "model/data_dictionary.json": "457a6d61205f9ace9992cff28b2b751b94cc8306bbe2c0858fdc8bb80d2be955",
+    "model/database.sqlite": "5c84fe371db1b149984fe6c223a9100a95a29d9c5eba24bb03767a04b5840075",
+    "model/erd.dot": "0ebf0b5c8d5afc1eb7bcc6481fbe4bc7bb41e855f13c3555b840142746463a9f",
+    "model/erd.svg": "0f7bd8e9c96bd8c292590f615261a979315478700be13b6f85d91935bfbcbdf4",
+    "model/questions.csv": "b3d9a4221b271c1002213cba3132b669a00682d46da6c7714064314212428997",
+    "model/schema.sql": "02ad77963fad70fa5145d10754be6e415f95a105aef104121a1aacceeb866f11",
+    "model/schema_constraints.json": "ab3b8e19eca13201dbe8167f2d956939763288d29ca50c1fdcc73e5e5ab3f79d",
+    "model/release.json": "e695841eda86e34fef5b2152e7aeef319ffa3e059d10adf8e0ec7cb7f4b44361",
+    "model/SHA256SUMS.txt": "3472c201c21ec9563c76ef7d7d4f6fb19b87b902a4a9747656f42b7ce3ceabe6"
+  },
+  "model_archive": {
+    "name": "CommerceFlow_Test_v1_0_RC8_Model_Inputs.zip",
+    "bytes": 3736815,
+    "sha256": "613d0f0f62d8e2eeaa6cf6910d9938b45e9c4f3d5dff841297e0f86ca765dedb"
+  },
+  "evaluator_archive": {
+    "distribution": "external_user_supplied",
+    "role": "evaluator_only",
+    "model_input": false,
+    "name": "CommerceFlow_Test_v1_0_RC8_Evaluator_PRIVATE.zip",
+    "bytes": 12679140,
+    "sha256": "47c5222086a62be187ec1c45379135bde3386c9b8dc6cfe4d8f1272d0a6e3014"
+  },
+  "database_logical_sha256": "693f7a0b6a517807af30f246ea65922753a3e89991bc766ef09097b319670575",
+  "reproduction": {
+    "python": "3.13.5",
+    "sqlite": "3.46.1",
+    "pythonhashseed": 0,
+    "model_manifest_checks": "12/12",
+    "evaluator_manifest_checks": "297/297",
+    "fresh_regenerated_files_matching": 271,
+    "fresh_regenerated_files_compared": 271,
+    "technical_invariants": "79/79",
+    "reference_occurrence_multiset": "60/60"
+  },
+  "semantic_approval": {
+    "user_sample_review": "accepted",
+    "user_directed_freeze_after_reproduction": true,
+    "rc8_independent_full_blind_review": "NOT_PERFORMED",
+    "rc8_independent_mode_classification": "NOT_PERFORMED",
+    "full_protocol_acceptance_claimed": false
+  },
+  "method_changed_or_run": false,
+  "production_evaluator_changed_or_run": false
+}
