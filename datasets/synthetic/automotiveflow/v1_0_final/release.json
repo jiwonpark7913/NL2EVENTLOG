@@ -1,0 +1,60 @@
+{
+  "version": "AutomotiveFlow v1.0",
+  "source": "RC3.9",
+  "content_frozen_by_owner": true,
+  "freeze_date": "2026-12-07",
+  "official_evaluation_ready": false,
+  "fresh_independent_semantic_review": "PENDING",
+  "operational_evaluator_integration": "PENDING",
+  "model_files_sha256": {
+    "model_facing/AutomotiveFlow.sqlite": "893c83a96bd4c6181d8f7490d9e33a5f2786ea084b9343a3a7a9e67af05cee78",
+    "model_facing/DATA_DICTIONARY.md": "541a433c910f980e423c3c3e4475a69fe1e93cff21787b8c4e11b970478eb1b0",
+    "model_facing/data_dictionary.json": "93890f55b459d5fd715dc448b1ac0b0cc0b3be67defdc42d6818bdbd5a760dce",
+    "model_facing/schema.sql": "41a94d24c91c866a064da65bfed038e153a4fadfaf0016d0b1e67a0c5b12f798",
+    "queries/TASK_INSTRUCTION.md": "2252a1f9a2c701d25e9d6bc05f57044e095c963196f5a02a40037da5fc708c1d",
+    "queries/requests.csv": "3e3ec298982eeae25ac60729c4f4efc743e58b36f3f43d451b796c28c3a64b66",
+    "queries/requests.jsonl": "9887cb153f2f03cbb201f3706abbe2ab09665088496a7e5c49da33692fd6e1fb"
+  },
+  "source_archives": {
+    "Candidate_PRIVATE": {
+      "name": "AutomotiveFlow_RC3_9_Candidate_PRIVATE.zip",
+      "bytes": 26502730,
+      "sha256": "1539d821f75c4e1f9b5f3d9d97015bdaacebe863d898eb71af9da4eb2ddf255b"
+    },
+    "Model_Facing": {
+      "name": "AutomotiveFlow_RC3_9_Model_Facing.zip",
+      "bytes": 1703170,
+      "sha256": "bf0b73ff6a46808aabb57e1af093fbb44861a96c8b858394eb2d7871cc75cd6e"
+    },
+    "Online_Requests": {
+      "name": "AutomotiveFlow_RC3_9_Online_Requests.zip",
+      "bytes": 10298,
+      "sha256": "68059e7ffe9386f80fa904683b28e1bfcd14822ef13dc8abe4e880283b787a3a"
+    },
+    "Evaluator_Only": {
+      "name": "AutomotiveFlow_RC3_9_Evaluator_Only.zip",
+      "bytes": 16777457,
+      "sha256": "c27d83145bbdeedf51fdfdc160a4fe7dc174a594977c4cc24ba2ef88137bbdd6"
+    },
+    "Gold_Submission_PRIVATE": {
+      "name": "AutomotiveFlow_RC3_9_Gold_Submission_PRIVATE.zip",
+      "bytes": 3495027,
+      "sha256": "d1faa50445667332d5987c79016d9551295672b32203ec20a41d602d16f72866"
+    }
+  },
+  "validation": {
+    "source_manifest": "635/635",
+    "generated_reproducibility": "596/596",
+    "technical_checks": "492/492"
+  },
+  "publication": "PUBLIC_MODEL_BYTES_REGISTERED_GZIP_DATABASE_VERIFY_PINNED_COMMIT",
+  "database_distribution": {
+    "github_path": "model_facing/AutomotiveFlow.sqlite.gz",
+    "encoding": "gzip",
+    "compressed_sha256": "ad474838087e21f8a2e1e587ec09b8e2b5ecdb029f4247a7738bebafc65891b1",
+    "compressed_bytes": 1651547,
+    "restored_path": "model_facing/AutomotiveFlow.sqlite",
+    "restored_bytes": 7565312,
+    "restored_sha256": "893c83a96bd4c6181d8f7490d9e33a5f2786ea084b9343a3a7a9e67af05cee78"
+  }
+}
