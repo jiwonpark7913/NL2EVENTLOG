@@ -199,6 +199,15 @@ def attach_semantic_signatures(bindings: list[dict[str, Any]],
             skipped.append(binding['id'])
             continue
         relationship = binding.get('carrier_clock_relationship', {})
+        review = binding.get('occurrence_review') or {}
+        if review.get('status') == review.get('occurrence') == 'supported' and semantics.get('event_label'):
+            base = _unknown_signature(binding, timestamp, method='reused_occurrence_review', model=model,
+                                      schema_fingerprint=schema_fingerprint)
+            binding['semantic_signature'] = {**base, 'action': semantics['event_label'],
+                'description': semantics['event_label'], 'interpretation_status': 'supported',
+                'temporal_role': 'occurrence',
+                'evidence_refs': sorted({c['evidence_id'] for c in review['citations']})}
+            continue
         if clock_id := binding.get('documented_column_clock'):
             clock = dictionaries[binding['table'],timestamp['columns'][0]]
             phase = documented_phase(timestamp,clock['definition'])

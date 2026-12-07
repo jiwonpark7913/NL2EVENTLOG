@@ -13,7 +13,7 @@ from nl2eventlog.common.sql_identifiers import quote_identifier
 from nl2eventlog.step2_retrieve_and_interpret.event_definition_granularity import definition_subsumption
 from nl2eventlog.step3_execute.compile_event_log_sql import _condition
 
-POLICY_VERSION = 'carrier-event-families-v3'
+POLICY_VERSION = 'carrier-event-families-v4'
 from nl2eventlog.step1_understand.eeg_configuration import INTEGRATED_POLICY
 PATH_STATES = {'valid', 'rule_confirmed_no_occurrences'}
 
@@ -46,7 +46,7 @@ def _carrier_partition(broad, children, alternatives):
     OUTPUT: A single carrier column, or None for unsupported or conflicting encodings.
     """
     clock = _clock_semantics(broad)
-    if not clock or broad.get('source_kind') != 'column_event':
+    if not clock or broad.get('partition_conflict') or broad.get('source_kind') != 'column_event':
         return None
     carrier = {e.get('activity_column') for e in children}
     if len(carrier) != 1 or None in carrier:
@@ -71,6 +71,8 @@ def _carrier_partition(broad, children, alternatives):
             and isinstance(evidence.get('lookup_label'), str) and evidence['lookup_label'].strip()
             for evidence in semantics.get('evidence', []))]
         if (child.get('source_kind') != 'row_activity' or not values or None in values
+                or child.get('partition_conflict') or child.get('source_row_key') != broad.get('source_row_key')
+                or set(child.get('pending_partition_broad_ids', [])) - {broad['id']}
                 or seen & typed or _clock_semantics(child) != clock
                 or semantics.get('status') != 'supported'
                 or missing
@@ -100,8 +102,12 @@ def _path_signature(path):
     route = [path.get(key) for key in ('to', 'target_table_key_id', 'joins', 'case_role',
                                       'role_scope', 'role_validation', 'attribution_policy')]
     mapping = path['case_map']
-    return json.dumps([*route, mapping.get('source_event_key_columns'), mapping.get('case_key_fields')],
-                      sort_keys=True, ensure_ascii=False)
+    scope = {k: v for k, v in (path.get('applicability') or {}).items() if k != 'base_path_id'}
+    judgment = path.get('semantic_relationship') or {}
+    semantic_role = (judgment.get('decision'), judgment.get('relationship_kind', 'unknown')
+                     ) if judgment.get('status') == 'supported' else None
+    return json.dumps([*route, scope, semantic_role, mapping.get('source_event_key_columns'),
+                       mapping.get('case_key_fields')], sort_keys=True, ensure_ascii=False)
 
 
 def _path_occurrences(connection, path):
@@ -128,15 +134,18 @@ def _prove_attribution(connection, broad_paths, members, definitions, by_event):
             unresolved.append(path['id'])
             continue
         children = [part[0] for part in parts]
-        if any(definitions[eid].get('entity_reviews', {}).get(path.get('to'), {})
-               .get('attribution_paths', {}).get(child['id'], {}).get('status') == 'incompatible'
+        if any((child.get('semantic_relationship') or {}).get('status') == 'unsupported'
+               or definitions[eid].get('entity_reviews', {}).get(path.get('to'), {})
+                   .get('attribution_paths', {}).get(child['id'], {}).get('status') == 'incompatible'
                for eid, child in zip(members, children)):
             unresolved.append(path['id'])
             continue
+        original = _path_occurrences(connection, path)
         combined = Counter()
         for child in children:
             combined.update(_path_occurrences(connection, child))
-        if combined != _path_occurrences(connection, path):
+        if (combined != original or any(count != 1 for count in original.values())
+                or len({source for source, _ in original}) != len(original)):
             unresolved.append(path['id'])
         else:
             mapping[path['id']] = [child['id'] for child in children]
@@ -167,6 +176,16 @@ def _candidate_families(graph, connection):
                'timestamp_column': broad['timestamp_columns'][0]}
         if not carrier:
             diagnostics.append({**row, 'status': 'unproven_semantic_partition'})
+            continue
+        reviews = {et: review for et, review in broad.get('partition_reviews', {}).items()
+                   if set(review.get('members', [])) == set(members)}
+        pending = any(e.get('pending_partition_broad_ids') for e in [broad, *children])
+        routed_types = {path['to'] for eid in [broad_id, *members] for path in paths[eid]}
+        supported = {et for et, review in reviews.items()
+                     if review.get('status') == 'supported' and review.get('citations')}
+        if (any(review.get('status') == 'incompatible' for review in reviews.values())
+                or (pending and (len(children) < 2 or not supported or not routed_types <= supported))):
+            diagnostics.append({**row, 'status': 'unconfirmed_partition_semantics'})
             continue
         original = _source_occurrences(connection, broad)
         union = Counter()
@@ -289,8 +308,18 @@ def apply_carrier_policy(graph, database):
         {**d, 'previous_extraction_status':d['extraction_status'], 'extraction_status':'retired',
          'retirement_proof_id':replaced[d['id']]['id']}
         for d in result['event_definitions'] if d['id'] in replaced]
-    if replaced:
-        _retire_broad_definitions(result, set(replaced))
+    proven_members = {eid for family in families for eid in family['member_event_definition_ids']}
+    pending = {d['id'] for d in result['event_definitions'] if d.get('pending_partition_broad_ids')
+               and d['id'] not in replaced and d['id'] not in proven_members}
+    result['pending_event_definitions'] = [
+        {**d, 'previous_extraction_status': d['extraction_status'], 'extraction_status': 'unresolved',
+         'reason': 'partition_not_proven'}
+        for d in result['event_definitions'] if d['id'] in pending]
+    if replaced or pending:
+        _retire_broad_definitions(result, set(replaced) | pending)
+    for d in result['event_definitions']:
+        if d['id'] in proven_members:
+            d.pop('pending_partition_broad_ids', None)
     result['carrier_event_policy'] = {'version': POLICY_VERSION, 'mode': INTEGRATED_POLICY}
     result['event_families'] = families
     result['build_configuration'] = {**result.get('build_configuration', {}),
@@ -300,6 +329,7 @@ def apply_carrier_policy(graph, database):
     result['event_definition_migration'] = {
         eid: {'status': 'replaced_by_family', 'family_id': replaced[eid]['id'],
               'replacement_ids': replaced[eid]['member_event_definition_ids']} if eid in replaced else
+             {'status': 'partition_pending', 'replacement_ids': []} if eid in pending else
              {'status': 'retained', 'replacement_ids': [eid]} for eid in prior}
     result.pop('eeg_cache', None)
     return result

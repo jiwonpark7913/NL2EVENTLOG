@@ -18,10 +18,10 @@ from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
 from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import ROLES, SCHEMAS
 
 from nl2eventlog.step2_retrieve_and_interpret.representation import CASE_INSTRUCTIONS, EEGViews, INTENT_INSTRUCTIONS
-from nl2eventlog.step3_execute.extraction import extract, prepare_extraction
+from nl2eventlog.step3_execute.execute_interpretation import complete_interpretation
 from nl2eventlog.common.llm_usage import chat_settings
 
-METHOD_VERSION = '1.2.0'
+METHOD_VERSION = '1.2.1'
 ROOT = Path(__file__).resolve().parent
 HAIKU = SETTINGS['default_model']
 
@@ -138,19 +138,19 @@ def prepare_eeg(database, dictionary, *, build_client=None, config=None, cache=N
     return PreparedEEG(graph, store, identity)
 
 
-def interpret_prepared(database, question, *, eeg, client, model, encoder=None):
+def interpret_prepared(database, question, *, eeg, client, model, encoder=None, top2=False, partial_execution=False):
     """PURPOSE: Apply the registered T3 representation in the public interpretation path.
     INPUT: Request, prepared EEG, model client and optional configured encoder.
     OUTPUT: The frozen Stage 2 receipt and bound PI using both Pilot switches.
     """
     views = eeg.stage2_views if encoder is None else EEGViews(eeg.graph, encoder)
     return views.interpret(database, question, index=eeg.index, client=client, model=model,
-                           summary=True, case_context=True)
+                           summary=True, case_context=True, top2=top2, partial_execution=partial_execution)
 
 
-def run(database, question, *, eeg, client, model, encoder=None):
+def run(database, question, *, eeg, client, model, encoder=None, partial_execution=True):
     """PURPOSE: Interpret and extract using a prepared EEG and one configured provider.
-    INPUT: SQLite snapshot, original request, prepared EEG, provider and optional CPU encoder.
+    INPUT: SQLite, request, prepared EEG, provider, optional CPU encoder and execution policy.
     OUTPUT: Stage receipt with terminal outcome and reproducibility hashes.
     """
     started = perf_counter()
@@ -159,10 +159,11 @@ def run(database, question, *, eeg, client, model, encoder=None):
         raise ValueError('Prepared EEG belongs to another database snapshot')
     if eeg.identity['database_sha256'] != _file_digest(database):
         raise ValueError('Prepared EEG database bytes changed')
-    result = interpret_prepared(database, question, eeg=eeg, client=client, model=model, encoder=encoder)
+    result = interpret_prepared(database, question, eeg=eeg, client=client, model=model, encoder=encoder,
+                                partial_execution=partial_execution)
     result['process_interpretation'] = result['outcome'].get('pi')
-    closure = prepare_extraction(database, eeg.index, result['outcome'])
-    result['outcome'] = extract(database, closure)
+    result['outcome'] = complete_interpretation(database, eeg.index, result['outcome'],
+                                               partial_execution=partial_execution)
     result['elapsed_seconds'] = perf_counter() - started
     settings = {'id': model, 'chat': chat_settings(model), 'effort': getattr(client, 'effort', None)}
     receipt = {**release_identity(), **eeg.identity, 'model': model, 'model_settings': settings,
@@ -189,7 +190,7 @@ def save_eeg(eeg, directory):
 def save_release(result, directory, eeg):
     """PURPOSE: Publish a new standalone result and a reusable verified EEG snapshot.
     INPUT: Completed method receipt, new output directory and prepared public EEG.
-    OUTPUT: Manifest, PI, ESpec, validation and accepted SQL/CSV when available.
+    OUTPUT: Manifest, PI, ESpec, validation and verified SQL/CSV for full or partial results.
     """
     from nl2eventlog.__main__ import write_event_artifacts
 
@@ -199,9 +200,11 @@ def save_release(result, directory, eeg):
     outcome = result['outcome']
     write(directory/'process_information.json', outcome.get('pi'))
     write(directory/'extraction_specification.json', outcome.get('es'))
-    write(directory/'verification.json', {'structural': outcome.get('structural'),
-                                          'execution_review': outcome.get('execution_review')})
-    if outcome['status'] == 'accepted':
+    verification = {'structural': outcome.get('structural'), 'execution_review': outcome.get('execution_review')}
+    if partial := outcome.get('partial_interpretation'):
+        verification['partial_interpretation'] = partial
+    write(directory/'verification.json', verification)
+    if outcome['status'] in {'accepted', 'partial'}:
         write_event_artifacts(directory, {'sql': outcome['sql'], 'event_log': outcome['rows']}, 'event_log.csv')
     write(directory/'receipt.json', result)
     write(directory/'manifest.json', result['release'])

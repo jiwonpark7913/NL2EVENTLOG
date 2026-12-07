@@ -13,13 +13,14 @@ from nl2eventlog.eeg.eeg_store import EEGStore
 from nl2eventlog.common.schema_metadata import database_fingerprint
 from nl2eventlog.configuration import INTERPRETATION
 from nl2eventlog.step2_retrieve_and_interpret.bind_selection import structural_view
+from nl2eventlog.step2_retrieve_and_interpret.partial_execution import independent_selection
 from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import PIRequestBudget, call_role
 from nl2eventlog.step2_retrieve_and_interpret.activity_case_evidence import case_mode, compact_evidence
 
 
-def interpret(database, question, *, index, client, model=DEFAULT_MODEL, encoder=None):
+def interpret(database, question, *, index, client, model=DEFAULT_MODEL, encoder=None, top2=False, partial_execution=False):
     """PURPOSE: Interpret one public request and bind Case and Event choices to the EEG.
-    INPUT: Public SQLite snapshot, original request, verified Index, model client and optional CPU encoder.
+    INPUT: Public SQLite, request, verified Index, model client, optional encoder and partial policy.
     OUTPUT: Interpretation receipt with role calls and source-bound PI, or an explicit stopping status.
     """
     require_public_path(database)
@@ -57,23 +58,46 @@ def interpret(database, question, *, index, client, model=DEFAULT_MODEL, encoder
             pending = provisional_cases(lookup, intent['case_intent'])
             if pending:
                 record_stage('case_candidate_retrieval', {'offered': [row['id'] for row in pending]})
+            ranking = {}
+            if top2:
+                from nl2eventlog.step2_retrieve_and_interpret.top2 import has_unique_grouping
+                ranking['rank_cases'] = not has_unique_grouping(question, catalog, lookup)
+                record_stage('top2', {'ranked_case_call': ranking['rank_cases'], 'compared': False})
             case = select_case(question, intent, catalog, scopes, metered, model, calls, provisional=pending,
-                               evidence=case_evidence, encoder=encoder, trace=trace)
+                               evidence=case_evidence, encoder=encoder, trace=trace, **ranking)
+            candidates = case.pop('case_candidates', [])
+            if candidates:
+                record_stage('case_candidates', candidates)
             record_stage('case', case)
             target, scope = case['case_et_id'], case['case_scope_id']
             initial, projection, evidence = {**case, 'events': []}, {}, {'cases': [], 'events': []}
-            if case['selection_status'] == 'selected' and target in scopes and (not scope or scope in scopes[target]):
+            if len(candidates) == 2:
+                from nl2eventlog.step2_retrieve_and_interpret.top2 import select_across_cases
+                stages['top2']['compared'] = True
+                case, events, dependencies, payload, pending = select_across_cases(
+                    lookup, question, intent, candidates, metered, model, calls)
+                projection, evidence, scopes, retrieval = dependencies
+                record_stage('case', case)
+                initial = {**case, 'events': []}
+            elif case['selection_status'] == 'selected' and target in scopes and (not scope or scope in scopes[target]):
                 projection, evidence, scopes, retrieval = load_case(lookup, target)
-                payload = event_payload(question, intent, case, evidence, scopes)
-                payload = attach_path_reviews(payload, projection, target)
-                record_stage('retrieval', retrieval)
+                payload = attach_path_reviews(event_payload(question, intent, case, evidence, scopes), projection, target)
                 pending = provisional_events(lookup, projection, target, question)
+                record_stage('retrieval', retrieval)
                 if pending:
                     record_stage('event_candidate_retrieval', {'offered': [row['id'] for row in pending]})
                 events = select_events(payload, metered, model, calls, provisional=pending)
+            if len(candidates) == 2 and projection:
+                record_stage('retrieval', retrieval)
+                if pending:
+                    record_stage('event_candidate_retrieval', {'offered': [row['id'] for row in pending]})
+            if projection:
                 initial.update(events)
                 if initial['selection_status'] == 'provisional':
-                    record_stage('provisional_selection', initial)
+                    selected_pending = set(initial['provisional_events'])
+                    record_stage('provisional_selection', initial | {
+                        'blocking_evidence': [{key: row[key] for key in ('id', 'kind', 'missing', 'source_table')}
+                                              for row in pending if row['id'] in selected_pending]})
                 selected = {(event['event_definition_id'],event['path_id']) for event in events['events']}
                 record_stage('selected_attribution', [
                     {'event_definition_id':event['id'], 'path_id':path['id'],
@@ -88,12 +112,17 @@ def interpret(database, question, *, index, client, model=DEFAULT_MODEL, encoder
             return {**stages, 'initial': None, 'calls': calls, 'usage': metered.requests, 'outcome': outcome,
                     'elapsed_seconds': perf_counter() - started}
         record_stage('initial', initial)
-        if initial['selection_status'] == 'provisional':
+        selection, partial = initial, None
+        # A provisional Case has no chosen Case scope and cannot publish an independent subset.
+        if partial_execution and 'provisional_events' in initial:
+            selection, partial = independent_selection(question, initial, pending)
+            record_stage('partial_interpretation', partial)
+        if selection['selection_status'] == 'provisional':
             outcome = {'status': 'unresolved', 'reason': initial['reason'], 'rows': [], 'sql': None, 'pi': None}
         else:
-            view, issues = structural_view(evidence, scopes, initial, intent['activity_mode'])
+            view, issues = structural_view(evidence, scopes, selection, intent['activity_mode'])
             outcome = {'status': 'unresolved', 'sql': None, 'rows': [], 'source_format': 'nl2eventlog_compiler_v1',
-                       'proposed_pi': initial, 'pi': None, 'structural': issues}
+                       'proposed_pi': selection, 'pi': None, 'structural': issues}
             if issues:
                 outcome['reason'] = 'unbound_selection'
             else:
@@ -102,5 +131,7 @@ def interpret(database, question, *, index, client, model=DEFAULT_MODEL, encoder
                     'index_snapshot_id': index.snapshot_id,
                     'database_fingerprint': database_fingerprint(database)})
 
+        if partial is not None:
+            outcome['partial_interpretation'] = partial
         record_stage('outcome', outcome)
     return {**stages, 'calls': calls, 'usage': metered.requests, 'elapsed_seconds': perf_counter() - started}

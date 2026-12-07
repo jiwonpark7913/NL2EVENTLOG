@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 import hashlib
 import json
 import re
-PROMPT_VERSION = "entity-target-review-v8-evidence-references"
+PROMPT_VERSION = "entity-target-review-v9-reused-meaning"
 TASK_PROMPT_VERSIONS = {'entity_type_naming': 'entity-type-naming-review-v9-evidence-references'}
 SCHEMA_NAMES = {'entity_type_naming': 'entity_type_naming_review'}
 NAMING_TASKS = {'entity_type_naming'}
@@ -267,7 +267,19 @@ def name_entity_model(entity_model, dd, *, llm, model, cache=None):
     if llm is None or not entity_model['entity_types']:
         return []
     payload = build_naming_payload(entity_model, dd)
+    names = [c['business_meaning_hint'].casefold() for c in payload['concepts'] if c['business_meaning_hint']]
+    targets = [c for c in payload['concepts'] if not c['business_meaning_hint'] or
+               names.count(c['business_meaning_hint'].casefold()) > 1]
+    if not targets:
+        return []
+    payload['concepts'] = targets
+    allowed = {c['id'] for c in targets}
+    members = {identifier for c in targets for identifier in c['members']}
+    payload['tables'] = [r for r in payload['tables'] if r['id'] in members]
     response, audit = _call(llm, model, 'entity_type_naming', payload, cache)
+    if response:
+        response = {'names': [v for v in response['names'] if v['concept_id'] in allowed],
+                    'representation_names': [v for v in response['representation_names'] if v['representation_id'] in members]}
     statements = [*payload['dictionary_statements'], *payload['observed_value_evidence']]
     return [apply_entity_naming_response(entity_model, response, statements, audit)]
 

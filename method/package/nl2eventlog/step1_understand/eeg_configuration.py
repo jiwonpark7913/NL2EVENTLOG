@@ -94,7 +94,7 @@ class DbuConfig:
         """
         values = asdict(self)
         values["eeg_contract_version"] = "step1-four-stage-v1"
-        values["construction_revision"] = "information-preserving-v5"
+        values["construction_revision"] = "step1-scoped-semantic-decisions-v1"
         values["semantic_policy_version"] = "entity-scoped-event-inventory-v5"
         from nl2eventlog.step1_understand.carrier_event_families import POLICY_VERSION
         values["carrier_event_policy_version"] = POLICY_VERSION

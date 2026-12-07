@@ -8,8 +8,12 @@ from nl2eventlog.common.data_dictionary import dictionary_indexes
 from nl2eventlog.common.database_io import connect_readonly, quote_identifier
 from nl2eventlog.common.event_clock import scoped_event_clock
 from nl2eventlog.step1_understand.candidate_ledger import candidate_key
-from nl2eventlog.step1_understand.carrier_timestamp_binding import carrier_clock_relationship, documented_work_endpoints
-from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy, timestamp_semantic_role
+from nl2eventlog.step1_understand.carrier_timestamp_binding import (
+    carrier_clock_relationship, documented_work_endpoints, documented_work_type,
+)
+from nl2eventlog.step1_understand.detect_and_normalize_timestamps import (
+    documented_action_clock, name_tokens, occurrence_time_policy, timestamp_semantic_role,
+)
 from nl2eventlog.step1_understand.interpret_event_definitions import profile_carrier_family
 from nl2eventlog.step1_understand.resolve_activity_meanings import code_table_evidence, deterministic_meanings
 
@@ -46,10 +50,15 @@ def source_claims(database, tables, dictionary, units, key_profiles):
                     claims.append({'kind': 'clock', 'table': table.name, 'columns': [column],
                                    'role': clock_role['semantic_role'], 'evidence': document['id']})
                 domain = document.get('value_domain') or document.get('code_meanings')
-                if not CARRIER_EVIDENCE.search(text) or re.search(r'\b(?:not an? (?:event|activity)|static attribute)\b', text, re.I):
+                subject = set(name_tokens(column)) - {'type', 'code', 'kind', 'category'}
+                same_action = bool(len(subject) == 1 and any(
+                    documented_action_clock(clock.get('definition', '')) in subject for clock in clocks.values()))
+                assigned_work = {'start', 'complete'} <= work_endpoints and documented_work_type(text)
+                if (not (CARRIER_EVIDENCE.search(text) or same_action or assigned_work)
+                        or re.search(r'\b(?:not an? (?:event|activity)|static attribute)\b', text, re.I)):
                     continue
                 lookup = code_table_evidence(connection, table, column, schemas, dictionary)
-                if not domain and not lookup:
+                if not domain and not lookup and not (same_action or assigned_work):
                     continue
                 observed, support = profile_carrier_family(connection, table, column, local_units, document, lookup)
                 codebook_ids = [item['evidence']['id'] for entries in lookup.values() for item in entries]
@@ -57,7 +66,8 @@ def source_claims(database, tables, dictionary, units, key_profiles):
                     if value_type == 'blob':
                         continue
                     meaning = deterministic_meanings(document, value, lookup, table_doc)
-                    if meaning['status'] != 'supported':
+                    if meaning['status'] != 'supported' or (not domain and not lookup
+                            and not any(c['source'] == 'data_dictionary_explicit_prose' for c in meaning['candidates'])):
                         continue
                     claims.append({'kind': 'documented_code', 'table': table.name, 'column': column,
                                    'value': value, 'evidence': document['id'], 'observed': (value_type, value) in observed})
@@ -155,12 +165,12 @@ def source_coverage(claims, native, runtime):
 
 
 def reconsider_missing_pairs(database, tables, profiles, dictionary, units, classifications, config,
-                             claims, bindings, traces, *, table_budget=3):
-    """PURPOSE: Recheck bounded source-backed discovery gaps before event attribution.
-    INPUT: Independently proved pair claims, native input and existing candidates.
-    OUTPUT: Verified deterministic additions, amended traces and recheck/deferred receipts.
+                             claims, bindings, traces, *, table_budget=None):
+    """PURPOSE: Recheck source-backed discovery gaps before event attribution.
+    INPUT: Public pair claims, native input, existing candidates and an optional table cap.
+    OUTPUT: Deterministic additions, amended traces and recheck receipts. Makes no model call.
     """
-    observed = {(row['table'], row['carrier'], type(row['value']), row['value'], row['ts_id'])
+    observed = {(row['table'], row['carrier'], type(row['value']), row['value'], row['ts_id']): row
                 for trace in traces.values() for row in trace.get('carrier_timestamp_matrix', [])}
     targets = defaultdict(set)
     for claim in claims:
@@ -168,7 +178,9 @@ def reconsider_missing_pairs(database, tables, profiles, dictionary, units, clas
             continue
         table, column, value, clock = (claim[k] for k in ('table', 'column', 'value', 'timestamp_unit_id'))
         key = (table, column, type(value), value, clock)
-        if key not in observed:
+        existing = observed.get(key)
+        if existing is None or (existing.get('status') == 'unresolved' and
+                                existing.get('reason') == 'clock_does_not_document_the_value_event'):
             rejected = any(row['column'] == column and row.get('admission') == 'cited_non_carrier'
                            for row in traces.get(table, {}).get('activity_evaluations', []))
             if not rejected:
@@ -182,7 +194,7 @@ def reconsider_missing_pairs(database, tables, profiles, dictionary, units, clas
     receipts = []
     active = {binding['id'] for binding in bindings}
     for position, table in enumerate(sorted(targets)):
-        if position >= table_budget:
+        if table_budget is not None and position >= table_budget:
             receipts.append({'table': table, 'status': 'recheck_budget_exhausted', 'candidates': len(targets[table])})
             continue
         forced = {item[1] for item in targets[table]}
@@ -191,15 +203,26 @@ def reconsider_missing_pairs(database, tables, profiles, dictionary, units, clas
             config, source_proved_carriers={table: forced})
         proposed = {item['id']: item for item in proposals if item['interpretation_status'] == 'supported'}
         reviewed = []
+        matrix = traces[table].setdefault('carrier_timestamp_matrix', [])
+        revised = set()
         for row in output[table].get('carrier_timestamp_matrix', []):
             identity = (table, row['carrier'], type(row['value']), row['value'], row['ts_id'])
             if identity in targets[table]:
-                traces[table].setdefault('carrier_timestamp_matrix', []).append(row)
                 identifier = row['candidate_id']
+                previous = observed.get(identity)
+                if previous is not None:
+                    if row['status'] != 'supported':
+                        continue
+                    row = dict(row, recheck_previous_reason=previous['reason'])
+                    revised.add(identifier)
+                matrix.append(row)
                 if identifier in proposed and identifier not in active:
                     bindings.append(proposed[identifier])
                     active.add(identifier)
                     reviewed.append(identifier)
+        if revised:
+            traces[table]['carrier_timestamp_matrix'] = [
+                row for row in matrix if row['candidate_id'] not in revised or 'recheck_previous_reason' in row]
         receipts.append({'table': table, 'status': 'rechecked', 'candidates': len(targets[table]),
-                         'added_definition_ids': reviewed})
+                         'added_definition_ids': reviewed, 'revised_candidate_ids':sorted(revised)})
     return bindings, traces, receipts

@@ -118,6 +118,8 @@ def _event_source(candidate, case):
     documented = copy.deepcopy(binding.get('documented_source_conditions', []))
     if candidate.get('role_scope'):
         documented.append(copy.deepcopy(candidate['role_scope']))
+    if candidate.get('applicability'):
+        documented.append(copy.deepcopy(candidate['applicability']['condition']))
     if row and (binding.get('timestamp_pairing') or {}).get('phase') in {'start','complete'}:
         documented.append({'kind':'not_null','column':binding['timestamp_columns'][0]})
     row_condition = (None if not documented else documented[0] if len(documented) == 1
@@ -305,14 +307,23 @@ def materialize_event_definition(
         if mapping is None:
             return failed('TARGET_MISMATCH', detail='Target is not a canonical population provider')
         case['entity_instance_map_id'] = mapping['id']
+    # Preserve the scope proved by the source Role certificate. The INNER JOIN in the
+    # compiler already excludes absent references. Broken non-NULL references remain loss.
+    uses_reference_scope = (observed and validation.get('null_policy') ==
+                            'null_reference_not_attributable_via_this_path')
+    event_rows = (validation['attributable_source_rows'] if uses_reference_scope
+                  else validation.get('source_rows', 0))
     probe = {
-        "event_rows": validation.get("source_rows", 0),
+        "event_rows": event_rows,
+        **({'null_reference_rows': validation['null_reference_rows'],
+            'optional_reverse_child_rows': validation.get('optional_reverse_child_rows', 0)}
+           if uses_reference_scope else {}),
         "linked_events": validation.get("matched_source_rows", 0),
         "output_rows": validation.get("projected_pairs", 0),
         "event_case_pairs": validation.get("projected_pairs", 0),
         # No observed event means no observed ratio; the empty result is approved separately below.
         "event_to_case_coverage": (None if confirmed_empty else
-            validation.get("matched_source_rows", 0) / validation.get("source_rows", 0)),
+            validation.get("matched_source_rows", 0) / event_rows if event_rows else None),
         "max_cases_per_event": validation.get("max_cases_per_source", 0),
         "null_timestamp_pairs": 0,
     }
@@ -334,6 +345,7 @@ def materialize_event_definition(
         "timestamp": copy.deepcopy(timestamp_candidates[0]),
         "path": copy.deepcopy(path.get("joins", [])),
         "role_scope": copy.deepcopy(path.get("role_scope")),
+        "applicability": copy.deepcopy(path.get("applicability")),
         "identity_probe": {"key_columns": list(source_object.get("key_columns", [])),
                            "unique": True},
         "connection_probe": probe,
@@ -544,6 +556,10 @@ def validate_physical_references(graph, es):
                      if p.get('id') == rule.get('attribution_candidate_id')), None)
         if scopes != ([path['role_scope']] if path and path.get('role_scope') else []):
             issues.append(f'{rule_id}: Role source scope differs from the verified graph path')
+        from nl2eventlog.common.occurrence_conditions import applicability_terms
+        restriction = (path or {}).get('applicability')
+        if applicability_terms(rule.get('source_condition')) != ([restriction['condition']] if restriction else []):
+            issues.append(f'{rule_id}: Applicability differs from the verified graph path')
         pi = es.get('process_view', {}).get('process_information') or {}
         verified = pi.get('verified_attribution_paths', {}).get(definition_id)
         if verified and (not path or path['id'] not in verified or path.get('joins') != joins):

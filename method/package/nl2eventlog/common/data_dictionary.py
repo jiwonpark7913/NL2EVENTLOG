@@ -190,6 +190,8 @@ def normalize_dictionary(raw: dict[str, Any]) -> dict[str, Any]:
                 "parent": fk.get("parent_table", fk.get("references_table")),
                 "parent_columns": list(fk.get("parent_columns", [fk.get("parent_column")])) if fk.get("parent_columns") else [fk.get("parent_column")],
                 "description": str(fk.get("definition", fk.get("role", ""))),
+                **({"relationship_kind": fk["relationship_kind"]}
+                   if fk.get("relationship_kind") in {"part_of", "reference"} else {}),
             })
     processes = _process_paragraphs(raw.get("business_process_overview", raw.get("processes", [])))
     semantic_statements.extend(

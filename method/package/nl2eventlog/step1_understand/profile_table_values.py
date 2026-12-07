@@ -62,15 +62,11 @@ def profile_tables(db_path: Path, tables: list[Table], sample_size: int) -> dict
             for fk in table.foreign_keys:
                 child = [left for left, _ in fk["columns"]]
                 expressions = ", ".join(quote_identifier(item) for item in child)
-                if len(child) == 1:
-                    distinct = connection.execute(
-                        f"SELECT COUNT(DISTINCT {expressions}) FROM {qt} WHERE {expressions} IS NOT NULL").fetchone()[0]
-                else:
-                    distinct = connection.execute(
-                        f"SELECT COUNT(*) FROM (SELECT DISTINCT {expressions} FROM {qt})").fetchone()[0]
-                nonnull = connection.execute(
-                    f"SELECT COUNT(*) FROM {qt} WHERE " + " AND ".join(
-                        f"{quote_identifier(item)} IS NOT NULL" for item in child)).fetchone()[0]
+                complete_key = " AND ".join(f"{quote_identifier(item)} IS NOT NULL" for item in child)
+                distinct, nonnull = connection.execute(
+                    f"SELECT COUNT(*), COALESCE(SUM(n), 0) FROM "
+                    f"(SELECT COUNT(*) AS n FROM {qt} WHERE {complete_key} GROUP BY {expressions})"
+                ).fetchone()
                 fk_repeat["+".join(child)] = int(nonnull) > int(distinct)
             profiles[table.name] = {"row_count": row_count, "columns": columns, "fk_repeat": fk_repeat}
         return profiles

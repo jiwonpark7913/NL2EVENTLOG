@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 from nl2eventlog.common.database_io import connect_readonly, quote_identifier
-PROMPT_VERSION = "representative-key-identity-v4-entity-type"
+PROMPT_VERSION = "representative-key-identity-v5-within-type"
 RESPONSE_SCHEMA_NAME = "representative_key_identity_review"
 AUDIT_TASK = "representative_key_identity"
 _GENERIC = {
@@ -185,24 +185,24 @@ def _pair_metadata(left: dict[str, Any], right: dict[str, Any], dd: dict[str, An
             "evidence_ids": evidence_ids}
 
 
-def _response_schema(evidence_ids: list[str]) -> dict[str, Any]:
+def _response_schema(evidence_ids: list[str], *, classified_entity_type=False) -> dict[str, Any]:
     """PURPOSE: Constrain the semantic identity judge to auditable decisions.
     INPUT: Pair-local Data Dictionary evidence IDs.
     OUTPUT: Strict OpenAI JSON schema with no physical identifiers invented by the model.
     """
     allowed = evidence_ids or ["NO_EVIDENCE"]
-    return {"type": "object", "additionalProperties": False, "properties": {
-        "row_grain_compatible": {"type": "string", "enum": ["YES", "NO", "UNKNOWN"]},
-        "same_entity_type": {"type": "string", "enum": ["YES", "NO", "UNKNOWN"]},
+    properties = {
         "identity_correspondence": {"type": "string", "enum": ["YES", "NO", "UNKNOWN"]},
         "explicit_identity_mapping": {"type": "string",
                                       "enum": ["PRESENT", "ABSENT", "UNKNOWN"]},
         "semantic_decision": {"type": "string",
                               "enum": ["SUPPORT", "CONTRADICT", "INSUFFICIENT"]},
         "evidence_refs": {"type": "array", "items": {"type": "string", "enum": allowed}},
-        "reason": {"type": "string"}},
-        "required": ["row_grain_compatible", "same_entity_type", "identity_correspondence", "explicit_identity_mapping",
-                     "semantic_decision", "evidence_refs", "reason"]}
+        "reason": {"type": "string"}}
+    if not classified_entity_type:
+        for field in ("row_grain_compatible", "same_entity_type"):
+            properties[field] = {"type": "string", "enum": ["YES", "NO", "UNKNOWN"]}
+    return {"type": "object", "additionalProperties": False, "properties": properties, "required": list(properties)}
 
 
 def _semantic_judgment(payload: dict[str, Any], evidence_ids: list[str], llm: Any | None,
@@ -212,6 +212,7 @@ def _semantic_judgment(payload: dict[str, Any], evidence_ids: list[str], llm: An
     INPUT: Pair evidence, allowed evidence IDs, optional model client and response cache.
     OUTPUT: Validated structured judgment or None plus a complete reproducibility audit.
     """
+    classified = payload.get("classified_entity_type") is True
     digest = hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     key = f"{POLICY_VERSION}:{PROMPT_VERSION}:{model}:{digest}"
     audit = {"task": AUDIT_TASK, "pair": payload["pair"], "input_hash": digest,
@@ -236,7 +237,7 @@ def _semantic_judgment(payload: dict[str, Any], evidence_ids: list[str], llm: An
                 model=model, **chat_settings(model),
                 response_format={"type": "json_schema", "json_schema": {
                     "name": RESPONSE_SCHEMA_NAME, "strict": True,
-                    "schema": _response_schema(evidence_ids)}},
+                    "schema": _response_schema(evidence_ids, classified_entity_type=classified)}},
                 messages=[{"role": "system", "content": (
                     load_prompt('step1_understand', 'judge_entity_identity_correspondence'))},
                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False,
@@ -253,6 +254,8 @@ def _semantic_judgment(payload: dict[str, Any], evidence_ids: list[str], llm: An
                 cache[key] = {"value": value, "_meta": {
                     "usage": dict(audit["usage"]),
                     "response_metadata": dict(audit["response_metadata"])}}
+        if classified:
+            value = {**value, "same_entity_type": "YES", "row_grain_compatible": "YES"}
         value = identity_review_judgment(value)
         value.setdefault("row_grain_compatible", "UNKNOWN")
         allowed_values = {
@@ -312,7 +315,7 @@ def assess_key_identity_mappings(
         requested_pairs: set[frozenset[str]] | None = None,
         semantic_overrides: dict[frozenset[str], dict[str, Any]] | None = None,
         key_profiles: list[dict[str, Any]] | None = None,
-        unresolved_only: bool = False
+        unresolved_only: bool = False, classified_entity_type: bool = False
         ) -> list[dict[str, Any]]:
     """PURPOSE: Generate, semantically judge and validate identity-mapping candidates between representative Keys.
     INPUT: Read-only DB, PK-backed Table + Key records, normalized DD, retrieval signal, optional
@@ -393,8 +396,8 @@ def assess_key_identity_mappings(
                        "declared_shared_pk_fk": shared_pk, "candidate_triggers": triggers,
                        "provided_identity_mapping": None,
                        "key_generation": {"left": "unknown", "right": "unknown"},
-                       "task": {"same_entity_type": "same Entity Type (business entity kind)",
-                                "identity_correspondence": "equal tuples mean the same instance"}}
+                       "classified_entity_type": classified_entity_type,
+                       "task": {"identity_correspondence": "equal tuples mean the same instance"}}
             if pair_key in (semantic_overrides or {}):
                 judgment = identity_review_judgment(semantic_overrides[pair_key])
                 audit = {"task": AUDIT_TASK, "pair": payload["pair"],
@@ -423,11 +426,12 @@ def assess_key_identity_mappings(
                              semantic.get("identity_correspondence") == "NO")
             structural_valid = (metadata["type_compatible"] and len(left["pk"]) == len(right["pk"])
                                 and valid_keys[left['id']] and valid_keys[right['id']])
-            documented_key_semantics = all(
-                bool(_tokens(a['definition'])) and _tokens(a['definition']) == _tokens(b['definition'])
-                for a, b in zip(metadata['left']['pk'], metadata['right']['pk']))
-            cited_correspondence_review = bool(judgment and judgment.get('evidence_refs') and
-                correspondence_supported and same_type and documented_key_semantics)
+            refs = set(semantic.get('evidence_refs') or ())
+            def side_cited(side):
+                """PURPOSE: Require bilateral provenance for new key correspondence. INPUT: One pair side. OUTPUT: Citation match."""
+                return bool(refs & {side.get('table_evidence_id'), *(k['evidence_id'] for k in side['pk'])})
+            cited_correspondence_review = bool(judgment and semantic.get('reason', '').strip() and
+                correspondence_supported and same_type and side_cited(metadata['left']) and side_cited(metadata['right']))
             authoritative = explicit or cited_correspondence_review or semantic.get('correspondence_evidence_validated') is True
             # Evidence about THIS pair; `explicit` alone can come from either side's wording about a third Table.
             pair_specific_evidence = [name for name, present in (

@@ -13,7 +13,7 @@ from nl2eventlog.common.attribution_policy import path_issues, database_path_iss
 from nl2eventlog.common.carrier_values import carrier_equality, carrier_key, carrier_membership
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.schema_metadata import stable_id, timestamp_columns
-from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, binding_timezone, event_time_order
+from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, binding_timezone, order_extracted_events
 from nl2eventlog.common.sql_identifiers import quote_identifier as qi
 from nl2eventlog.common.entity_population import case_expression, source_case, population_cte, validate_population
 ES_VERSION = 5
@@ -80,6 +80,8 @@ def event_to_case_loss(connection):
     """
     connection = connection or {}
     if connection.get('event_rows') == 0:
+        if connection.get('out_of_case_scope_rows') and not connection.get('linked_events'):
+            return None
         approval = connection.get('empty_result_approval') or {}
         if approval.get('status') == EMPTY_RESULT_BASIS and not connection.get('linked_events'):
             return None
@@ -1250,7 +1252,7 @@ def extract_event_log(database, es):
         execution_sql = (compile_es(normalized, include_deduplication_diagnostics=True)
                          if selected else package['event_log_sql'])
         rows = [dict(row) for row in conn.execute(execution_sql)]
-        rows.sort(key=lambda row: (row['case_id'], event_time_order(row), row['event_id']))
+        rows, timestamp_order = order_extracted_events(rows)
         deduplication = {'collapsed_rows': 0, 'collapsed_occurrences': 0, 'sample': []}
         if selected:
             for row in rows:
@@ -1292,7 +1294,7 @@ def extract_event_log(database, es):
                             'null_key_source_rows': count})
         conn.commit()
     return package['event_log_sql'], rows, {
-        'row_count': len(rows), 'identity_conflicts': 0,
+        'row_count': len(rows), 'identity_conflicts': 0, 'timestamp_order': timestamp_order,
         **({'occurrence_deduplication': deduplication} if selected else {}),
         'case_population': case_population,
         'case_population_count': len(case_population) if case_population is not None else None,

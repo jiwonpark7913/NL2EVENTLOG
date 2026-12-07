@@ -350,6 +350,8 @@ def compact_repair_result(result):
                 'dropped_key_rows_by_rule': diagnostics.get('dropped_key_rows_by_rule', []),
                 'compilation_plan': diagnostics.get('sql_package', {}).get('compilation_plan'),
             }
+            if 'timestamp_order' in diagnostics:
+                execution['diagnostics']['timestamp_order'] = diagnostics['timestamp_order']
             if 'occurrence_deduplication' in diagnostics:
                 execution['diagnostics']['occurrence_deduplication'] = diagnostics['occurrence_deduplication']
     return compact

@@ -44,42 +44,68 @@ def declared_foreign_key_groups(connection, child_table):
     return result
 
 
+def reference_state_sql(joins, target_columns, *, missing_target_state=2, missing_reverse_state=1):
+    """PURPOSE: Classify the first missing hop in a LEFT JOIN reference path.
+    INPUT: Ordered joins over s0/j1/... aliases and state codes for missing reverse rows and terminal keys.
+    OUTPUT: CASE expression yielding 0 for a match, 1 for a missing non-null key by default, and 2 for a NULL reference.
+    """
+    alias, states = 's0', []
+    for index, join in enumerate(joins, 1):
+        nxt = f'j{index}'
+        states.append('WHEN ' + ' OR '.join(alias + '.' + quote_identifier(a) + ' IS NULL'
+                                          for a in join['left_columns']) + ' THEN 2')
+        missing = missing_reverse_state if join.get('direction') == 'parent_to_child' else 1
+        states.append(f"WHEN {nxt}.{quote_identifier(join['right_columns'][0])} IS NULL THEN {missing}")
+        alias = nxt
+    states.append('WHEN ' + ' OR '.join(alias + '.' + quote_identifier(c) + ' IS NULL'
+                                      for c in target_columns) + f' THEN {missing_target_state}')
+    return 'CASE ' + ' '.join(states) + ' ELSE 0 END'
+
+
+PARTIAL_REVERSE_POLICY = 'optional_declared_unique_reverse_v1'
+
+
+def optional_reverse_path(joins, *, role_scope=None, applicability=None):
+    """PURPOSE: Recognize an optional, schema-functional reverse projection.
+    INPUT: Oriented reference hops and any explicit role/applicability contract.
+    OUTPUT: Whether absent reverse children may be treated as an undefined attribution.
+    """
+    return (not role_scope and not applicability and not path_issues(joins) and
+            any(hop.get('direction') == 'parent_to_child' and hop.get('declared') is True and
+                hop.get('child_key_unique') is True for hop in joins))
+
+
 def reference_path_row_states(connection, source_table, joins, target_columns, *,
                               predicate='1=1', parameters=(), row_key_columns=None):
-    """PURPOSE: Classify each in-scope source row along one forward reference path with one NULL policy.
-    INPUT: Read-only connection, source table (alias s0), ordered child-to-parent joins, target key
+    """PURPOSE: Classify each in-scope source row using the first missing hop.
+    INPUT: Read-only connection, source table (alias s0), ordered reference joins, target key
            columns on the last table, an optional parameterized row predicate on s0, and the source
            row key. With a row key, counts are per source row even if a non-unique join fans out;
            without one, every hop must match at most one row (PK/UNIQUE targets).
-    OUTPUT: {'scope_rows', 'null_reference_rows', 'unmatched_reference_rows', 'matched_rows'}.
-            A reference with any NULL component is not attributable through this path (SQLite
-            MATCH SIMPLE: such a row is not constrained); it is excluded, never counted as unmatched.
-            A fully non-NULL reference with no target row is unmatched.
+    OUTPUT: Scope, matches, NULL references, and unmatched rows. Missing reverse child rows
+            are reported within the unmatched total and retain the existing eligibility gate.
+            A reference with any NULL component is excluded under SQLite MATCH SIMPLE.
     """
-    parts, states = [quote_identifier(source_table) + ' s0'], []
+    parts = [quote_identifier(source_table) + ' s0']
     alias = 's0'
     for index, join in enumerate(joins, 1):
         nxt = 'j' + str(index)
         left, right = join['left_columns'], join['right_columns']
         parts.append('LEFT JOIN ' + quote_identifier(join['right_table']) + ' ' + nxt + ' ON ' + ' AND '.join(
             alias + '.' + quote_identifier(a) + '=' + nxt + '.' + quote_identifier(b) for a, b in zip(left, right)))
-        states.append('WHEN ' + ' OR '.join(alias + '.' + quote_identifier(a) + ' IS NULL' for a in left)
-                      + ' THEN 2')
-        states.append('WHEN ' + nxt + '.' + quote_identifier(right[0]) + ' IS NULL THEN 1')
         alias = nxt
-    states.append('WHEN ' + ' OR '.join(alias + '.' + quote_identifier(c) + ' IS NULL' for c in target_columns)
-                  + ' THEN 2')
-    # Rank 0 matched, 1 unmatched non-NULL reference, 2 NULL reference; a fanned-out row keeps its best rank.
+    state = reference_state_sql(joins, target_columns, missing_reverse_state=3)
     rows = ('SELECT ' + ''.join('s0.' + quote_identifier(c) + ' AS k' + str(i) + ', '
                                 for i, c in enumerate(row_key_columns or []))
-            + 'CASE ' + ' '.join(states) + ' ELSE 0 END AS state FROM ' + ' '.join(parts) + ' WHERE ' + predicate)
+            + state + ' AS state FROM ' + ' '.join(parts) + ' WHERE ' + predicate)
     if row_key_columns:
         rows = ('SELECT MIN(state) AS state FROM (' + rows + ') GROUP BY '
                 + ', '.join('k' + str(i) for i in range(len(row_key_columns))))
     counts = dict(connection.execute('SELECT state, COUNT(*) FROM (' + rows + ') GROUP BY state',
                                      list(parameters)).fetchall())
     return {'scope_rows': sum(counts.values()), 'null_reference_rows': counts.get(2, 0),
-            'unmatched_reference_rows': counts.get(1, 0), 'matched_rows': counts.get(0, 0)}
+            'unmatched_reference_rows': counts.get(1, 0) + counts.get(3, 0),
+            'missing_reverse_child_rows': counts.get(3, 0), 'matched_rows': counts.get(0, 0)}
 
 
 def forward_adjacency(references):

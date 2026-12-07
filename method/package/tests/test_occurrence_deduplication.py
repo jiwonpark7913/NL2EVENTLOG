@@ -260,3 +260,20 @@ def test_native_occurrence_keys_distinguish_integer_and_text_rows(occurrence_spe
     assert len({row['source_occurrence_id'] for row in rows}) == 2
     assert len({(row['case_id'], row['activity'], row['timestamp']) for row in rows}) == 1
     assert diagnostics['occurrence_deduplication']['collapsed_rows'] == 0
+
+
+def test_legacy_timezone_prose_cannot_block_publication(occurrence_spec):
+    """PURPOSE: Keep legacy ESpecs executable with invalid optional zone data.
+    INPUT: A saved-style ESpec with timezone prose. OUTPUT: Raw clock, null zone and durable chronology diagnostics.
+    """
+    database, spec, _ = occurrence_spec
+    spec["event_rules"][0]["timestamp"]["timezone"] = "The original clock is recorded in UTC. " * 20
+    result = execution_validation(database, spec)
+    assert result["passed"], result["issues"]
+    row, = result["event_log"]
+    assert row["timestamp"] == row["timestamp_raw_value"] == "2026-03-01 10:00:00"
+    assert row["timestamp_timezone"] is None
+    receipt = compact_repair_result({"report": {"execution": result}})
+    assert receipt["report"]["execution"]["diagnostics"]["timestamp_order"] == {
+        "source_value_cases": 1, "comparison_key_cases": 0, "wall_clock_only_cases": 1, "incomparable_cases": 0,
+    }

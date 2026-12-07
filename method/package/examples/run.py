@@ -53,9 +53,10 @@ class ExampleClient:
         elif role == 'entity_type_naming_review':
             reply = {'names': [], 'representation_names': []}
         elif role == 'entity_event_review':
-            reply = {'decisions': [dict(id=d['id'], duplicate_of='', reason='', citations=[],
-                paths=[dict(path_id=p['id'], status='uncertain', role='unspecified', reason='', citations=[])
-                       for p in d['paths']]) for d in payload['definitions']]}
+            definitions = payload['definitions']
+            reply = dict(reviewed=[d['id'] for d in definitions], duplicates=[],
+                         paths=[dict(id=p['id'], status='uncertain', role='unspecified', reason='', evidence=[])
+                                for d in definitions for p in d['paths']])
         elif role == 'minimal_intent':
             reply = {'objective': 'Examine depot handoffs', 'case_intent': 'Logistics Depot',
                      'activity_intent': 'Actual transfer dispatch and receipt', 'activity_mode': 'explicit'}

@@ -112,7 +112,7 @@ def _input_tokens(model, messages, schema):
 
 
 def call_role(role, payload, client, model, cache=None, *, few_shot=True, audit_sink=None, payload_encoding=None,
-              schema=None, defer_cache_write=False, system_appendix=''):
+              schema=None, defer_cache_write=False, system_appendix='', binding=None):
     """PURPOSE: Call one isolated role with versioned prompts and validate even cached responses.
     INPUT: Public runtime payload, SDK client, model/cache, example toggle and an optional request-specific
            output schema replacing the role's generic one. With deferred writes, the caller publishes
@@ -142,6 +142,9 @@ def call_role(role, payload, client, model, cache=None, *, few_shot=True, audit_
              'payload_transport': {k: v for k, v in transport.items() if k not in {'serialized', 'wire', 'system_suffix'}},
              'cached_input_tokens': None}
     audit['prompt'] = {'system':system,'user':'<runtime_data>\n'+serialized+'\n</runtime_data>','schema':schema}
+    adapter = getattr(getattr(client, 'client', None), 'record_binding', None)
+    if adapter is not None:
+        audit['binding'] = binding
     started = time.perf_counter()
     if audit_sink is not None:
         audit_sink.append(audit)
@@ -161,6 +164,8 @@ def call_role(role, payload, client, model, cache=None, *, few_shot=True, audit_
                 raise Step2ContextLimitExceeded(f'{role}: {estimate} input tokens > {model} limit {limit}')
             if budget:
                 budget.reserve(estimate)
+            if adapter is not None:
+                adapter(binding)
             response = client.chat.completions.create(
                 model=model, **chat_settings(model), max_completion_tokens=INTERPRETATION['max_completion_tokens_per_role'],
                 response_format={'type': 'json_schema', 'json_schema': {

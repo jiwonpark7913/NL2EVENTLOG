@@ -16,7 +16,7 @@ def structural_view(evidence, scopes, plan, activity_mode):
         return None, [{'kind': 'unavailable_case', 'id': case}]
     if scope_id and scope_id not in scopes[case]:
         return None, [{'kind': 'unavailable_population_scope', 'id': scope_id}]
-    offered = {(row['id'], path['id']) for row in case_evidence(evidence, case) for path in row['paths']}
+    offered = {(row['id'], path['id']): path for row in case_evidence(evidence, case) for path in row['paths']}
     selected = defaultdict(set)
     issues = []
     for event in plan['events']:
@@ -25,6 +25,12 @@ def structural_view(evidence, scopes, plan, activity_mode):
             issues.append({'kind': 'unavailable_event_attribution', 'event': identifier, 'path': path})
         else:
             selected[identifier].add(path)
+    for event_id, paths in selected.items():
+        for identifier in sorted(paths):
+            scope = offered[event_id, identifier].get('applicability')
+            if scope and scope['base_path_id'] in paths:
+                issues.append({'kind': 'overlapping_attribution_applicability', 'event': event_id,
+                               'path': identifier, 'base_path': scope['base_path_id']})
     if not plan['events']:
         issues.append({'kind': 'empty_event_selection'})
     if issues:

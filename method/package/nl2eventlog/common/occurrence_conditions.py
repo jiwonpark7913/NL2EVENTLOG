@@ -47,6 +47,17 @@ def occurrence_terms(condition):
     return [condition] if condition.get('kind') in {'state_transition','related_value'} else []
 
 
+def applicability_terms(condition):
+    """PURPOSE: Locate path-bound applicability predicates in the conjunction passed to SQL.
+    INPUT: Optional condition tree. OUTPUT: Equality terms carrying the applicability provenance.
+    """
+    if not condition:
+        return []
+    if condition.get('kind') == 'and':
+        return [term for item in condition.get('conditions', []) for term in applicability_terms(item)]
+    return [condition] if condition.get('origin') == 'attribution_applicability' else []
+
+
 def occurrence_condition_issues(connection, table, condition):
     """PURPOSE: Verify relational occurrence predicates against physical keys and columns.
     INPUT: Read-only SQLite, source table and structured predicate. OUTPUT: List of validation issues.

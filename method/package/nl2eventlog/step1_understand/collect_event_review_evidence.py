@@ -117,6 +117,8 @@ def candidate_interpretation_inventory(db_path: Path, tables: list[Table],
                     "sample_values": [item["value"] for item in sample],
                     "sample_is_full_domain": profile["distinct_count"] <= len(sample),
                     "sample_pairing_evidence": pairings,
+                    "physical_value_clock_candidates": (
+                        traces[table.name].get("physical_carrier_candidates", {}).get(column, [])),
                     "criteria": {key: evaluation.get(key) for key in ("C1", "C2", "C3", "C4")},
                     "review_reasons": evaluation.get("review_reasons", []),
                 })

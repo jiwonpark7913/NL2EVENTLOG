@@ -14,7 +14,7 @@ from nl2eventlog.step1_understand.carrier_timestamp_binding import documented_ph
 from nl2eventlog.step1_understand.resolve_activity_meanings import activity_label_issue
 from nl2eventlog.step1_understand.evidence_spans import evidence_spans, resolve_spans
 
-VERSION = "carrier-identification-v4-grounded-label"
+VERSION = "carrier-identification-v5-scoped-authority"
 BATCH_SIZE = 20
 
 
@@ -38,6 +38,21 @@ def _literal(value, text):
     return bool(re.search(r"(?<!\w)" + re.escape(str(value)) + r"(?!\w)", text))
 
 
+def activity_tokens(text):
+    """PURPOSE: Compare activity-specific words when a reviewer chooses among competing clocks.
+    INPUT: Human activity name or exact clock quote. OUTPUT: Conservative inflection-normalized words.
+    Generic clock/record wording cannot justify a competing timestamp.
+    """
+    generic = {'actual', 'utc', 'time', 'date', 'timestamp', 'occurrence', 'event', 'activity',
+               'when', 'the', 'was', 'were', 'for', 'this', 'that', 'row', 'record', 'recorded', 'of', 'at'}
+    phases = {'completion': 'complete', 'completed': 'complete', 'complete': 'complete',
+              'finish': 'complete', 'finished': 'complete', 'finishing': 'complete',
+              'start': 'start', 'started': 'start', 'starting': 'start',
+              'begin': 'start', 'began': 'start', 'beginning': 'start'}
+    return {phases.get(w, re.sub(r'(?:ing|ed|s)$', '', w)) for w in re.findall(r'[a-z]+', text.casefold())
+            if len(w) > 2 and w not in generic}
+
+
 def supported_value_citations(raw, label, citations):
     """PURPOSE: Preserve a grounded concise label without requiring a literal copy.
     INPUT: Exact observed code, proposed label and already scoped source spans.
@@ -52,7 +67,6 @@ def supported_value_citations(raw, label, citations):
         """
         words = re.findall(r"[^\W_]+", text.casefold())
         grammar = {"a", "an", "the", "is", "are", "was", "were", "has", "have", "been"}
-        from nl2eventlog.step1_understand.validate_event_review_patches import activity_tokens
         return tuple(tuple(sorted(activity_tokens(word))) or (word,) for word in words if word not in grammar)
 
     result = []
@@ -104,7 +118,7 @@ def _review(task, candidates, evidence, context, llm, model, cache, audits):
               "decision": {"type": "string", "enum": _TASKS[task]},
               "evidence_ids": {"type": "array", "items": _STRING}}
     if task == "carrier_value_semantics":
-        fields["label"] = _STRING
+        fields.update(label=_STRING, reason=_STRING)
     choice = _record(fields)
     schema = _record({"decisions": {"type": "array", "items": choice}})
     key = stable_id(VERSION, [model, instruction, dumps(payload, default=str), schema])
@@ -132,7 +146,9 @@ def _review(task, candidates, evidence, context, llm, model, cache, audits):
             value = loads(message.content)
         Draft202012Validator(_record({"decisions": {"type": "array", "items": {"type": "object"}}})).validate(value)
         submitted = value["decisions"]
-        validator = Draft202012Validator(choice)
+        # Saved literal-only responses remain revalidatable against their previous proof.
+        local_choice = dict(choice, required=[key for key in choice["required"] if key != "reason"])
+        validator = Draft202012Validator(local_choice)
         counts = {}
         for item in submitted:
             identifier = item.get("id")
@@ -228,13 +244,20 @@ def interpret_values(table, column_doc, resolutions, *, llm, model, cache, audit
         scoped = {ref: evidence[ref] for item in group for ref in item["evidence_ids"]}
         decisions = _review("carrier_value_semantics", group, scoped, {
             "table": table, "carrier_column": column_doc["column"]}, llm, model, cache, audits)
+        if llm is not None:
+            for candidate in group:
+                _, resolution = by_id[candidate["id"]]
+                resolution["reviewed_evidence_ids"] = sorted(candidate["evidence_ids"])
         for identifier, decision in decisions.items():
             raw, resolution = by_id[identifier]
             label = decision["label"].strip()
             if decision["decision"] != "supported":
                 resolution["review_status"] = "model_unresolved"
                 continue
-            citations = supported_value_citations(raw, label, decision["citations"])
+            if decision.get("reason", "").strip() and not activity_label_issue(label, identifier_values=[raw]):
+                citations = [c for c in decision["citations"] if _literal(raw, c["quote"])]
+            else:
+                citations = supported_value_citations(raw, label, decision["citations"])
             if not citations:
                 resolution["review_status"] = "meaning_evidence_rejected"
                 continue
@@ -266,6 +289,8 @@ def interpret_relationships(table, column, pending, *, llm, model, cache, audits
         results = _review("carrier_value_timestamp_relationship", candidates, evidence, {
             "table": table, "carrier_column": column}, llm, model, cache, audits)
         for identifier, row in group:
+            if llm is not None:
+                row["relationship"]["review_attempted"] = True
             decision = results.get(identifier)
             if not decision:
                 continue

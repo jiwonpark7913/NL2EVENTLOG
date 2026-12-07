@@ -22,7 +22,7 @@ import re
 from nl2eventlog.common.entity_identity import identity_scope_id
 
 
-from nl2eventlog.common.attribution_policy import forward_adjacency, reference_constraint_issues, MAX_ATTRIBUTION_HOPS, bounded_hops, reference_path_row_states
+from nl2eventlog.common.attribution_policy import forward_adjacency, reference_constraint_issues, MAX_ATTRIBUTION_HOPS, bounded_hops, reference_path_row_states, has_unique_key
 
 
 from nl2eventlog.step1_understand.entity_representations import contract_id, build_representations, representation_role, _key_type
@@ -227,8 +227,11 @@ def interpret_identification_targets(targets, dd, llm, model, cache, value_evide
             target.update(business_meaning=parent['business_meaning'], instance_granularity=parent['instance_granularity'],
                           status='supported', semantic_basis='explicit_additional_representation_of_business_unit')
             target['evidence'] = [*target['evidence'], *deepcopy(parent['evidence'])]
+    # An already grounded explicit unit or a cited decision does not need another interpretation.
+    reusable = {'documented_artifact_identity', 'documented_business_unit',
+                'explicit_additional_representation_of_business_unit', 'cited_identifier_interpretation'}
     pending = [t for t in targets if t['constraint_kind'] != 'reference'
-               and t['semantic_basis'] != 'documented_artifact_identity']
+               and (t['status'] != 'supported' or t['semantic_basis'] not in reusable)]
     for offset in range(0, len(pending), 20):
         if llm is None:
             break
@@ -270,7 +273,6 @@ def interpret_identification_targets(targets, dd, llm, model, cache, value_evide
             if (not target or description.get('status') not in {'supported','uncertain','rejected'} or
                     description.get('representation_role') not in SUBJECT_ROLES | {'storage_record','reference','event_subject'} or
                     citations is None or description.get('status') == 'supported' and not cited_dictionary or
-                    description.get('status')=='supported' and not business_unit_phrase(description.get('business_meaning')) or
                     not isinstance(description.get('business_meaning'), str) or
                     not isinstance(description.get('instance_granularity'), str) or
                     description.get('status') == 'supported' and not all(description.get(k, '').strip()
@@ -280,7 +282,7 @@ def interpret_identification_targets(targets, dd, llm, model, cache, value_evide
             description={**description,'evidence':citations}
             target.update({k: deepcopy(description[k]) for k in
                 ('business_meaning','instance_granularity','representation_role','status','evidence')})
-            target['business_meaning']=business_unit_phrase(target['business_meaning'])
+            target['business_meaning'] = target['business_meaning'].strip()
             target['semantic_basis'] = 'cited_identifier_interpretation'
             target['semantic_evidence_sources'] = sorted({
                 'observed_value' if item['id'].startswith('V:') else 'dictionary_or_schema'
@@ -323,7 +325,9 @@ def classify_entity_types(targets, dd, llm, model, cache):
                 meaning_key(left['instance_granularity']) == meaning_key(right['instance_granularity']))
         if same:
             pairs[frozenset((left['id'], right['id']))] = {'status': 'supported', 'basis': 'same_documented_meaning_and_unit'}
-    if llm is not None and len(supported) > 1:
+    unanswered = [frozenset((a['id'], b['id'])) for a, b in combinations(supported, 2)
+                  if frozenset((a['id'], b['id'])) not in pairs]
+    if llm is not None and unanswered:
         statements = dd.get('semantic_statements', [])
         dictionary_ids = {e['id'] for e in statements}
         descriptions = [{**{k: t[k] for k in ('id','source','business_meaning','instance_granularity',
@@ -336,7 +340,8 @@ def classify_entity_types(targets, dd, llm, model, cache):
             and a['constraint_kind']!='reference' and b['constraint_kind']!='reference'
             and {a['representation_role'],b['representation_role']} & {'alternate_identifier'}]
         response, audit = _call(llm, model, 'classification', {'descriptions': descriptions,
-            'required_pairs':required_pairs,'dictionary_statements': statements}, cache)
+            'required_pairs':required_pairs, 'settled_same_kind_and_grain': [sorted(pair) for pair in pairs],
+            'dictionary_statements': statements}, cache)
         audits.append(audit)
         indexed = {t['id']: t for t in supported}
         if response and isinstance(response.get('pair_decisions'), list):
@@ -346,6 +351,8 @@ def classify_entity_types(targets, dd, llm, model, cache):
                     continue
                 pair = frozenset((decision.get('left'), decision.get('right')))
                 citations = canonical_dictionary_citations(decision.get('evidence'), statements, references=True)
+                if pair in pairs:
+                    continue
                 if len(pair) != 2 or not pair <= indexed.keys() or citations is None:
                     diagnostics.append({'reason': 'invalid_semantic_pair', 'decision': decision})
                     continue
@@ -488,6 +495,46 @@ def _verified_identifier_links(db_path, primary, targets, references, group_ids)
     return equality, projections
 
 
+def _single_table_identity_provider(db_path, group_targets, objects, schema, targets):
+    """PURPOSE: Transport an already classified alternate identity through the same row's opaque PK.
+    INPUT: Supported ET targets, catalog objects, physical schema and all candidate keys.
+    OUTPUT: Alternate semantic target, transport columns and full-scan key proof, or None.
+    An existing storage PK cannot create an ET or equate different tables.
+    """
+    subjects = [t for t in group_targets if t['representation_role'] in SUBJECT_ROLES
+                and t['constraint_kind'] != 'reference']
+    if len(subjects) != 1:
+        return None
+    subject = subjects[0]
+    table, alternate = subject['source']['table'], subject['source']['columns']
+    if (subject['status'] != 'supported' or subject['representation_role'] != 'alternate_identifier'
+        or subject['constraint_kind'] != 'ak' or not subject['business_meaning']
+        or not subject['instance_granularity'] or not subject['key_dictionary']
+        or any(not c.get('definition') for c in subject['key_dictionary'])
+        or not subject['table_definition']):
+        return None
+    transport = objects.get(table, {}).get('pk')
+    role, _ = representation_role(subject['table_definition'] + ' ' + subject.get('row_grain', ''))
+    if (not transport or transport != schema[table].primary_key or transport == alternate
+        or role in {'event_storage', 'code_description', 'relationship'}
+        or not any(t['source']['table'] == table and t['source']['columns'] == transport
+                   and t['constraint_kind'] == 'pk' and t['representation_role'] == 'storage_record'
+                   for t in targets)):
+        return None
+    with closing(connect_readonly(db_path)) as connection:
+        if not has_unique_key(connection, table, alternate):
+            return None
+        physical = _identifier_profile(connection, table, transport)
+        identity = _identifier_profile(connection, table, alternate)
+    if not (physical['row_count'] and physical['unique_non_null'] and identity['unique_non_null']):
+        return None
+    proof = {'status': 'pass', 'executed': True, 'row_count': physical['row_count'],
+             'null_count': physical['null_count'], 'distinct_count': physical['distinct_count'],
+             'identity_basis': 'same_row_complete_alternate_identifier',
+             'semantic_key_columns': list(alternate), 'semantic_key_distinct_count': identity['distinct_count']}
+    return subject, transport, proof
+
+
 def resolve_instance_identity(db_path, group, targets, objects, tables, dd, references, config, llm, cache):
     """PURPOSE: Resolve Entity equality only inside one already classified ET.
     INPUT: Semantic group, typed keys, verified references, public DB/DD and optional identity reviewer.
@@ -499,6 +546,19 @@ def resolve_instance_identity(db_path, group, targets, objects, tables, dd, refe
     mains = {t['source']['table']: t for t in targets if t['id'] in group and t['representation_role'] in SUBJECT_ROLES and t['constraint_kind'] != 'reference'
              and t['source']['columns'] == by_object.get(t['source']['table'], {}).get('pk')}
     primary = list(mains.values())
+    if not primary:
+        provider = _single_table_identity_provider(
+            db_path, [indexed[i] for i in group], by_object, schema, targets)
+        if provider is not None:
+            subject, columns, proof = provider
+            table = subject['source']['table']
+            namespace = contract_id('NS', ['declared_identifier_scope', [subject['id']]])
+            item = {'representation_id': by_object[table]['id'], 'table': table,
+                    'key_columns': list(columns), 'key_types': _key_type(schema[table], columns),
+                    'identity_scope_id': namespace, 'namespace_id': namespace,
+                    'legacy_internal_fields': ['namespace_id'], 'mapping_kind': 'direct_key',
+                    'scope': 'all_rows', 'identification_target_id': subject['id'], 'validation': proof}
+            return [item], [], [], {}, True
     verified_equalities, projections = _verified_identifier_links(db_path, primary, targets, references, group)
     physical = [by_object[t['source']['table']] for t in primary if t['source']['table'] not in projections]
     overrides = {frozenset(by_object[indexed[i]['source']['table']]['id'] for i in pair): {
@@ -509,7 +569,7 @@ def resolve_instance_identity(db_path, group, targets, objects, tables, dd, refe
     relations = assess_key_identity_mappings(db_path, physical, dd,
         overlap_threshold=config.identity_candidate_overlap_threshold,
         llm=llm if config.pairwise_identity_llm else None, model=config.model, cache=cache,
-        semantic_overrides=overrides, unresolved_only=True)
+        semantic_overrides=overrides, unresolved_only=True, classified_entity_type=True)
     relations_by_pair = {frozenset((r['left_table'], r['right_table'])): r for r in relations}
     decisions = []
     for left, right in combinations(primary, 2):
@@ -710,6 +770,9 @@ def build_meaning_first_model(db_path, tables, dd, objects, key_profiles, refere
         members = sorted({'O:' + t['source']['table'] for t in subjects if any(o['table'] == t['source']['table'] for o in objects)})
         canonical = provider_maps[0]['representation_id'] if provider_maps else members[0] if members else None
         canonical_columns = provider_maps[0]['key_columns'] if provider_maps else []
+        member_keys = {'O:' + t['source']['table']: t['source']['columns'] for t in subjects}
+        member_keys.update({m['representation_id']: m['key_columns'] for m in provider_maps
+                            if m['validation'].get('identity_basis') == 'same_row_complete_alternate_identifier'})
         from nl2eventlog.step1_understand.entity_naming_metadata import naming_metadata
         naming = naming_metadata(label.title(), [{'name': label.title(), 'score': 1, 'basis': 'documented_business_meaning'}],
                                  [deepcopy(e) for t in descriptions for e in t['evidence']])
@@ -727,7 +790,7 @@ def build_meaning_first_model(db_path, tables, dd, objects, key_profiles, refere
             'identity_namespace_ids': sorted({m['namespace_id'] for m in provider_maps}),
             'legacy_internal_fields': ['identity_namespace_ids'],
             'identity_contract': IDENTITY_CONTRACT,
-            'case_key': {'canonical_member': canonical, 'member_keys': {'O:'+t['source']['table']: t['source']['columns'] for t in subjects},
+            'case_key': {'canonical_member': canonical, 'member_keys': member_keys,
                          'fields': list(canonical_columns)},
             'key': list(canonical_columns), 'case_id_map': {'status': 'valid' if complete else 'unresolved',
                                                           'executed': True, 'identity_complete': complete},
@@ -746,6 +809,9 @@ def build_meaning_first_model(db_path, tables, dd, objects, key_profiles, refere
         entity['case_id_map'].update(status=entity['population']['status'],
                                      identity_complete=entity['population']['identity_complete'])
     stages.append('build_validated_identification_rules')
+    transported = {m['table']: m['entity_type_id'] for entity in entity_types
+                   if entity['population']['status'] == 'valid' for m in entity['population']['maps']
+                   if m['validation'].get('identity_basis') == 'same_row_complete_alternate_identifier'}
     representations = build_representations(tables, dd, objects)
     for representation in representations:
         local = [t for t in targets if t['source']['table'] == representation['table']]
@@ -758,6 +824,10 @@ def build_meaning_first_model(db_path, tables, dd, objects, key_profiles, refere
             entity_mapping_status='valid' if main and main.get('entity_type_id') else
                                   'not_applicable' if main and main['status'] == 'rejected' else 'unresolved',
             entity_decision={'reason':'identifier_level_classification','target_status':main['status'] if main else 'uncertain'})
+        if representation['table'] in transported:
+            representation.update(entity_type_id=transported[representation['table']], entity_mapping_status='valid',
+                                  entity_decision={'reason': 'same_row_complete_alternate_identifier',
+                                                   'target_status': 'supported'})
     return {'entity_model_version': VERSION, 'identification_targets': targets,
         'entity_types': entity_types, 'table_semantic_profiles': representations,
         'entity_instance_maps': maps, 'entity_case_populations': populations, 'identification_rules': rules,

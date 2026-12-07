@@ -329,30 +329,24 @@ def classify_table_references(references: list[dict[str, Any]], dd: dict[str, An
                 precedes_threshold=precedes_threshold,
                 tolerance_seconds=tolerance_seconds)
                 if connection is not None else None)
-            conflict = False
+            declared_part = next((r for r in dd.get("relations", [])
+                                  if r.get("relationship_kind") == "part_of" and r.get("description")
+                                  and r.get("child") == reference["child_table"]
+                                  and r.get("parent") == reference["parent_table"]
+                                  and list(zip(r["child_columns"], r["parent_columns"])) ==
+                                      list(map(tuple, reference["columns"]))), None)
+            conflict = bool(part_phrase and structural is not None and not structural["passed"])
             if same_phrase and not independent_phrase and reference.get("cardinality") == "1:1":
                 if include_identity_candidates:
                     kind, status, reason = "identity", "candidate_semantic_review", "documented_identity"
                 else:
                     kind, status, reason = "reference", "valid", "instance_identity_deferred_to_semantic_type"
-            elif structural is None:
-                kind = "part_of" if part_phrase else "reference"
-                status = "valid"
-                reason = "documented_part_of" if part_phrase else "reference_only"
-            elif not structural["passed"]:
-                kind, status, reason = "reference", "valid", "structural_failed"
-                conflict = part_phrase
-            elif temporal and temporal["status"] == "passed":
-                kind, status, reason = "part_of", "valid", "structural+temporal"
-            elif temporal and temporal["status"] == "unavailable" and part_phrase:
-                kind, status, reason = "part_of", "valid", "structural+text"
-            elif temporal and temporal["status"] == "unavailable":
-                kind, status, reason = "candidate_part_of", "candidate", "structural_only"
+            elif structural and structural["passed"] and declared_part and not independent_phrase:
+                kind, status, reason = "part_of", "valid", "structured_relationship_with_physical_proof"
+            elif structural and structural["passed"] and (part_phrase or temporal and temporal["status"] == "passed"):
+                kind, status, reason = "candidate_part_of", "candidate", "relationship_meaning_unverified"
             else:
-                kind, status, reason = "reference", "valid", (
-                    "temporal_precedes" if temporal and temporal.get("temporal_relation")
-                    else "temporal_containment_failed")
-                conflict = part_phrase
+                kind, status, reason = "reference", "valid", "reference_only"
             records.append({
                 "id": "OR:" + reference["id"], "kind": kind,
                 "left": reference.get("child"), "right": reference.get("parent"),

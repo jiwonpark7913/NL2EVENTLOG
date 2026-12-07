@@ -202,6 +202,12 @@ def test_only_canonical_carrier_knowledge_executes(tmp_path):
         assert outcome == {'status': 'unresolved', 'reason': f'unresolved_{selection}_candidate',
                            'rows': [], 'sql': None, 'pi': None}
         assert prepare_extraction(database, eeg.index, outcome) == outcome
+        if selection == 'case':
+            partial_enabled = interpret(database, question, index=eeg.index, client=CarrierSelectionClient(selection),
+                                        model=HAIKU, partial_execution=True)
+            assert [call['role'] for call in partial_enabled['calls']] == roles
+            assert partial_enabled['outcome'] == outcome
+            assert 'partial_interpretation' not in partial_enabled
         if selection == 'event':
             assert receipt['provisional_selection']['events']
             selected, = receipt['provisional_selection']['provisional_events']

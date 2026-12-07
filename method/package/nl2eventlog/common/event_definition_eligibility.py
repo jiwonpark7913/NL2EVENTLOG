@@ -7,44 +7,34 @@ import hashlib
 import json
 from jsonschema import validate
 from nl2eventlog.common.entity_identity import typed_entity_key
+from nl2eventlog.common.entity_event_review_wire import SCHEMA, compact_inventory, expand_decisions, focused_inventory
 from nl2eventlog.common.event_clock import NON_OCCURRENCE_ROLES, scoped_event_clock
 from nl2eventlog.common.llm_usage import chat_settings
 from nl2eventlog.common.runtime_input_contract import EXECUTION_AXES, require_no_oracle_payload
 from nl2eventlog.step1_understand.validate_event_attribution_paths import _json_key
 from nl2eventlog.common.database_io import connect_readonly, quote_identifier
 from nl2eventlog.step1_understand.review_entity_meanings import canonical_dictionary_citations
+from nl2eventlog.step1_understand.semantic_decisions import decision_record, review_trigger
 NEGATIVE = {'conflicting', 'rejected', 'invalid', 'failed'}
 REVIEW = load_prompt('step1_understand', 'review_entity_event_inventory')
-from nl2eventlog.common.json_schema import record
-TEXT = {'type': 'string'}
-CITATIONS = dict(type='array', items=record(id=TEXT, quote=TEXT))
-PATH_DECISION = record(path_id=TEXT, status=dict(type='string', enum=['supported', 'incompatible', 'uncertain']),
-                       role=dict(type='string', enum=['subject', 'related', 'unspecified']),
-                       reason=TEXT, citations=CITATIONS)
-INVENTORY_DECISION = record(id=TEXT, paths=dict(type='array', items=PATH_DECISION),
-                            duplicate_of=TEXT, reason=TEXT, citations=CITATIONS)
 
-
-def review_once(role, payload, client, model, cache=None):
-    """PURPOSE: Execute one closed evidence review or reuse its exact reply.
-    INPUT: Public cards and model client. OUTPUT: Decisions and usage/error receipt; no retry.
+def review_once(role, payload, client, model, cache=None, *, focus=None):
+    """PURPOSE: Request a closed inventory verdict or reuse an exact, revalidated response.
+    INPUT: Public native ED inventory, model client and optional ED/path alias subset.
+    OUTPUT: Native decisions and one usage/error audit. A length stop never supplies partial decisions.
     """
-    instruction = REVIEW
-    schema = record(decisions=dict(type='array', items=INVENTORY_DECISION))
     require_no_oracle_payload(payload)
-    statements = {}
-    cards = []
-    for definition in payload['definitions']:
-        card = dict(definition)
-        dictionary = card.pop('dictionary')
-        statements.update((s['id'], s) for s in dictionary)
-        card['dictionary_ids'] = [s['id'] for s in dictionary]
-        cards.append(card)
-    wire = json.dumps(dict(payload, definitions=cards, dictionary=statements),
-                      sort_keys=True, ensure_ascii=False, separators=(',', ':'))
-    key = role + ':' + hashlib.sha256(json.dumps([model, instruction, schema, wire]).encode()).hexdigest()
+    packed, paths, dictionary = compact_inventory(payload)
+    if focus is None:
+        focus = dict(definitions=[row['id'] for row in packed['definitions']], paths=list(paths))
+        if 'partitions' in packed:
+            focus['partitions'] = [p['id'] for p in packed['partitions']]
+    else:
+        packed = focused_inventory(packed, focus)
+    wire = json.dumps(packed, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+    key = role + ':' + hashlib.sha256(json.dumps([model, REVIEW, SCHEMA, wire]).encode()).hexdigest()
     audit = dict(task=role, role=role, model=model, cache_key=key, cache_hit=cache is not None and key in cache,
-                 errors=[], usage={}, entity_type_id=payload['entity_type']['id'], prompt={'system':instruction,'user':wire})
+                 errors=[], usage={}, entity_type_id=payload['entity_type']['id'], prompt={'system':REVIEW,'user':wire})
     try:
         if audit['cache_hit']:
             reply = cache[key]
@@ -52,38 +42,81 @@ def review_once(role, payload, client, model, cache=None):
             audit['errors'].append('llm_unavailable')
             return [], audit
         else:
-            messages = [dict(role='system', content=instruction), dict(role='user', content=wire)]
-            budget = getattr(client, 'pi_request_budget', None) if contextual else None
-            if budget:
-                from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import _input_tokens
-                budget.reserve(_input_tokens(model, messages, schema))
+            messages = [dict(role='system', content=REVIEW), dict(role='user', content=wire)]
             response = client.chat.completions.create(model=model, **chat_settings(model),
-                messages=messages,
-                response_format={'type':'json_schema','json_schema':dict(name=role, strict=True, schema=schema)})
+                messages=messages, response_format={'type':'json_schema',
+                    'json_schema':dict(name=role, strict=True, schema=SCHEMA)})
             usage = getattr(response, 'usage', None)
             audit['usage'] = dict(input_tokens=getattr(usage,'prompt_tokens',0) or 0,
                                   output_tokens=getattr(usage,'completion_tokens',0) or 0)
-            reply = json.loads(response.choices[0].message.content)
-        validate(reply, schema)
+            audit.update(audit['usage'])
+            choice = response.choices[0]
+            if getattr(choice, 'finish_reason', None) == 'length':
+                audit['errors'].append('output_token_limit')
+                audit['output_limited'] = True
+                return [], audit
+            reply = json.loads(choice.message.content)
+        # Historical scripted path decisions carry a role but no relationship type.
+        if isinstance(reply, dict) and isinstance(reply.get('paths'), list):
+            reply = {**reply, 'paths': [{"relationship_kind": "unknown", **p} if isinstance(p, dict) else p
+                                         for p in reply['paths']]}
+        if isinstance(reply, dict):
+            reply = {'partitions': [], **reply}
+        validate(reply, SCHEMA)
         require_no_oracle_payload(reply)
-        ids = [d['id'] for d in reply['decisions']]
-        allowed = {d['id'] for d in payload['definitions']}
-        if len(set(ids)) != len(ids) or not set(ids) <= allowed or (not contextual and set(ids) != allowed):
-            raise ValueError('incomplete, duplicate or unknown review IDs')
-        if not contextual:
-            offered = {item['id']: {path['id'] for path in item['paths']} for item in cards}
-            for item in reply['decisions']:
-                ids = [path['path_id'] for path in item['paths']]
-                if len(ids) != len(set(ids)) or set(ids) != offered[item['id']]:
-                    raise ValueError('review must account for every supplied attribution path')
-        if cache is not None:
+        findings = {}
+        decisions = expand_decisions(reply, payload['definitions'], paths, dictionary, focus,
+                                     findings=findings, partitions=packed.get('partitions', []))
+        audit['decision_findings'] = findings
+        if cache is not None and not findings:
             cache[key] = reply
-        audit.update(audit['usage'])
         audit['output'] = reply
-        return reply['decisions'], audit
+        return decisions, audit
     except Exception as error:
         audit['errors'].append(f'{type(error).__name__}: {error}')
         return [], audit
+
+
+def review_inventory(payload, client, model, cache, *, focus=None):
+    """PURPOSE: Review pending ET decisions with one bounded split after a confirmed output limit.
+    INPUT: Native ET inventory, client/cache, optional scopes. OUTPUT: Valid merged decisions and every audit.
+    Both requests retain comparison context and carry only their own path decisions.
+    """
+    role = 'entity_event_review'
+    decisions, audit = review_once(role, payload, client, model, cache, focus=focus)
+    audits = [audit]
+    if not audit.get('output_limited'):
+        return decisions, audits
+    work = []
+    path_alias = 0
+    for alias, card in enumerate(payload['definitions'], 1):
+        if focus is None or alias in focus['definitions']:
+            work.append(('definitions', alias))
+        for _ in card['paths']:
+            path_alias += 1
+            if focus is None or path_alias in focus['paths']:
+                work.append(('paths', path_alias))
+    for alias, _ in enumerate(payload.get('pending_partitions', []), 1):
+        if focus is None or alias in focus.get('partitions', []):
+            work.append(('partitions', alias))
+    middle = len(work) // 2
+    if not middle:
+        return [], audits
+    merged = {}
+    for subset in (work[:middle], work[middle:]):
+        keys = ('definitions', 'paths', 'partitions') if payload.get('pending_partitions') else ('definitions', 'paths')
+        batch_focus = {key: [alias for kind, alias in subset if kind == key] for key in keys}
+        batch, receipt = review_once(role, payload, client, model, cache, focus=batch_focus)
+        audits.append(receipt)
+        for item in batch:
+            target = merged.setdefault(item['id'], dict(id=item['id'], paths=[], duplicate_of='',
+                                                        reason='', citations=[]))
+            target['paths'].extend(item['paths'])
+            if 'partition' in item:
+                target['partition'] = item['partition']
+            if item['duplicate_of']:
+                target.update(duplicate_of=item['duplicate_of'], reason=item['reason'], citations=item['citations'])
+    return list(merged.values()), audits
 
 
 def classify_candidate(event, time):
@@ -144,7 +177,7 @@ def occurrence_counts(connection, event, unit, paths, maps):
 
 
 def review_entity_events(graph, dd, database, client, model, cache=None):
-    """PURPOSE: Grade all bindings, then review every ET's complete attributable inventory once.
+    """PURPOSE: Grade all bindings, then review every ET's complete attributable inventory.
     INPUT: Finalized native graph, public DD and source DB. OUTPUT: ET-local decisions and call audits.
     """
     times = {t['ts_id']:t for t in graph['timestamps']}
@@ -161,7 +194,36 @@ def review_entity_events(graph, dd, database, client, model, cache=None):
     for path in graph.get('attribution_paths', []):
         if path['validation_status'] in {'valid','rule_confirmed_no_occurrences'}:
             grouped[path['to']][path['event_definition_id']].append(path)
+        role = path.get('case_role') or (path.get('role_validation') or {}).get('reference') or {}
+        status = 'supported' if role.get('dictionary_id') and role.get('quote') else 'unknown'
+        path['semantic_relationship'] = decision_record(
+            path['id'], 'attribution_role', role.get('role'), [role.get('dictionary_id')],
+            {'entity_type': path['to'], 'event_definition': path['event_definition_id'],
+             'path': path['id'], 'role_scope': path.get('role_scope'), 'applicability': path.get('applicability')},
+            status=status, reason='documented_reference_role' if status == 'supported' else 'role_not_established')
     audits = []
+    comparisons = defaultdict(set)
+    pending = {bid for event in events.values() for bid in event.get('pending_partition_broad_ids', [])}
+    partitions = {bid: set() for bid in pending}
+    for relation in graph.get('event_definition_pair_relationships', []):
+        pair = relation.get('binding_pair', [])
+        if len(pair) != 2:
+            continue
+        left, right = pair
+        if relation.get('relationship') == 'alternative' and relation.get('status') == 'supported':
+            for broad, child in ((left, right), (right, left)):
+                if (broad in pending and events[broad]['alpha']['kind'] == 'column'
+                        and events[child]['alpha']['kind'] == 'value'
+                        and events[broad]['ts_id'] == events[child]['ts_id']):
+                    partitions[broad].add(child)
+        if (relation.get('relationship') == 'alternative'
+                or relation.get('status') in {'unknown', 'unresolved', 'ambiguous'}):
+            comparisons[left].add(right)
+            comparisons[right].add(left)
+    for broad, children in partitions.items():
+        for child in children:
+            comparisons[broad].discard(child)
+            comparisons[child].discard(broad)
     with closing(connect_readonly(database)) as connection:
         for entity in graph.get('concepts', []):
             et = entity['id']
@@ -173,19 +235,49 @@ def review_entity_events(graph, dd, database, client, model, cache=None):
                     continue
                 cards.append(dict(id=eid, tier=event['candidate_tier'], axis=event['unresolved_axis'],
                     activity=event['alpha'], source=event['table'], rows=event['row_selection'],
-                    timestamp=scoped_event_clock(event, times[event['ts_id']]), checks=event['extraction_checks'],
-                    count=max(p['case_map']['validation']['source_rows'] for p in paths),
+                    source_row_key=event['source_row_key'],
+                    timestamp=scoped_event_clock(event, times[event['ts_id']]),
+                    duplicate_dictionary=event['review_dictionary'],
                     paths=[{'id': path['id'], 'joins': path['joins'],
                             'role': (path.get('role_validation') or {}).get('reference') or path.get('case_role'),
                             'subject_rule_ids': path.get('entity_subject_rule_ids', []),
-                            'validation_status': path['validation_status']} for path in paths],
+                            'validation_status': path['validation_status'],
+                            'dictionary': attribution_dictionary(event, entity, [path], dd)} for path in paths],
                     dictionary=attribution_dictionary(event, entity, paths, dd)))
+            if not cards:
+                graph.setdefault('entity_event_review_status', {})[et] = {
+                    'status':'no_candidates', 'errors':[], 'candidate_count':0, 'response_key':None}
+                continue
+            members = {card['id'] for card in cards}
+            proposals = [dict(broad=broad, members=sorted(children)) for broad, children in sorted(partitions.items())
+                         if len(children) >= 2 and {broad, *children} <= members]
+            focus = {'definitions': [], 'paths': []}
+            if proposals:
+                focus['partitions'] = list(range(1, len(proposals) + 1))
+            native_paths = {p['id']: p for paths in groups.values() for p in paths}
+            path_alias = 0
+            for alias, card in enumerate(cards, 1):
+                if comparisons.get(card['id'], set()) & members:
+                    focus['definitions'].append(alias)
+                for path in card['paths']:
+                    path_alias += 1
+                    native_path = native_paths[path['id']]
+                    if path['joins'] and review_trigger(native_path['semantic_relationship']):
+                        focus['paths'].append(path_alias)
+            if not any(focus.values()):
+                graph.setdefault('entity_event_review_status', {})[et] = {
+                    'status': 'grounded_context_only', 'errors': [], 'candidate_count': len(cards), 'response_key': None}
+                continue
             payload = dict(entity_type={'id':et,'name':entity.get('name')}, definitions=cards)
-            decisions, audit = review_once('entity_event_review', payload, client, model, cache)
+            if proposals:
+                payload['pending_partitions'] = proposals
+            decisions, receipts = review_inventory(payload, client, model, cache, focus=focus)
+            errors = [error for audit in receipts for error in audit['errors'] if error != 'output_token_limit']
+            partial = any(audit.get('decision_findings') for audit in receipts) or not decisions
             graph.setdefault('entity_event_review_status', {})[et] = {
-                'status':'incomplete' if audit['errors'] else 'reviewed', 'errors':list(audit['errors']),
-                'candidate_count':len(cards), 'response_key':audit['cache_key']}
-            audits.append(audit)
+                'status':'incomplete' if errors or partial else 'reviewed', 'errors':errors,
+                'candidate_count':len(cards), 'focus': focus, 'response_key':receipts[0]['cache_key']}
+            audits.extend(receipts)
             duplicates = {}
             for decision in decisions:
                 eid = decision['id']
@@ -196,9 +288,24 @@ def review_entity_events(graph, dd, database, client, model, cache=None):
                     path_id = item['path_id']
                     dictionary = attribution_dictionary(event, entity, [paths[path_id]], dd)
                     evidence = decision_evidence({'review_dictionary': dictionary}, item)
-                    if evidence:
-                        review[path_id] = dict(evidence, status=item['status'], role=item['role'])
+                    if evidence or item['status'] == 'uncertain':
+                        meaning = item.get('relationship_kind', 'unknown') if item['status'] == 'supported' else 'unknown'
+                        judgment = dict(evidence or {}, status=item['status'], role=item['role'],
+                                        relationship_kind=meaning)
+                        review[path_id] = judgment
+                        path = paths[path_id]
+                        scope = {'entity_type': et, 'event_definition': eid, 'path': path_id,
+                                 'role_scope': path.get('role_scope'), 'applicability': path.get('applicability')}
+                        record = decision_record(path_id, 'attribution_role', item['role'],
+                            [c['id'] for c in (evidence or {}).get('citations', [])], scope,
+                            status={'supported':'supported', 'incompatible':'unsupported', 'uncertain':'unknown'}[item['status']],
+                            reason=(evidence or {}).get('reason') or 'role_not_established')
+                        record['relationship_kind'] = meaning
+                        record['review_attempted'] = True
+                        path['semantic_relationship'] = record
                 event['entity_reviews'][et] = {'attribution_paths': review}
+                if 'partition' in decision:
+                    event.setdefault('partition_reviews', {})[et] = decision['partition']
                 if decision['duplicate_of'] and decision_evidence(event, decision):
                     duplicates[eid] = decision['duplicate_of']
             maps = {m['representation_id']:m for m in entity.get('population', {}).get('maps', [])}

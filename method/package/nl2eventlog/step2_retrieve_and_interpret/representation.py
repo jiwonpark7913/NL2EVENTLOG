@@ -223,7 +223,7 @@ class EEGViews:
         require_no_oracle_payload(wire)
         return wire
 
-    def interpret(self,database,question,*,index,client,model,summary,case_context):
+    def interpret(self,database,question,*,index,client,model,summary,case_context,top2=False,partial_execution=False):
         """PURPOSE: Apply the two representation switches while keeping all frozen selection and validation.
         INPUT: Public data, provider and factorial switches. OUTPUT: Frozen Stage 2 result and exact wire receipts.
         """
@@ -236,7 +236,7 @@ class EEGViews:
             replacements['call_role']=intent_call
         if case_context:
             def short_case(question,intent,catalog,scopes,client,model,audits,*,provisional=(),evidence=None,
-                           encoder=None,trace=None):
+                           encoder=None,trace=None,rank_cases=False):
                 """PURPOSE: Replace the full implicit view with the small two-factor Case view.
                 INPUT: Frozen Case selector arguments. OUTPUT: Same Case and Scope selection contract.
                 """
@@ -249,10 +249,12 @@ class EEGViews:
                         trace['extra_case_tokens_estimated']=size(wire)[1]-size(payload)[1]
                     return call_role(role,wire,llm,backbone,*args,**kwargs)
                 selector=clone(select_case,call_role=case_call)
-                return selector(question,intent,catalog,scopes,client,model,audits,provisional=provisional)
+                return selector(question,intent,catalog,scopes,client,model,audits,provisional=provisional,
+                                rank_cases=rank_cases)
             def no_legacy_case_view(_lookup,_case_ids):
                 """PURPOSE: Skip unused full implicit view when B is enabled. INPUT: Frozen lookup. OUTPUT: Empty pre-render value."""
                 return {'event_catalog':[]}
             replacements.update(select_case=short_case,compact_evidence=no_legacy_case_view)
         run=clone(frozen,**replacements) if replacements else frozen
-        return run(database,question,index=index,client=client,model=model,encoder=self.encoder)
+        return run(database,question,index=index,client=client,model=model,encoder=self.encoder,top2=top2,
+                   partial_execution=partial_execution)

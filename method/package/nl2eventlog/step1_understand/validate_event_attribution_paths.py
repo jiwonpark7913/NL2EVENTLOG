@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 from nl2eventlog.common.attribution_policy import MAX_ATTRIBUTION_HOPS, bounded_hops
+from nl2eventlog.common.attribution_policy import PARTIAL_REVERSE_POLICY, optional_reverse_path
+
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
@@ -125,12 +127,13 @@ def _json_key(alias: str, columns: list[str], *, type_tag: str | None = None) ->
 def _validate_path(connection: sqlite3.Connection, binding: dict[str, Any],
                    source_key: list[str], target_table: str, target_key: list[str],
                    joins: list[dict[str, Any]], *, type_tag: str | None,
-                   allow_many: bool, role_scope=None) -> tuple[dict[str, Any], str, list[Any]]:
+                   allow_many: bool, role_scope=None, applicability=None) -> tuple[dict[str, Any], str, list[Any]]:
     """PURPOSE: Execute a generated case map and measure source-to-case multiplicity.
-    INPUT: DB, binding/key metadata, oriented joins, typed-key tag and M:N policy.
+    INPUT: DB, binding/key metadata, oriented joins, typed-key tag, M:N policy and optional path scopes.
     OUTPUT: Validation metrics, deterministic parameterized map SQL and parameters. Rows whose
     reference is NULL along this path are reported and excluded from this path's proof; non-NULL
-    unmatched, ambiguous or duplicated rows fail it, and a path with no attributable row never passes.
+    broken forward references, ambiguous or duplicated rows fail it. A schema-functional,
+    unrestricted reverse path may be undefined for some rows; zero observed matches still needs a rule.
     """
     aliases = {binding["table"]: "s0"}
     from_sql = f"FROM {quote_identifier(binding['table'])} s0"
@@ -164,13 +167,18 @@ def _validate_path(connection: sqlite3.Connection, binding: dict[str, Any],
                                        predicate=predicate, parameters=parameters,
                                        row_key_columns=source_key)
     ambiguous = sum(len(cases) > 1 for cases in per_source.values())
-    attributable = states["scope_rows"] - states["null_reference_rows"]
+    partial_reverse = optional_reverse_path(joins, role_scope=role_scope, applicability=applicability)
+    optional_missing = states["missing_reverse_child_rows"] if partial_reverse else 0
+    attributable = states["scope_rows"] - states["null_reference_rows"] - optional_missing
     metrics = {
         "sql_executable": True, "source_rows": states["scope_rows"],
         "null_reference_rows": states["null_reference_rows"],
         "attributable_source_rows": attributable,
         "matched_source_rows": len(per_source),
         "unmatched_source_rows": states["unmatched_reference_rows"],
+        "missing_reverse_child_rows": states["missing_reverse_child_rows"],
+        **({"partial_reference_policy": PARTIAL_REVERSE_POLICY, "optional_reverse_child_rows": optional_missing}
+           if partial_reverse else {}),
         "zero_case_source_rows": states["scope_rows"] - len(per_source),
         "ambiguous_source_rows": ambiguous,
         "duplicate_source_case_pairs": len(rows) - len(pairs),
@@ -182,7 +190,7 @@ def _validate_path(connection: sqlite3.Connection, binding: dict[str, Any],
     if total_source_rows is not None:
         metrics.update(all_source_rows=total_source_rows,
                        out_of_role_source_rows=total_source_rows-states['scope_rows'])
-    metrics["passed"] = (attributable > 0 and metrics["unmatched_source_rows"] == 0 and
+    metrics["passed"] = (attributable > 0 and metrics["unmatched_source_rows"] == optional_missing and
                          metrics["duplicate_source_case_pairs"] == 0 and
                          (allow_many or ambiguous == 0))
     return metrics, map_sql, parameters
@@ -313,6 +321,14 @@ def enumerate_attribution_paths(db_path: Path, bindings: list[dict[str, Any]],
                                 reason = "no_in_scope_source_rows_and_unconfirmed_rule"
                         elif status == "no_attributable_rows":
                             reason = "all_references_null_on_path"
+                        elif status == "invalid" and reason is None:
+                            unmatched_forward = validation["unmatched_source_rows"] - validation["missing_reverse_child_rows"]
+                            reason = next((code for count, code in (
+                                (unmatched_forward, "unmatched_nonnull_reference"),
+                                (validation["missing_reverse_child_rows"], "missing_reverse_child_on_path"),
+                                (validation["duplicate_source_case_pairs"], "duplicate_source_case_pairs"),
+                                (validation["ambiguous_source_rows"], "multiple_case_keys_on_path"),
+                            ) if count), "case_map_validation_failed")
                         paths.append({
                             "identification_rule_ids": sorted(rule['id'] for rule in identification_rules),
                             "entity_subject_rule_ids": sorted(rule['id'] for rule in identification_rules

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from collections import Counter, defaultdict
-from nl2eventlog.common.timestamp_policy import event_time_order
+from nl2eventlog.common.timestamp_policy import event_time_order, source_order_domain
 from typing import Any
 
 
@@ -52,16 +52,13 @@ def build_process_summary(
     normalized, invalid_times = [], []
     for index, row in enumerate(event_log):
         timestamp = row.get("occurrence_timestamp", row.get("timestamp"))
-        time_key = event_time_order(row)
-        if time_key[0] == 2:
-            invalid_times.append({"index": index, "value": str(timestamp)})
         normalized.append({
             "case_id": _case_key(row.get("case_id")),
             "activity_id": str(row.get("activity_id") or row.get("canonical_activity_id") or
                                row.get("activity") or ""),
             "label": str(row.get("activity") or row.get("label") or ""),
             "timestamp": None if timestamp in (None, "") else str(timestamp),
-            "time_key": time_key,
+            "source_row": row,
             "event_identity": _event_identity(row),
             "source_table": row.get("source_table"),
             "source_key": row.get("source_key"),
@@ -76,13 +73,25 @@ def build_process_summary(
     for row in normalized:
         if row["case_id"] is None:
             unattributed += 1
+            if event_time_order(row["source_row"])[0] == 2:
+                invalid_times.append({"index": row["index"], "value": str(row["timestamp"])})
             continue
         traces[row["case_id"]].append(row)
     edges, starts, ends, variants = Counter(), Counter(), Counter(), Counter()
     equal_time_groups = []
-    incomparable_cases = 0
+    incomparable_cases = wall_clock_cases = 0
     activity_cases: dict[str, set[str]] = defaultdict(set)
     for case_id, rows in traces.items():
+        domain = source_order_domain(item["source_row"] for item in rows)
+        for item in rows:
+            raw = item["source_row"]
+            if domain:
+                value = raw.get("occurrence_timestamp", raw.get("timestamp"))
+                item["time_key"] = (int(domain == "wall_clock_only"), "", value)
+            else:
+                item["time_key"] = event_time_order(raw)
+                if item["time_key"][0] == 2:
+                    invalid_times.append({"index": item["index"], "value": str(item["timestamp"])})
         ordered = sorted(rows, key=lambda item: (
             item["time_key"], str(item["event_identity"] or ""), item["index"]))
         by_time = defaultdict(list)
@@ -99,6 +108,7 @@ def build_process_summary(
         if len(domains) != 1 or any(row["time_key"][0] >= 2 for row in ordered):
             incomparable_cases += 1
             continue
+        wall_clock_cases += int((1, "") in domains)
         labels = tuple(row["label"] for row in ordered)
         if labels:
             starts[labels[0]] += 1
@@ -130,6 +140,8 @@ def build_process_summary(
         "DFG edges describe observed order and are not normative process requirements.",
         "Equal timestamps are ordered by source identity and input index; that order is not causal.",
     ]
+    if wall_clock_cases:
+        limitations.append("Wall-clock-only cases use stored local order; absolute order is unverified.")
     if incomparable_cases:
         limitations.append("Cases with incomparable clock domains or invalid clocks are excluded from inferred order.")
     if len(edges) > top_n or len(variants) > top_n:
@@ -177,10 +189,12 @@ def build_process_summary(
         "timestamp_null_rate_by_activity": {
             activity: null_by_activity[activity] / total
             for activity, total in sorted(totals_by_activity.items())},
-        "timestamp_order_anomalies": [*invalid_times, *equal_time_groups[:top_n]],
+        "timestamp_order_anomalies": [*sorted(invalid_times, key=lambda item: item["index"]),
+                                      *equal_time_groups[:top_n]],
         "diagnostic_signals": diagnostic_signals,
         "source_event_provenance": provenance,
-        "ordering_policy": "absolute_instant_or_local_wall_time_then_source_identity",
+        "ordering_policy": "source_values_or_internal_comparison_then_source_identity",
+        "wall_clock_only_case_count": wall_clock_cases,
         "incomparable_clock_case_count": incomparable_cases,
         "truncation": {"top_n": top_n, "provenance_limit": provenance_limit,
                        "dfg_edges_truncated": len(edges) > top_n,

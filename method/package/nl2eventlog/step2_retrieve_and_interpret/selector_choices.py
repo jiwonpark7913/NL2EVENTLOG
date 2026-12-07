@@ -5,7 +5,7 @@ from nl2eventlog.step2_retrieve_and_interpret.activity_case_evidence import case
 from nl2eventlog.step2_retrieve_and_interpret.execute_model_roles import call_role
 
 
-def select_case(question, intent, catalog, scopes, client, model, audits, *, provisional=(), evidence=None, encoder=None, trace=None):
+def select_case(question, intent, catalog, scopes, client, model, audits, *, provisional=(), evidence=None, encoder=None, trace=None, rank_cases=False):
     """PURPOSE: Select one offered ET and population scope.
     INPUT: Request, preserved Intent and population-valid Case catalog.
     OUTPUT: Original Case/Scope selection contract with identifiers restored.
@@ -38,9 +38,15 @@ def select_case(question, intent, catalog, scopes, client, model, audits, *, pro
         if audit['applied']:
             guidance = load_prompt('step2_retrieve_and_interpret', 'implicit_case_guidance').rstrip('\n')
             appendix = '\n'.join(filter(None, (appendix, guidance)))
-    result, _ = call_role('case_choice', payload, client, model, few_shot=False,
-                          payload_encoding='compact', audit_sink=audits, system_appendix=appendix)
-    selected = result['choice']
+    if rank_cases:
+        from nl2eventlog.step2_retrieve_and_interpret.top2 import rank_options
+        selected, candidates = rank_options(payload, choices, catalog, pending, client, model, audits,
+                                            call_role, appendix)
+    else:
+        result, _ = call_role('case_choice', payload, client, model, few_shot=False,
+                              payload_encoding='compact', audit_sink=audits, system_appendix=appendix,
+                              binding={'choices': choices, 'provisional': pending})
+        selected, candidates = result['choice'], []
     if selected in pending:
         return {'selection_status': 'provisional', 'case_et_id': '', 'case_scope_id': '',
                 'reason': 'unresolved_case_candidate', 'provisional_case': pending[selected]['id']}
@@ -49,15 +55,17 @@ def select_case(question, intent, catalog, scopes, client, model, audits, *, pro
     entity, scope = choices.get(selected, ('', ''))
     return {'selection_status': 'selected' if selected else 'insufficient_evidence',
             'case_et_id': entity, 'case_scope_id': scope,
-            'reason': '' if selected else 'No offered Case and scope selected'}
+            'reason': '' if selected else 'No offered Case and scope selected'} | (
+                {'case_candidates': candidates} if rank_cases else {})
 
 
-def select_events(payload, client, model, audits, *, provisional=()):
+def render_events(payload, provisional=(), evidence=None, prefix=""):
     """PURPOSE: Select only offered Event Definition and attribution path pairs.
     INPUT: Bound Case and scope, original Intent and grounded event cards.
-    OUTPUT: Original event-selection contract and deterministic missing-evidence status.
+    OUTPUT: Model packet and exact issued-handle mappings.
     """
-    choices, cards, evidence = {}, [], {}
+    choices, cards = {}, []
+    evidence = {} if evidence is None else evidence
 
     def evidence_ref(text):
         """PURPOSE: Reuse one copy of each exact evidence statement.
@@ -70,16 +78,20 @@ def select_events(payload, client, model, audits, *, provisional=()):
     for event in payload['events']:
         offered = []
         for path in event['paths']:
-            handle = f'E{len(choices) + 1}'
+            handle = f'{prefix}E{len(choices) + 1}'
             choices[handle] = {'event_definition_id': event['id'], 'path_id': path['id']}
             review = path['relationship_review']
             role_evidence = {role: evidence_ref(text) for role, text in path['role_evidence'].items()}
             review_refs = list(dict.fromkeys(
                 ref for item in review.get('citations', []) if isinstance(item, dict)
                 if (ref := evidence_ref(item.get('quote') or item.get('text')))))
+            applicability = path.get('applicability')
+            scope = {'population': applicability['label'],
+                     'evidence': [evidence_ref(c['quote']) for c in applicability['citations']]} if applicability else None
             offered.append({'choice': handle, 'role': path['role'], 'role_evidence': role_evidence,
                             'review_status': review['status'], 'review_role': review.get('role'),
-                            'review_evidence': review_refs, 'lineage': path['lineage']})
+                            'review_evidence': review_refs, 'lineage': path['lineage'],
+                            **({'source_applicability': scope} if scope else {})})
         card = {field: event[field] for field in ('activity', 'source_table', 'clock', 'values')}
         for field in ('meaning', 'code_meaning'):
             if event[field] and event[field] not in card.values():
@@ -93,20 +105,36 @@ def select_events(payload, client, model, audits, *, provisional=()):
                'selected_case_scope': {'role': scope['role'], 'evidence': evidence_ref(scope['evidence'])}
                if scope else None, 'events': cards,
                'evidence_statements': {identifier: text for text, identifier in evidence.items()}}
-    pending = {f'P{i}': item for i, item in enumerate(provisional, 1)}
+    pending = {f'{prefix}P{i}': item for i, item in enumerate(provisional, 1)}
     if pending:
         request['provisional_events'] = [
-            {**{k: v for k, v in item.items() if k not in ('id', 'literal_match', 'definition')},
+            {**{k: v for k, v in item.items() if k not in ('id', 'literal_match', 'definition', 'event_definition_id')},
              'choice': handle, **({'evidence': evidence_ref(item['definition'])} if item.get('definition') else {})}
             for handle, item in pending.items()]
         request['evidence_statements'] = {identifier: text for text, identifier in evidence.items()}
+    return request, choices, pending
+
+
+def select_events(payload, client, model, audits, *, provisional=()):
+    """PURPOSE: Select the fixed Case's Event Definition and attribution pairs.
+    INPUT: Grounded Event payload and existing model-call context. OUTPUT: Canonical selection.
+    """
+    request, choices, pending = render_events(payload, provisional)
     result, _ = call_role('event_choices', request, client, model, few_shot=False,
                           payload_encoding='compact', audit_sink=audits,
+                          binding={'case': payload.get('case'), 'choices': choices, 'provisional': pending},
                           system_appendix=('Provisional P handles identify missing executable knowledge. '
                                            'Include a P handle if the request requires that candidate. '
                                            'Any selected P handle ends the request unresolved.'
                                            if pending else None))
-    handles = list(dict.fromkeys(result['choices']))
+    return decode_events(result['choices'], choices, pending)
+
+
+def decode_events(raw, choices, pending):
+    """PURPOSE: Translate issued handles into binding IDs and preserve provisional stops.
+    INPUT: Model handles and the selected Case's offer maps. OUTPUT: Canonical Event selection.
+    """
+    handles = list(dict.fromkeys(raw))
     if any(handle not in choices and handle not in pending for handle in handles):
         raise ValueError('Unrecognized Event and attribution choice')
     result = {'selection_status': 'selected' if handles else 'insufficient_evidence',

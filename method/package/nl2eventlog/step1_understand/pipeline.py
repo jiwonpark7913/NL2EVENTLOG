@@ -108,14 +108,20 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
         for table in tables}
     event_review_queue = {name: sorted({item["reason"] for item in items})
                           for name, items in uncertainties.items()}
-    review_database_digest = (database_content_digest(Path(db_path))
-                              if any(event_review_queue.values()) else None)
+    local_events = {b['id']: b for b in bindings if b['alpha']['kind'] == 'column'}
+    patch_targets = {table: [u for u in entries if u['kind'] == 'event_definition' and u['id'] in local_events]
+                     for table, entries in uncertainties.items()}
+    # Ordinary single-definition occurrences have a single semantic owner. The patch review handles
+    # unresolved choices between definitions, where the normal per-definition review cannot edit the set.
+    competing_tables = {table for table, group in patch_targets.items()
+                        if len(group) > 1 or any(local_events[u['id']].get('conflict_group') for u in group)}
+    review_database_digest = (database_content_digest(Path(db_path)) if competing_tables and config.repair else None)
     repair_started = time.perf_counter()
     if config.repair and llm is not None:
         for table in sorted(tables, key=lambda item: item.name):
             state = classifications[table.name]
             reasons = event_review_queue.get(table.name, [])
-            if not reasons:
+            if table.name not in competing_tables:
                 continue
             decision, audit = repair_table(
                 table, state, activity_traces[table.name], profiles, timestamps, dd, config, llm, cache,
@@ -123,6 +129,8 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
                 review_reasons=reasons, uncertainties=uncertainties[table.name],
                 database_digest=review_database_digest, db_path=Path(db_path))
             calls.append(audit)
+            for target in patch_targets[table.name]:
+                local_events[target['id']]['patch_review_attempted'] = True
             if decision is None:
                 state["review_status"] = "unresolved"
                 continue
@@ -133,6 +141,30 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
         Path(db_path), bindings, tables, timestamps, dd,
         llm=llm, model=config.model, cache=cache, review_budget=config.activity_semantic_review_budget)
     calls.extend(semantics_calls)
+    unresolved_candidates = [b for b in bindings if b.get('discovery_only') and
+                             b.get('interpretation_status') != 'supported']
+    unresolved_ids = {b['id'] for b in unresolved_candidates}
+    bindings = [b for b in bindings if b['id'] not in unresolved_ids]
+    for candidate in unresolved_candidates:
+        trace = activity_traces[candidate['table']]['carrier_timestamp_matrix']
+        receipt = next((row for row in trace if row['candidate_id'] == candidate['id']), None)
+        if receipt is not None:
+            receipt['review_admission'] = candidate.get('activity_semantics', {})
+            if 'occurrence_review' in candidate:
+                receipt['occurrence_review'] = candidate['occurrence_review']
+    # A previously provisional value candidate can now be a child of an existing broad ED.
+    new_choices = {b['id'] for b in bindings if b.get('discovery_only') and
+                   b.get('interpretation_status') == 'supported'}
+    if new_choices:
+        from nl2eventlog.step1_understand.validate_event_review_patches import definition_conflicts, defer_partition_conflicts
+        by_table = {}
+        for binding in bindings:
+            by_table.setdefault(binding['table'], []).append(binding)
+        for local in by_table.values():
+            choices = new_choices.intersection(b['id'] for b in local)
+            if choices:
+                conflicts = definition_conflicts(local, choices)
+                defer_partition_conflicts(local, conflicts, choices, mark_blocked=True)
     if config.semantic_signatures:
         signature_calls = measured(
             "semantic_signatures", attach_semantic_signatures,
@@ -231,7 +263,7 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
                      classifications, sorted(bindings,key=lambda item:item["id"]), relations,
                      config.max_hops, extension=extension, key_profiles=key_profiles)
     from nl2eventlog.step1_understand.validate_event_semantics import finalize_extraction_contracts
-    finalize_extraction_contracts(graph.data, key_profiles)
+    finalize_extraction_contracts(graph.data, key_profiles, db_path=Path(db_path))
     from nl2eventlog.step1_understand.classify_definition_validation_axes import attach_validation_axes
     measured('independent_validation_axes',attach_validation_axes,graph.data,key_profiles,Path(db_path))
     from nl2eventlog.common.event_definition_eligibility import review_entity_events
@@ -255,6 +287,7 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
     graph.data['source_coverage_rechecks'] = coverage_rechecks
     graph.data["physical_schema"] = [asdict(table) for table in tables]
     graph.data["event_interpretation_candidates"] = candidate_inventory
+    graph.data["unresolved_occurrence_candidates"] = unresolved_candidates
     graph.data['state_history_discovery'] = [
         {'table': name, 'status': trace['state_history_status']} for name, trace in activity_traces.items()
         if trace.get('state_history_status')]

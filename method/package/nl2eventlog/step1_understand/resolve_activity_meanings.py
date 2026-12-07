@@ -16,7 +16,7 @@ from nl2eventlog.common.data_dictionary import dictionary_indexes
 from nl2eventlog.common.database_io import quote_identifier as qi
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.event_clock import scoped_event_clock
-VERSION = "activity-semantics-v7-preconstruction-carrier"
+VERSION = "activity-semantics-v8-scoped-authority"
 STATUSES = {"supported", "ambiguous", "unresolved", "conflicting"}
 UNRESOLVED_ACTIVITY_LABEL = "Unresolved activity"
 from nl2eventlog.common.llm_usage import DEFAULT_MODEL, chat_settings
@@ -227,7 +227,8 @@ ACTION_NOUNS = {"creation": "created", "payment": "paid", "confirmation": "confi
                 "admission": "admitted", "discharge": "discharged", "departure": "departed", "arrival": "arrived",
                 "dispatch": "dispatched", "approval": "approved", "rejection": "rejected",
                 "completion": "completed", "receipt": "received", "submission": "submitted",
-                "administration": "administered", "omission": "omitted"}
+                "administration": "administered", "omission": "omitted",
+                "cancellation": "cancelled", "issuance": "issued"}
 
 
 def documented_activity_label(label, column_dd) -> bool:
@@ -261,8 +262,15 @@ def occurrence_evidence(binding, timestamp, table_dd, column_dd, *, review_suppo
     INPUT: Existing physical binding, immutable timestamp and source DD records.
     OUTPUT: Occurrence status/type/reason; snapshot wording cannot become an event through relabeling.
     """
+    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
+    if review_supported and occurrence_time_policy(timestamp)["eligible"]:
+        return {"status": "supported", "semantic_type": "occurrence", "reason": "cited_occurrence_judgment"}
     table_text = " ".join(str(table_dd.get(k, "")) for k in ("definition", "description", "row_grain"))
-    table_text += " " + " ".join(str(item.get("text", "")) for item in additional_evidence)
+    scoped_text = " ".join(str(item.get("text", "")) for item in additional_evidence)
+    # A snapshot attribute elsewhere on the same row does not describe this selector.
+    subject_column = column_dd.get("column") or binding.get("alpha", {}).get("column")
+    occurrence_context = " ".join(str(item.get("text", "")) for item in additional_evidence
+                                  if item.get("column") in {None, subject_column})
     column_text = " ".join(str(column_dd.get(k, "")) for k in ("definition", "description"))
     if any(term.get("kind") in {"state_transition", "related_value"}
            for term in binding.get("documented_source_conditions", [])):
@@ -271,21 +279,22 @@ def occurrence_evidence(binding, timestamp, table_dd, column_dd, *, review_suppo
             return {"status": "supported", "semantic_type": "occurrence",
                     "reason": "verified_documented_relational_occurrence"}
     if re.search(r"\bsnapshot\b|\bcurrent(?:\s+\w+){0,4}\s+(?:state|status)\b|"
-                 r"\b(static attribute|not an event)\b", table_text + " " + column_text, re.I):
+                 r"\b(static attribute|not an event)\b",
+                 " ".join((table_text, column_text, occurrence_context)), re.I):
         return {"status": "unresolved", "semantic_type": "state", "reason": "snapshot_is_not_occurrence_evidence"}
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
     role_supported = occurrence_time_policy(timestamp)["eligible"]
     paired = binding.get("timestamp_pairing", {}).get("status") in {"supported", "supported_by_review"}
     history = bool(re.search(r"\b(event|activity|occurrence|transition)\b.*\b(history|record|log|stream)\b|"
                             r"\b(history|append.only)\b|one row per (?:event|activity|occurrence)|"
-                            r"one (?:business )?(?:task )?occurrence per row", table_text, re.I))
+                            r"one (?:business )?(?:task )?occurrence per row", table_text + " " + scoped_text, re.I))
     value_occurrence = bool(re.search(r"\b(event|activity|transition|occurrence)\b", column_text, re.I))
     # A value carrier may name the action while the table DD states the row's action-record grain. Keep this
     # same-word-family proof separate from a generic record/table label: it cannot turn an arbitrary code into
     # an event, and it still requires a supported occurrence clock and value-to-clock pairing below.
     value_documented = documented_activity_label(
         binding.get("alpha", {}).get("value") or binding.get("activity_label"),
-        {"definition": table_text})
+        {"definition": table_text + " " + scoped_text})
     prior = binding.get("interpretation_status") == "supported"
     if binding.get("alpha", {}).get("kind") != "value":
         activity_documented = documented_activity_label(
@@ -377,6 +386,8 @@ def column_review_eligible(timestamp):
     uncertain; False for clocks a rule has settled as ingestion/planned/recorded or a non-transition effective time.
     """
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
+    if timestamp.get("physical_validity") == "invalid":
+        return False
     if occurrence_time_policy(timestamp)["eligible"]:
         return True
     role, status = timestamp.get("semantic_role", "unknown"), timestamp.get("role_status", "unknown")
@@ -416,6 +427,8 @@ def _column_review_payload(binding, timestamp, table, dd):
             "timestamp_unit": {k: timestamp.get(k) for k in
                                ("ts_id", "columns", "json_path", "semantic_role", "role_status", "detected_format")},
             "occurrence_time_policy": occurrence_time_policy(timestamp)["status"],
+            "occurrence_condition": {"selector": binding.get("alpha"),
+                                     "conditions": binding.get("documented_source_conditions", [])},
             "structure": {"primary_key": list(table.primary_key) if table else [],
                           "unique_keys": [list(k) for k in table.unique_keys] if table else [],
                           "foreign_keys": deepcopy(table.foreign_keys) if table else []},
@@ -496,12 +509,26 @@ def _llm_column_resolution(payload, llm, model, cache):
                c["quote"] not in evidence[c["evidence_id"]] for c in citations):
             raise ValueError("invalid_dictionary_citation")
         if value["status"] == "supported":
+            if not value["reason"].strip():
+                raise ValueError("missing_semantic_reason")
             issue = activity_label_issue(value.get("activity_name"))
             if issue:
                 raise ValueError("activity_label_" + issue)
             own = {f"C:{payload['table']}.{c}" for c in payload["timestamp_unit"].get("columns") or []}
-            if not any(c["evidence_id"] in own or c["evidence_id"].rsplit(":", 1)[0] in own for c in citations):
+            clock_refs = {key for key in evidence if key in own or key.rsplit(":", 1)[0] in own}
+            if not any(c["evidence_id"] in clock_refs for c in citations):
                 raise ValueError("citation_does_not_cover_timestamp_column")
+            if value['occurrence'] == 'supported' and value['time_role'] == 'business_occurrence':
+                from nl2eventlog.step1_understand.detect_and_normalize_timestamps import (
+                    cited_occurrence_clock_supported, clock_evidence_conflicts, occurrence_time_policy)
+                unit = payload['timestamp_unit']
+                clock_text = [evidence[key] for key in sorted(clock_refs)]
+                if clock_evidence_conflicts(payload['table'], unit['columns'], clock_text):
+                    raise ValueError('clock_evidence_conflicts_with_occurrence')
+                if not occurrence_time_policy(unit)['eligible']:
+                    own_quotes = ' '.join(cite['quote'] for cite in citations if cite['evidence_id'] in clock_refs)
+                    if not cited_occurrence_clock_supported(payload['table'], unit['columns'], own_quotes, clock_text):
+                        raise ValueError('semantic:unsupported_time_role_revision')
             if row:
                 carrier_id = f"C:{payload['table']}.{row['column']}"
                 if not any(c['evidence_id'] == carrier_id or c['evidence_id'].startswith(carrier_id + ':')
@@ -538,12 +565,15 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
             column_dd = indexes["columns"].get((table_name, alpha.get("column")), {})
             table_dd = indexes["tables"].get(table_name, {})
             timestamp = by_time.get(binding.get("ts_id"), {})
+            original_timestamp = timestamp
             if alpha['kind'] == 'value':
                 timestamp = scoped_event_clock(binding, timestamp, column_dd,
                     indexes['columns'].get((table_name, (timestamp.get('columns') or [None])[0]), {}))
             scoped_activity_evidence = _activity_evidence(dd, binding)
-            column_occurrence_supported = False  # set only by a validated column interpretation below
-            column_occurrence_rejected = False   # a cited model rejection is never overridden by keyword rules
+            saved = binding.get('occurrence_review')
+            column_occurrence_supported = bool(saved and saved['status'] == saved['occurrence'] == 'supported'
+                                               and saved['time_role'] == 'business_occurrence')
+            column_occurrence_rejected = bool(saved and saved['occurrence'] == 'rejected')
             prior_label = binding.get("activity_label", alpha["name"])
             if is_placeholder_label(prior_label):
                 # An earlier pass's marker is not a label: only the pre-marker hypothesis may be re-judged.
@@ -566,7 +596,10 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                 method = "deterministic_evidence"
                 raw_pattern = r"(?<!\w)" + re.escape(str(alpha["value"])) + r"(?!\w)"
                 grounded_context = any(re.search(raw_pattern, e["text"]) for e in result["evidence"])
-                if result["status"] == "unresolved" and grounded_context and llm is not None:
+                old_evidence = set(result.get("reviewed_evidence_ids", ()))
+                has_new_evidence = any(e["id"] not in old_evidence and re.search(raw_pattern, e["text"])
+                                       for e in result["evidence"])
+                if result["status"] == "unresolved" and grounded_context and has_new_evidence and llm is not None:
                     scoped_key = (*cache_key, *carrier_key(alpha["value"]))
                     if scoped_key not in decision_cache and len(decision_cache) < review_budget:
                         payload = {'event_definition_id': binding["id"], "table": table_name,
@@ -595,8 +628,8 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                           "candidates": [], "evidence": [{"id": source_column.get("id", table_dd.get("id", "")),
                           "text": source_column.get("definition", table_dd.get("definition", "")), "kind": "dictionary"}]}
                 method = "existing_column_or_table_evidence"
-                if (result["status"] != "supported" and llm is not None and reviewed is None
-                        and column_review_eligible(timestamp)):
+                if (result["status"] != "supported" and llm is not None and reviewed is None and not saved
+                        and not binding.get("patch_review_attempted") and column_review_eligible(timestamp)):
                     scoped_key = ("column", binding["id"])
                     if scoped_key not in decision_cache and len(decision_cache) < review_budget:
                         decision, audit = _llm_column_resolution(
@@ -607,10 +640,13 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                         result["review_status"] = "review_budget_exhausted"
                     decision = decision_cache.get(scoped_key)
                     column_occurrence_rejected = bool(decision) and decision["occurrence"] == "rejected"
+                    if decision:
+                        binding["occurrence_review"] = deepcopy(decision)
                     if decision and decision["status"] == "supported":
                         if apply_cited_occurrence_role(timestamp, decision, binding["id"]):
                             result["time_role_revised"] = True
-                        column_occurrence_supported = decision["occurrence"] == "supported"
+                        column_occurrence_supported = (decision["occurrence"] == "supported"
+                                                       and decision["time_role"] == "business_occurrence")
                         result.update(status="supported", code_meaning=decision["activity_name"],
                                       citations=decision["citations"])
                         result["evidence"] = [*result["evidence"], *[
@@ -618,8 +654,8 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                         method = "evidence_grounded_llm_column"
                     elif decision:
                         result["status"] = decision["status"]
-            if (alpha['kind'] == 'value' and result['status'] == 'supported' and llm is not None
-                    and column_review_eligible(timestamp)):
+            if (alpha['kind'] == 'value' and result['status'] == 'supported' and llm is not None and not saved
+                    and not binding.get('pair_review_attempted') and column_review_eligible(timestamp)):
                 current_occurrence = occurrence_evidence(binding, timestamp, table_dd, column_dd,
                     review_supported=reviewed is not None, additional_evidence=scoped_activity_evidence)
                 if current_occurrence['status'] != 'supported':
@@ -632,16 +668,28 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                         audits.append(audit)
                         decision_cache[scoped_key] = decision
                     decision = decision_cache.get(scoped_key)
+                    if decision:
+                        binding['occurrence_review'] = deepcopy(decision)
+                        column_occurrence_rejected = decision['occurrence'] == 'rejected'
                     if (decision and decision['status'] == 'supported' and decision['occurrence'] == 'supported'
-                            and decision['time_role'] == 'business_occurrence'
-                            and timestamp.get('role_status') == 'supported'
-                            and timestamp.get('semantic_role') == 'business_occurrence'):
+                            and decision['time_role'] == 'business_occurrence'):
+                        # The model decided this value/clock pair, not all values using the column.
+                        binding['scoped_clock_evidence'] = {
+                            'scope': {'table': table_name, 'column': alpha['column'], 'value': alpha['value'],
+                                      'timestamp_unit_id': binding['ts_id']},
+                            'semantic_role': 'business_occurrence', 'basis': 'cited_occurrence_review',
+                            'evidence': [{'id': c['evidence_id'], 'text': c['quote']} for c in decision['citations']],
+                        }
+                        timestamp = scoped_event_clock(binding, original_timestamp)
                         result.update(code_meaning=decision['activity_name'], citations=decision['citations'])
                         binding.setdefault('timestamp_pairing', {}).update(
                             status='supported_by_review', selected=binding['ts_id'],
                             occurrence_discriminator=binding['ts_id'], citations=decision['citations'])
                         column_occurrence_supported = True
                         method = 'evidence_grounded_llm_row'
+            if saved and saved['status'] == 'supported':
+                result.update(status='supported', code_meaning=saved['activity_name'], citations=saved['citations'])
+                method = 'reused_occurrence_review'
             if reviewed is not None and result['status'] not in {'conflicting', 'ambiguous'}:
                 result.update(status='supported', code_meaning=reviewed['activity_name'],
                               citations=reviewed['activity_citations'])
@@ -650,6 +698,8 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
             relationship = binding.get('carrier_clock_relationship', {})
             if relationship.get('status') == 'supported' and result['status'] == 'supported':
                 result['code_meaning'] = relationship['label']
+                if relationship.get('reason') == 'cited_value_timestamp_relationship':
+                    column_occurrence_supported = True
                 evidence_prefix = column_dd.get('id', '') + ':'
                 raw_suffix = ':' + str(alpha['value'])
                 value_citations = [
@@ -665,9 +715,20 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
             occurrence = occurrence_evidence(binding, timestamp, table_dd, occurrence_column,
                                              review_supported=reviewed is not None or column_occurrence_supported,
                                              additional_evidence=scoped_activity_evidence)
-            if column_occurrence_rejected and reviewed is None:
-                occurrence = {"status": "unresolved", "semantic_type": "unknown",
-                              "reason": "column_interpretation_rejected_occurrence"}
+            model_occurrence = binding.get('occurrence_review', {})
+            if reviewed is None and model_occurrence:
+                if model_occurrence.get('status') in {'conflicting', 'ambiguous'} or (
+                    model_occurrence.get('time_role') in {'scheduled_time', 'recorded_time', 'ingestion_time'}
+                    and occurrence['status'] == 'supported'):
+                    occurrence = {"status": "conflicting", "semantic_type": "unknown",
+                                  "reason": "conflicting_occurrence_judgment"}
+                    result["status"] = "conflicting"
+                elif column_occurrence_rejected:
+                    occurrence = {"status": "rejected", "semantic_type": "unknown",
+                                  "reason": "column_interpretation_rejected_occurrence"}
+                elif not column_occurrence_supported:
+                    occurrence = {"status": "unresolved", "semantic_type": "unknown",
+                                  "reason": "occurrence_judgment_incomplete"}
             meaning = result["code_meaning"]
             event_label = meaning if result["status"] == "supported" and occurrence["status"] == "supported" else None
             binding["activity_semantics"] = {"version": VERSION,
@@ -675,7 +736,8 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                 "semantic_type": occurrence["semantic_type"], "occurrence_status": occurrence["status"],
                 "occurrence_reason": occurrence["reason"], "method": method,
                 "review_status": result.get("review_status", "not_required_or_completed"),
-                "evidence_ids": sorted({e["id"] for e in result["evidence"] if e["id"]}),
+                "evidence_ids": sorted({e["id"] for e in result["evidence"] if e["id"]} |
+                                       {c["evidence_id"] for c in result.get("citations", [])}),
                 "evidence": result["evidence"], "alternatives": result["candidates"],
                 "citations": result.get("citations", []), "original_label": prior_label or None}
             if result['status']=='supported' and not atomic_activity_label(meaning):

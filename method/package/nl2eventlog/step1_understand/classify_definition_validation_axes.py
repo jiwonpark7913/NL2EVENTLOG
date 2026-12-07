@@ -1,11 +1,14 @@
 """Independent physical rule, event semantics, attribution and case population proof axes."""
 
 from __future__ import annotations
+from collections import defaultdict
 import sqlite3
 import re
 from nl2eventlog.common.database_io import quote_identifier as qi
 from nl2eventlog.common.database_io import connect_readonly
-VERSION='eeg-validation-axes-v1'
+from nl2eventlog.step1_understand.semantic_decisions import decision_record, semantic_status
+
+VERSION='eeg-validation-axes-v2'
 
 
 def attach_validation_axes(graph,key_profiles,db_path=None):
@@ -20,6 +23,9 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
     concepts={c['id']:c for c in graph.get('concepts',[])}
     connection=connect_readonly(db_path) if db_path else None
     probes={}
+    paths_by_rule = defaultdict(list)
+    for path in graph.get('attribution_paths', []):
+        paths_by_rule[path['event_definition_id'], path['to']].append(path)
     for time in times.values():
         evidence=[e for e in time.get('role_evidence',[]) if e.get('source') in {'dictionary_description','dictionary_event_activity'}]
         text=' '.join(re.split(r'\bnot\b',str(e.get('detail','')),flags=re.I)[0] for e in evidence)
@@ -58,7 +64,7 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
                        'checks':{k:checks.get(k,'unresolved') for k in ('activity','occurrence','time')}}
             attribution={};populations={}
             for target_id,concept in concepts.items():
-                paths=[p for p in graph.get('attribution_paths',[]) if p.get('event_definition_id')==event['id'] and p.get('to')==target_id]
+                paths = paths_by_rule[event['id'], target_id]
                 valid=[p for p in paths if p.get('validation_status')=='valid' and
                        p.get('case_map',{}).get('validation',{}).get('passed') is True and
                        p.get('entity_identity_validation',{}).get('status')=='pass']
@@ -77,9 +83,27 @@ def attach_validation_axes(graph,key_profiles,db_path=None):
                 population=concept.get('population',{})
                 populations[target_id]={'status':'pass' if population.get('status')=='valid' and
                     population.get('identity_complete') is True else 'unknown','population_id':population.get('id')}
+            time_proof = event.get('review_time_validation', {})
+            key = keys.get((table, tuple(row_key)), {})
+            physical_state = ('invalid' if (physical['status'] == 'fail' or key.get('unique') is False
+                                  or time.get('physical_validity') == 'invalid')
+                              or time_proof.get('invalid_rows', 0) else
+                              'valid' if physical['status'] == 'pass' and time.get('parse_ratio', 1) == 1
+                              or physical['status'] == 'pass' and time_proof.get('status') == 'pass' else 'not_verified')
+            executable = ('not_executable' if physical_state == 'invalid' or event.get('execution_issue') else
+                          'executable' if physical_state == 'valid' and event.get('extraction_status') == 'executable'
+                          else 'not_verified')
             event['validation_axes']={'version':VERSION,'rule_executable':physical,
                 'event_semantics_supported':semantics,'attribution_validated':attribution,
-                'case_population_validated':populations}
+                'case_population_validated':populations,
+                'physical_validity': physical_state, 'semantic_support': semantic_status(semantic_states),
+                'execution_feasibility': executable}
+            meaning = event.get('activity_semantics', {})
+            scope = {'table': table, 'clock': event.get('ts_id'), 'selector': event.get('row_selection'),
+                     'conditions': event.get('documented_source_conditions', [])}
+            event['semantic_decision'] = decision_record(
+                event['id'], 'event_occurrence', semantics['checks'], meaning.get('evidence_ids', []), scope,
+                status=semantic_status(semantic_states), reason=meaning.get('occurrence_reason') or 'semantic_axes')
             event['candidate_kind']='event_extraction_rule'
         graph['validation_axes_version']=VERSION
         graph['validation_axes_policy']='independent_source_rule_event_meaning_target_attribution_and_case_population'

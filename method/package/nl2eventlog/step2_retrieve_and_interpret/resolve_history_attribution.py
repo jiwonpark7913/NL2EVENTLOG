@@ -1,5 +1,7 @@
 """Resolve role scope and prove the union of selected attribution paths."""
 
+from nl2eventlog.common.attribution_policy import PARTIAL_REVERSE_POLICY, optional_reverse_path
+
 from collections import defaultdict
 from contextlib import closing
 import json
@@ -54,7 +56,12 @@ def path_pairs(connection, path, target_maps):
         if probe.get('source_rows') == 0 and path.get('identification_rule_ids'):
             return set()
         raise ValueError('unproved_empty_path')
-    if (probe.get('max_cases_per_source') != 1 or probe.get('unmatched_source_rows', 0)
+    optional_missing = 0
+    if (probe.get('partial_reference_policy') == PARTIAL_REVERSE_POLICY and
+            optional_reverse_path(path.get('joins', []), role_scope=path.get('role_scope'),
+                                  applicability=path.get('applicability'))):
+        optional_missing = probe.get('optional_reverse_child_rows', 0)
+    if (probe.get('max_cases_per_source') != 1 or probe.get('unmatched_source_rows', 0) != optional_missing
             or probe.get('duplicate_source_case_pairs', 0)):
         raise ValueError('invalid_path_cardinality')
     mapping = target_maps[path['target_table_key_id']]

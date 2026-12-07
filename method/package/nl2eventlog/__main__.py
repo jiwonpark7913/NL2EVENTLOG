@@ -28,7 +28,7 @@ def write_event_artifacts(directory, execution, csv_name):
 def main(argv=None):
     """PURPOSE: Build a reusable EEG or extract an event log from one request.
     INPUT: CLI arguments and environment credentials for the chosen provider.
-    OUTPUT: Published artifacts and exit status 0 for success, 2 for unresolved or failed extraction.
+    OUTPUT: Exit 0 for full success, 3 for published partial results, or 2 for unresolved/failed extraction.
     """
     parser = argparse.ArgumentParser(prog='nl2eventlog', description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -43,6 +43,8 @@ def main(argv=None):
     build.add_argument('--config', type=Path)
     build.add_argument('--cache', type=Path)
     query.add_argument('--eeg', required=True, type=Path)
+    query.add_argument('--all-or-nothing', action='store_true',
+                       help='Require every selected activity to bind before publishing the event log')
     request = query.add_mutually_exclusive_group(required=True)
     request.add_argument('--question')
     request.add_argument('--question-file', type=Path)
@@ -64,11 +66,12 @@ def main(argv=None):
             model = args.model or HAIKU
             eeg = prepare_eeg(args.database, args.dictionary, snapshot=args.eeg)
             client = stack.enter_context(open_client(model, args.provider))
-            result = run(args.database, question, eeg=eeg, client=client, model=model)
+            result = run(args.database, question, eeg=eeg, client=client, model=model,
+                         partial_execution=not args.all_or_nothing)
             save_release(result, args.output, eeg)
             status = result['outcome']['status']
     print(json.dumps({'status': status, 'output': str(args.output)}))
-    return 0 if status in {'built', 'accepted'} else 2
+    return {'built': 0, 'accepted': 0, 'partial': 3}.get(status, 2)
 
 
 if __name__ == '__main__':

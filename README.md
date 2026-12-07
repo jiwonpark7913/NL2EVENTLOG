@@ -6,7 +6,7 @@ This repository publishes benchmark databases, questions, reference extractions 
 
 ## Official method
 
-[NL2EventLog 1.2.0](method/) is the default method for EEG construction, process interpretation and deterministic event log extraction. The release manifest records the T3 representation and verification evidence.
+[NL2EventLog 1.2.1](method/) is the default method for EEG construction, process interpretation, and deterministic event log extraction. The release uses the approved B + S0(V3) + Partial Execution method and the [timestamp execution contract](method/package/EXECUTION_SPEC.md).
 
 ## Start with a dataset
 

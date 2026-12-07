@@ -3,6 +3,7 @@
 from collections import Counter
 
 from nl2eventlog.common.graph_identifiers import content_hash, event_definition_id
+from nl2eventlog.step1_understand.semantic_decisions import semantic_status
 
 
 def candidate_key(kind, source):
@@ -80,6 +81,9 @@ def build_ledger(activity_traces, timestamp_traces, bindings, units, scan_limit,
         reason = previous.get('reason') if previous.get('decision') == decision else None
         record(kind, source, decision, reason or 'definition_' + (status or 'unresolved'),
                definition_id=binding['id'], evidence_ids=sorted(refs), validation_status=status,
+               semantic_decision=binding.get('semantic_decision'),
+               **{key: value for key, value in binding.get('validation_axes', {}).items() if key in
+                  ('physical_validity', 'semantic_support', 'execution_feasibility')},
                **{k: previous[k] for k in ('timed_rows', 'population', 'semantic_status') if k in previous})
     native = native or {}
     identification = {}
@@ -91,7 +95,11 @@ def build_ledger(activity_traces, timestamp_traces, bindings, units, scan_limit,
         record('entity_identification', target['source'], 'approved' if projections else 'unresolved',
                'verified_identification_rule' if projections else 'identification_rule_unresolved',
                projected_rule_ids=sorted(projections), evidence_ids=sorted(
-                   {ev['id'] for ev in target.get('evidence', []) if ev.get('id')}))
+                   {ev['id'] for ev in target.get('evidence', []) if ev.get('id')}),
+               semantic_support=semantic_status([target.get('status')]),
+               physical_validity=('valid' if projections else 'invalid' if
+                                  target.get('structural_validation', {}).get('unique') is False else 'not_verified'),
+               execution_feasibility='executable' if projections else 'not_verified')
     for path in native.get('attribution_paths', []):
         source = dict(table=path['from_table'], event_definition_id=path['event_definition_id'],
                       case_id=path['to'], rule_id=path['id'])
@@ -99,7 +107,11 @@ def build_ledger(activity_traces, timestamp_traces, bindings, units, scan_limit,
         accepted = outcome in {'valid', 'rule_confirmed_no_occurrences'}
         record('attribution', source, 'approved' if accepted else 'unresolved',
                path.get('reason_code') or outcome, projected_rule_ids=[path['id']] if accepted else [],
-               scope_proof=path.get('case_map', {}).get('validation', {}))
+               scope_proof=path.get('case_map', {}).get('validation', {}),
+               physical_validity='valid' if accepted else 'invalid' if outcome in {'invalid', 'ambiguous'}
+               else 'not_verified',
+               execution_feasibility='executable' if accepted else 'not_executable'
+               if outcome in {'invalid', 'ambiguous'} else 'not_verified')
     missing_reviews = [{'stage': review['kind'], 'table': review['table'],
                         'carrier_column': review.get('carrier_column'), 'candidate_id': identifier}
                        for review in reviews for identifier in review.get('missing_candidate_ids', [])]
@@ -123,6 +135,9 @@ def audit_ledger(ledger, graph):
         row = dict(raw)
         if not row.get('decision') or not row.get('reason'):
             unaccounted.append(row['id'])
+        eid = row.get('definition_id') or row.get('source', {}).get('event_definition_id')
+        if migrations.get(eid, {}).get('status') == 'partition_pending' and row.get('decision') == 'approved':
+            row.update(decision='unresolved', reason='partition_not_proven')
         if row.get('decision') == 'approved':
             definition = row.get('definition_id')
             migration = migrations.get(definition, {})

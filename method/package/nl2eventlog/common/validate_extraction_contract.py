@@ -5,9 +5,10 @@ import copy
 from contextlib import closing
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.schema_metadata import stable_id
+from nl2eventlog.common.attribution_policy import PARTIAL_REVERSE_POLICY, optional_reverse_path
 from nl2eventlog.step3_execute.compile_event_log_sql import downgrade_es_v5_to_v4, upgrade_es_v4_to_v5, event_to_case_loss
 from nl2eventlog.step3_execute.retrieve_extraction_bindings import _identity, _rule_probe
-VALIDATOR_VERSION = 'frozen-pi-validator-v1'
+VALIDATOR_VERSION = 'frozen-pi-validator-v2'
 
 
 def freeze_pi_contract(process_view, es, graph=None):
@@ -73,13 +74,14 @@ def check_record(name, status, *, code=None, evidence_ids=(), details=None):
             'evidence_ids': sorted(set(str(i) for i in evidence_ids if i)), 'details': details}
 
 
-def probe_es(database, es):
+def probe_es(database, es, *, graph=None):
     """PURPOSE: Recompute exact keys, conditioned NULL populations and case mappings.
-    INPUT: Read-only SQLite snapshot and complete v4/v5 draft, including regenerated predicates.
+    INPUT: Read-only SQLite snapshot, complete draft and optional bound graph with path proofs.
     OUTPUT: Per-rule live probes or explicit errors; never substitutes another key or path.
     """
     expanded = downgrade_es_v5_to_v4(es) if es.get('es_version') in (5, 6) else es
     results = {}
+    paths = {path['id']: path for path in (graph or {}).get('attribution_paths', [])}
     with closing(connect_readonly(database)) as conn:
         for rule in [*expanded.get('event_rules', []), *expanded.get('selection_rules', [])]:
             try:
@@ -90,8 +92,23 @@ def probe_es(database, es):
                 if not identity['unique']:
                     results[rule['id']] = {'identity': identity, 'error': 'event_key_invalid'}
                     continue
-                probe = _rule_probe(conn, {'source_table': table}, rule.get('case', es['case']), rule.get('joins', []),
-                                    identity, rule['timestamp'], source_condition=rule['source_condition'])
+                joins = rule.get('joins', [])
+                path = paths.get(rule.get('attribution_candidate_id')) or {}
+                proof = path.get('case_map', {}).get('validation', {})
+                case = rule.get('case', es['case'])
+                nullable_reference = (path.get('validation_status') == 'valid' and proof.get('passed') is True
+                                      and path.get('joins') == joins
+                                      and path.get('event_definition_id') == rule['activity'].get('source_event_definition_id')
+                                      and path.get('to') == case.get('entity_type_id')
+                                      and proof.get('null_policy') == 'null_reference_not_attributable_via_this_path')
+                partial_reverse = (nullable_reference and proof.get('partial_reference_policy') == PARTIAL_REVERSE_POLICY
+                                   and optional_reverse_path(joins, role_scope=path.get('role_scope'),
+                                                             applicability=path.get('applicability')))
+                scope = {'activity': rule['activity'], 'nullable_reference': nullable_reference,
+                         'optional_reverse_child': partial_reverse,
+                         'case_selection': es.get('case_selection', {})}
+                probe = _rule_probe(conn, {'source_table': table}, case, joins, identity, rule['timestamp'],
+                                    source_condition=rule['source_condition'], execution_scope=scope)
                 # The live probe reports 0/0 as coverage 1.0; carry the materialization-time empty-result
                 # approval so an empty live result is judged against confirmed rules, not that default.
                 approval = rule.get('data_validation', {}).get('connection', {}).get('empty_result_approval')
@@ -256,7 +273,7 @@ def validate_unified(es, *, process_view=None, graph=None, database=None,
     # Run live probes even for a stale data certificate; they are useful repair diagnostics.
     if phase == 'full' and database is not None and draft is not None and invariant:
         try:
-            probes = probe_es(database, draft)
+            probes = probe_es(database, draft, graph=graph)
             unavailable = [r for r, p in probes.items() if p.get('error') not in (None, 'event_key_invalid')]
             key_errors = [r for r, p in probes.items() if p.get('error') == 'event_key_invalid' or
                           (not p.get('error') and not p.get('identity', {}).get('unique'))]

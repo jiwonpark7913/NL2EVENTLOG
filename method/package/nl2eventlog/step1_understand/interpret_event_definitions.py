@@ -6,7 +6,9 @@ from typing import Any
 import re
 import sqlite3
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig
-from nl2eventlog.step1_understand.carrier_timestamp_binding import carrier_clock_relationship, documented_phase, documented_work_endpoints
+from nl2eventlog.step1_understand.carrier_timestamp_binding import (
+    carrier_clock_relationship, documented_phase, documented_work_endpoints, documented_work_type,
+)
 from nl2eventlog.step1_understand.interpret_carrier_evidence import identify_carriers, interpret_values, interpret_relationships
 from nl2eventlog.common.carrier_values import carrier_equality, carrier_group, carrier_key
 from nl2eventlog.common.data_dictionary import dictionary_indexes
@@ -52,6 +54,9 @@ def _activity_name_from_timestamp(unit: dict[str, Any],
     if documented:
         return documented
     definition = str((dd_column or {}).get("definition", ""))
+    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import documented_milestone_label
+    if milestone := documented_milestone_label(definition):
+        return milestone
     explicit_label = re.search(r"\bActual ([A-Z][A-Za-z ]{1,60}?) occurrence time\b", definition)
     if explicit_label:
         return explicit_label.group(1).strip()
@@ -303,6 +308,8 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                 # Names and domain size prioritize review; occurrence semantics authorize a carrier.
                 semantic_evidence = bool(re.search(
                     r"\b(activity|event|transition|action|operation)\b", definition))
+                if {'start', 'complete'} <= work_endpoints and documented_work_type(definition):
+                    semantic_evidence = True
                 table_definition = str(indexes["tables"].get(table_name, {}).get("definition", ""))
                 occurrence_attribute = bool(re.search(
                     r"\b(?:code|identifier|name|value)\b[^.;]{0,60}\b(?:where|by whom)\b", definition))
@@ -373,6 +380,26 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
             for item in evaluations:
                 if item["column"] in independently_proved and "documented_not_activity" not in item["rejection_reasons"]:
                     item.update(accepted=True, evidence_status="supported", admission="independent_source_audit")
+            # Record the bounded physical domain before an admission decision can discard it.
+            physical_carriers = {}
+            for item in evaluations:
+                column = item["column"]
+                if (not item["accepted"] and not item["identifier_role"] and
+                        0 < item["distinct_count"] <= config.max_distinct and
+                        (item["plausible_carrier"] or any(
+                            k in {"text", "integer"} for k in profiles[table_name]["columns"][column]["storage_types"]))):
+                    observed, support = profile_carrier_family(
+                        connection, table, column, local_units, {}, {})
+                    candidates = []
+                    for storage, value in observed:
+                        if storage not in {"text", "integer", "real"}:
+                            continue
+                        clocks = [row for row in support[storage, value] if row["support_count"]]
+                        if clocks:
+                            candidates.append({"value": value, "clocks": clocks})
+                    physical_carriers[column] = candidates
+                    if indexes["columns"].get((table_name, column), {}).get("definition"):
+                        item["plausible_carrier"] = True
             identify_carriers(table, evaluations, profiles[table_name]["columns"], indexes["columns"],
                               table_doc, [doc["definition"] for doc in clock_docs.values() if doc.get("definition")],
                               llm=llm, model=config.model, cache=cache, audits=audits)
@@ -443,6 +470,8 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                         label = resolution["code_meaning"] or str(value)
                         alpha = {"kind": "value", "column": column, "value": value, "name": label}
                         for statistic in value_support[carrier_key(value)]:
+                            if statistic["population_count"] and not statistic["support_count"]:
+                                continue
                             unit = ts_by_id[statistic["ts_id"]]
                             clock_doc = clock_docs[unit["ts_id"]]
                             probe = {"table": table_name, "alpha": alpha}
@@ -454,8 +483,9 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             pair = (identifier, alpha, scoped, statistic, relationship, probe)
                             pairs.append((resolution, pair))
                             if (relationship["status"] == "unresolved" and resolution["status"] == "supported"
-                                    and clock_doc.get("definition") and occurrence_time_policy(scoped)["eligible"]
-                                    and scoped.get("role_status") == "supported"):
+                                    and clock_doc.get("definition") and clock_doc.get("id")
+                                    and scoped.get("physical_validity") != "invalid"
+                                    and (statistic["support_count"] or not statistic["population_count"])):
                                 pending.append((identifier, {"value": value, "resolution": resolution,
                                     "unit": scoped, "clock": clock_doc, "relationship": relationship}))
                     interpret_relationships(table_name, column, pending, llm=llm, model=config.model,
@@ -468,7 +498,9 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             "value_semantics_status": resolution["status"], "value_meaning": resolution["code_meaning"],
                             "value_citations": resolution.get("citations", []),
                             "value_review_status": resolution.get("review_status"), **relationship})
-                        if relationship["status"] not in {"supported", "non_occurrence"}:
+                        provisional = (relationship["status"] == "unresolved" and statistic["support_count"] > 0
+                                       and unit.get("physical_validity") != "invalid")
+                        if relationship["status"] not in {"supported", "non_occurrence"} and not provisional:
                             continue
                         canonical = {**alpha, "name": relationship.get("label", alpha["name"])}
                         binding = {"id": identifier, "table": table_name, "alpha": canonical, "ts_id": unit["ts_id"],
@@ -494,6 +526,18 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                                 {"kind": e["kind"], "ref": e["id"], "quote": e["text"]} for e in resolution["evidence"]])}
                         if proof := probe.get("scoped_clock_evidence"):
                             binding["scoped_clock_evidence"] = proof
+                        elif relationship.get("reason") == "cited_value_timestamp_relationship":
+                            binding["scoped_clock_evidence"] = {
+                                "scope": {"table": table_name, "column": column, "value": value,
+                                          "timestamp_unit_id": unit["ts_id"]},
+                                "semantic_role": "business_occurrence", "basis": "cited_value_timestamp_relationship",
+                                "evidence": [{"id": c["evidence_id"], "text": c["quote"]}
+                                             for c in relationship["citations"]],
+                            }
+                        if provisional:
+                            binding["discovery_only"] = True
+                        if relationship.get("review_attempted"):
+                            binding["pair_review_attempted"] = True
                         bindings.append(binding)
             history_status = None
             if history := table_doc.get("state_history"):
@@ -513,6 +557,7 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                     if item["alpha"]["kind"] != "column" or ts_by_id[item["ts_id"]]["columns"] != [clock]]
                 bindings.extend(specialized)
             traces[table_name] = {"observed_carrier_values": observed_carrier_values,
+                                  "physical_carrier_candidates": physical_carriers,
                                   "state_history_status": history_status,
                                   "activity_evaluations": evaluations,
                                   "selected_activity_columns": list(state["activity_columns"]),

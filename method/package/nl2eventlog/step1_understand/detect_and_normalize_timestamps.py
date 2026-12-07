@@ -61,8 +61,9 @@ def documented_action_clock(definition):
     if match:
         return (match.group('of') or match.group('when')).casefold()
     qualified = re.fullmatch(
-        r"\s*(?:the )?(?:date and )?time of (?:the )?(?:[a-z]+[ -]){1,3}"
-        r"(action|activity|event|occurrence|operation|observation|scan)\.?\s*",
+        r"\s*(?:the )?(?:date and )?time of (?:the )?(?:[a-z]+[ -]){0,3}"
+        r"(action|activity|event|occurrence|operation|observation|scan|movement)"
+        r"(?: at (?:the )?(?:site|facility|location))?\.?\s*",
         definition, re.I)
     if qualified and not re.search(
             r"\b(?:planned|scheduled|estimated|expected|predicted|simulated|"
@@ -71,7 +72,51 @@ def documented_action_clock(definition):
     explicit = re.match(
         r"^\s*(?:the )?actual (action|activity|event|operation|observation|scan)"
         r" (?:occurrence )?(?:date and )?time\b",definition,re.I)
-    return explicit.group(1).casefold() if explicit else None
+    if explicit:
+        return explicit.group(1).casefold()
+    actual_clause = re.fullmatch(
+        r"\s*(?:the )?actual (?:UTC )?(?:date and )?time (?:when|at which) "
+        r"(?:the )?(?:business )?(action|activity|event|occurrence|operation|observation|scan) "
+        r"(?:occurred|happened)\.?\s*",
+        definition, re.I)
+    return actual_clause.group(1).casefold() if actual_clause else None
+
+
+def documented_milestone_label(definition):
+    """PURPOSE: Read a directly defined lifecycle milestone from the public clock description.
+    INPUT: One DD definition. OUTPUT: An action phrase or None for boundaries, plans or record metadata.
+    """
+    text = definition.strip().rstrip('.')
+    if re.search(r"\b(?:planned|scheduled|estimated|expected|period|interval|window|validity|boundary|"
+                 r"record|row|database|system|entry|audit|reported|not|never)\b", text, re.I):
+        return None
+    milestone = r"registration|creation|generation|submission|approval|rejection|completion|closure|issuance|cancellation"
+    match = re.fullmatch(rf"(?:successful )?({milestone}) (?:of|(?:date and )?time (?:of|for)) (?:the )?([\w -]{{2,70}})",
+                         text, re.I)
+    if match:
+        return f"{match[2].capitalize()} {match[1].lower()}"
+    match = re.fullmatch(
+        rf"(?:the )?(?!actual\b)([\w -]{{2,70}}) ({milestone}) (?:date and )?time", text, re.I)
+    if match:
+        return f"{match[1].capitalize()} {match[2].lower()}"
+    match = re.fullmatch(r"(start|end|completion) of (processing|handling|work) (?:of|for) "
+                         r"(?:the )?([\w -]{2,70})", text, re.I)
+    if match:
+        verb = 'started' if match[1].casefold() == 'start' else 'completed'
+        return f"{match[3].capitalize()} {match[2].lower()} {verb}"
+    return None
+
+
+def clock_assertion(definition):
+    """PURPOSE: Isolate what a public definition asserts about the clock itself.
+    INPUT: One DD definition. OUTPUT: Clauses excluding value-absence guidance and explicit comparisons.
+    """
+    absence = r"^(?:(?:the )?(?:value|field|column) (?:is |can be |will be )?)?(?:null|empty|blank|missing)\b"
+    contrast = r"\s+(?:distinct from|rather than|as opposed to)\b|[,;]\s+not\s+(?!an? event timestamp\b)"
+    clauses = re.split(r"(?<=[.;])\s+", definition.strip())
+    assertions = [re.split(contrast, clause, maxsplit=1, flags=re.I)[0] for clause in clauses
+                  if not re.match(absence, clause, re.I)]
+    return ' '.join(assertions).strip()
 
 
 def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str, Any],
@@ -85,7 +130,11 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
     documented_activity = str(dd_column.get("event_activity", "")).strip()
     from nl2eventlog.common.event_clock import documented_message_receipt_clock
     non_occurrence = (("non_event_time", r"\b(?:attribute rather than an event|not an event timestamp|date of birth)\b"),
-                      ("estimated_time", r"\b(?:estimated|forecast|predicted)\s+(?:date|time|arrival|departure|completion)\b"),
+                      ("estimated_time", r"\b(?:estimated|forecast|predicted)\s+(?:date|time|arrival|departure|completion)\b"
+                                         r"|\b(?:estimate|forecast|prediction) of (?:the )?"
+                                         r"(?:[\w-]+ ){0,3}(?:date|time|timestamp|arrival|departure|completion)\b"),
+                      ("non_event_time", r"\b(?:first|last) instant of (?:the |an? )?(?:[\w-]+ )*(?:period|interval|window)\b"
+                                         r"|\b(?:start|end) boundary of (?:the |an? )?(?:[\w-]+ )*(?:period|interval|window)\b"),
                       ("ingestion_time", r"\b(ingest(?:ed|ion)?|database load|record load|loaded into|etl|imported)\b"),
                       ("scheduled_time", r"\b(schedule[ds]?|planned|expected|due)\b|\b(?:in|per|from) the (?:\w+ )?(?:plan|schedule)\b"),
                       ("recorded_time", r"\b(database record|database update|transaction time|db record|db update|database logged)\b"
@@ -93,9 +142,8 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
                                         r"|\bwritten to the database\b|\blast (?:updated|modified)\b"
                                         r"|\b(?:row|record|entry) (?:was |is )?posted (?:to|in) (?:the|a) (?:\w+ )?(?:system|database)\b"
                                         r"|\b(?:recorded|documented|entered|stored|logged|registered) in (?:the|a) (?:\w+ )?(?:system|database)\b"
-                                        r"|\b(?:system|database|server) (?:received|stored|ingested) (?:the |a )?(?:record|row|entry|message)\b"))
-    scoped_definition = re.split(r",?\s+(?:distinct from|rather than|not)\b", definition,
-                                 maxsplit=1, flags=re.I)[0]
+                                        r"|\b(?:system|database|server) (?:received|stored|ingested) (?:the |a )?(?:record|row|entry|message|report|file)\b"))
+    scoped_definition = clock_assertion(definition)
     actual_action = bool(re.search(
         r"\bactual\b[^.!?]*\b(?:occurrence time|time of|time when|time at which)\b",
         scoped_definition, re.I))
@@ -108,7 +156,13 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
                     "role_evidence": [{"source": "dictionary_description", "detail": definition}],
                     "confidence_basis": "explicit_dictionary",
                     "alternatives": (["business_occurrence"] if documented_activity else [])}
-    if re.search(r"\b(effective|valid from|valid until|takes effect)\b", definition, re.I):
+    # A dictionary activity label identifies the topic. It cannot turn a hedged or negated
+    # timestamp assertion into proof of the activity's occurrence.
+    scoped_text = scoped_definition.casefold()
+    if HEDGED.search(scoped_text) or re.search(r"\b(?:not|never|no longer|failed to)\b", scoped_text):
+        return {"semantic_role": "unknown", "role_evidence": [{"source": "dictionary_description", "detail": definition}],
+                "role_status": "unknown", "confidence_basis": "hedged_or_negated_wording"}
+    if re.search(r"\b(effective|valid from|valid until|takes effect)\b", scoped_definition, re.I):
         return {"semantic_role": "effective_time", "role_status": "supported",
                 "role_evidence": [{"source": "dictionary_description", "detail": definition}],
                 "confidence_basis": "explicit_dictionary"}
@@ -120,15 +174,8 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
                                    "detail": definition}],
                 "role_status": "supported",
                 "confidence_basis": "explicit_dictionary"}
-    text = f"{source} {definition}".casefold()
-    definition_text = definition.casefold()
-    # Negated, hedged or conditional wording never settles a role by rule; it stays unknown for the model.
-    # Sentences explaining NULL/missing values ("NULL if not shipped") describe absence, not the clock's meaning.
-    meaning_text = " ".join(s for s in re.split(r"(?<=[.;])\s+", definition_text)
-                            if not re.search(r"\b(?:null|empty|blank|missing)\b", s))
-    if HEDGED.search(meaning_text):
-        return {"semantic_role": "unknown", "role_evidence": [{"source": "dictionary_description", "detail": definition}],
-                "role_status": "unknown", "confidence_basis": "hedged_or_negated_wording"}
+    text = f"{source} {scoped_definition}".casefold()
+    definition_text = scoped_text
     # A definition that opens with "Actual <noun>" describes the clock of that actual action.
     explicit_actual = bool(re.match(r"\s*(?:the\s+)?actual\b", definition_text)) or (
                        bool(re.search(r"\bactual\b", definition_text)) and
@@ -139,13 +186,12 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
     # recorded/loaded and hedged wording already returned above, so only that reading is left here.
     when_clause = re.match(r"\s*(?:the\s+)?(?:(?:date|time|date and time|moment)\s+)?(?:when|at which)\s+(.+)",
                            definition_text)
-    negated_action = bool(when_clause and re.search(r"\b(?:not|never|no longer|failed to)\b", when_clause.group(1)))
-    explicit_occurrence = explicit_actual or bool(when_clause and not negated_action and past_action_verbs(when_clause.group(1))) or bool(
+    explicit_occurrence = explicit_actual or bool(when_clause and past_action_verbs(when_clause.group(1))) or bool(
         re.search(r"\b(time (?:when|at which) .* (?:occurred|happened)|occurred time)\b", text))
     documented_creation = bool(re.match(
         r"^time (?:when )?the [\w -]+ was created\.?$",scoped_definition,re.I))
-    if (explicit_occurrence or documented_creation or documented_action_clock(definition)
-            or documented_message_receipt_clock(definition)):
+    if (explicit_occurrence or documented_creation or documented_action_clock(scoped_definition)
+            or documented_milestone_label(scoped_definition) or documented_message_receipt_clock(scoped_definition)):
         return {"semantic_role": "business_occurrence",
                 "role_evidence": [{"source": "dictionary_description",
                                    "detail": definition}],
@@ -160,7 +206,7 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
     )
     for role, pattern in rules:
         if re.search(pattern, text):
-            explicit = bool(definition and re.search(pattern, definition.casefold()))
+            explicit = bool(scoped_definition and re.search(pattern, scoped_text))
             return {"semantic_role": role,
                     "role_evidence": [{"source": "dictionary_description" if explicit else "source_name",
                                        "detail": definition if explicit else source}],
@@ -168,6 +214,35 @@ def timestamp_semantic_role(table: str, columns: list[str], dd_column: dict[str,
                     "confidence_basis": "explicit_dictionary" if explicit else "weak_lexical_rule"}
     return {"semantic_role": "unknown", "role_evidence": [],
             "role_status": "unknown", "confidence_basis": "insufficient_evidence"}
+
+
+def clock_evidence_conflicts(table, columns, statements):
+    """PURPOSE: Keep occurrence promotion from overriding unfavorable clock evidence.
+    INPUT: Physical clock and complete public statements for that clock, before quote selection.
+    OUTPUT: True for explicit non-occurrence, negation or hedging requiring unresolved treatment.
+    """
+    from nl2eventlog.common.event_clock import NON_OCCURRENCE_ROLES
+
+    for statement in statements:
+        role = timestamp_semantic_role(table, columns, {'definition': statement})
+        if (role['confidence_basis'] == 'hedged_or_negated_wording'
+                or role['role_status'] == 'supported' and role['semantic_role'] in NON_OCCURRENCE_ROLES):
+            return True
+    return False
+
+
+
+def cited_occurrence_clock_supported(table, columns, cited_text, source_statements):
+    """PURPOSE: Apply the same clock proof to column and Definition Patch reviews.
+    INPUT: Scoped clock citation text and all available own-column statements.
+    OUTPUT: True only when the citation grounds occurrence and no full statement contradicts it.
+    """
+    from nl2eventlog.common.event_clock import NON_OCCURRENCE_ROLES
+    inferred = timestamp_semantic_role(table, columns, {'definition': cited_text})
+    role = inferred['semantic_role']
+    return (bool(clock_assertion(cited_text)) and not clock_evidence_conflicts(table, columns, source_statements)
+            and role not in NON_OCCURRENCE_ROLES
+            and inferred['confidence_basis'] != 'hedged_or_negated_wording')
 
 
 def occurrence_time_policy(unit):
@@ -329,8 +404,8 @@ def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[
     if s1: accepted_by = "S1"
     elif s2: accepted_by = "S2"
     elif ratio >= config.ts_parse_ratio_strict: accepted_by = "strict_parse"
-    elif ratio >= config.ts_parse_ratio_loose and s3: accepted_by = "loose_parse+S3"
-    elif ratio >= config.ts_parse_ratio_loose and s4: accepted_by = "loose_parse+S4"
+    elif not numeric_only and ratio >= config.ts_parse_ratio_loose: accepted_by = "observed_partial_parse"
+    elif ratio >= config.ts_parse_ratio_loose and (s3 or s4): accepted_by = "numeric_parse_with_temporal_hint"
     rejection = None
     if detected == "year_only":
         accepted_by, rejection = None, "year_only"
@@ -343,7 +418,10 @@ def _signals(table: Table, column: Any, dd_column: dict[str, Any], values: list[
     if is_key and not (s1 or s2):
         accepted_by, rejection = None, "key_without_type_support"
     precision = next((item[1] for item in parsed if item and item[0] == detected), None)
+    physical_validity = ("invalid" if (s1 or s2) and values and not counts
+                         else "valid" if accepted_by and values and ratio == 1 else "not_verified")
     return {"S1": s1, "S2": s2, "S3": s3, "S4": s4, "parse_ratio": ratio,
+            "physical_validity": physical_validity,
             "detected_format": detected, "format_mix": format_mix, "precision": precision,
             "accepted_by": accepted_by, "rejection_reason": rejection, "is_key": is_key,
             "sample_count": len(values)}
@@ -398,6 +476,7 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                             "evidence": _timestamp_evidence(trace, dd_column)}
                     if re.search(r"MM[/.-]DD", str(dd_column.get("format", "")), re.I):
                         unit["month_first"] = True  # same day/month rule parse_temporal applied
+                    unit["physical_validity"] = trace["physical_validity"]
                     unit.update(timestamp_semantic_role(table.name, [column.name], dd_column))
                     if trace["detected_format"] == "time_only":
                         time_only.append(unit)
@@ -426,6 +505,7 @@ def detect_timestamps(db_path: Path, tables: list[Table], profiles: dict[str, An
                                 "parse_ratio": jtrace["parse_ratio"], "null_ratio": 0.0, "is_key": False,
                                 "ambiguous_format": False, "accepted_by": jtrace["accepted_by"],
                                 "dd_definition_id": dd_column.get("id"), "evidence": _timestamp_evidence(jtrace, dd_column)}
+                            json_unit["physical_validity"] = jtrace["physical_validity"]
                             json_unit.update(timestamp_semantic_role(
                                 table.name, [column.name], dd_column, json_path=path))
                             accepted.append(json_unit)

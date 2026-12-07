@@ -54,3 +54,5 @@ You may name the activity even when `occurrence` is `rejected`, for example "Ins
 - `C:inspections.scheduled_at` "Planned date and time of the inspection visit." → `supported`, "Inspection scheduled", `rejected`, `scheduled_time`.
 - `C:inspections.created_at` "Time the inspection row was created in the system." → `unresolved`, `null`, `rejected`, `recorded_time`.
 - `C:policies.valid_from` "Date from which the coverage is valid." → `supported`, "Coverage started", `unresolved`, `effective_time`.
+
+Evaluate the supplied occurrence selector and conditions as one scoped candidate. A clock can serve distinct roles under different selectors. Cite the supplied evidence that supports the specific scope and explain the link in the reason field. Physical co-occurrence or an admissible timestamp format does not establish business occurrence. Use unresolved or conflicting when the supplied evidence does not establish the claim or supports competing roles.

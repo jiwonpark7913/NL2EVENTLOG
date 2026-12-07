@@ -7,7 +7,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from nl2eventlog.common.attribution_policy import attribution_adjacency, path_issues
+from nl2eventlog.common.attribution_policy import attribution_adjacency, path_issues, reference_state_sql
 from contextlib import closing
 from collections import defaultdict, deque
 from nl2eventlog.common.database_io import connect_readonly
@@ -358,9 +358,10 @@ class ProbeBudgetExceeded(TemporalProbeUnavailable):
 
 def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=100000,
                 max_vm_steps=2000000, include_observations=False,
-                include_partition_keys=False, source_condition=None):
+                include_partition_keys=False, source_condition=None, execution_scope=None):
     """PURPOSE: Measure conditioned event-to-case coverage without unbounded joins.
     INPUT: Read connection, binding/case/path/key/time, budgets and optional exact ES predicate.
+    execution_scope carries the concrete compiler rule, frozen Case scope and verified NULL policy.
     OUTPUT: Coverage/multiplicity/digest; optional distinct observations. Budget overflow raises ProbeBudgetExceeded.
     """
     parts, alias = _join_parts(binding, case, path, left=True)
@@ -372,8 +373,29 @@ def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=1000
     pred = (compile_source_condition({'source_condition': source_condition})
             if source_condition is not None else _condition(binding))
     ts = _timestamp(timestamp, 's0')
-    query = f'SELECT {key},{case_key},({nn_case}),{ts} {parts} WHERE ({pred}) AND ({nn_key})'
+    state, case_in_scope, cte = '0', '1', ''
+    if execution_scope:
+        from nl2eventlog.common.entity_population import population_cte
+        activity = execution_scope['activity']
+        pred += f' AND ({ts}) IS NOT NULL'
+        if activity['kind'] != 'constant':
+            pred += f" AND s0.{qi(activity['column'])} IS NOT NULL"
+        if execution_scope['nullable_reference'] and path:
+            # A missing canonical key after a successful join is still an error.
+            reverse_state = 3 if execution_scope.get('optional_reverse_child') else 1
+            state = reference_state_sql(path, case['columns'], missing_target_state=1,
+                                        missing_reverse_state=reverse_state)
+        selection = execution_scope['case_selection']
+        if selection.get('kind') == 'reference_role':
+            population = population_cte(case, selection)
+            if population is None:
+                raise ValueError('case_scope_population_missing')
+            cte = f'WITH {population} '
+            case_in_scope = f'EXISTS (SELECT 1 FROM entity_cases ec WHERE ec.case_id={case_key})'
+    query = (f'{cte}SELECT {key},{case_key},({nn_case}),{ts},{state},{case_in_scope} '
+             f'{parts} WHERE ({pred}) AND ({nn_key})')
     events, links, variants, raw_links = set(), defaultdict(set), set(), 0
+    absent_reference, missing_reverse, outside_scope = set(), set(), set()
     steps = 0
     def progress():
         """PURPOSE: Abort a profile query exceeding its SQLite VM-step budget.
@@ -385,9 +407,18 @@ def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=1000
         return int(steps > max_vm_steps)
     conn.set_progress_handler(progress, 10000)
     try:
-        for number, (event, case_value, linked, time) in enumerate(conn.execute(query), 1):
+        for number, (event, case_value, linked, time, reference_state, in_scope) in enumerate(conn.execute(query), 1):
             if number > max_rows:
                 raise ProbeBudgetExceeded('row_budget')
+            if not linked and reference_state == 2:
+                absent_reference.add(event)
+                continue
+            if not linked and reference_state == 3:
+                missing_reverse.add(event)
+                continue
+            if linked and not in_scope:
+                outside_scope.add(event)
+                continue
             events.add(event)
             if linked:
                 links[event].add(case_value)
@@ -413,6 +444,11 @@ def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=1000
             'null_timestamp_pairs': sum(t is None for _, _, t in variants),
             'case_mapping_digest': mapping_digest.hexdigest(),
             'output_digest': digest.hexdigest(), 'output_rows': len(variants)}
+    if execution_scope:
+        result.update(null_reference_rows=len(absent_reference - events),
+                      optional_reverse_child_rows=len(missing_reverse - events),
+                      out_of_case_scope_rows=len(outside_scope - events),
+                      unmatched_reference_rows=len(events - links.keys()))
     if include_observations:
         result['observations'] = sorted(variants, key=lambda v: json.dumps(v))
     if include_partition_keys:

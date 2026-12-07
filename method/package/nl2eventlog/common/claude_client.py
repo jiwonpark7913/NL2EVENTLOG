@@ -114,6 +114,7 @@ class ClaudeChatClient:
         }
         if schema_key not in self._local_schemas:
             request['tools'][0]['strict'] = True
+        finish_reason = 'stop'
         for attempt in range(2):
             try:
                 native = self._send(request, role, retry=attempt > 0)
@@ -124,6 +125,10 @@ class ClaudeChatClient:
                 self.requests[-1]['recovered_by'] = 'unchanged_schema_with_local_validation'
                 request['tools'][0].pop('strict')
                 native = self._send(request, role, retry=True)
+            if role == 'entity_event_review' and native.get('stop_reason') == 'max_tokens':
+                self.requests[-1]['schema_validated'] = False
+                finish_reason, value = 'length', None
+                break
             try:
                 value = self._structured_value(native, role, schema)
                 self.requests[-1]['schema_validated'] = True
@@ -145,8 +150,8 @@ class ClaudeChatClient:
         completion = usage.get('output_tokens', 0)
         return ChatCompletion(
             id=native['id'], object='chat.completion', created=int(time.time()), model=native['model'],
-            choices=[{'index': 0, 'finish_reason': 'stop', 'message': {
-                'role': 'assistant', 'content': json.dumps(value, ensure_ascii=False), 'refusal': None}}],
+            choices=[{'index': 0, 'finish_reason': finish_reason, 'message': {
+                'role': 'assistant', 'content': json.dumps(value, ensure_ascii=False) if value is not None else None, 'refusal': None}}],
             usage={'prompt_tokens': prompt, 'completion_tokens': completion,
                    'total_tokens': prompt + completion, 'prompt_tokens_details': {'cached_tokens': cached}},
         )

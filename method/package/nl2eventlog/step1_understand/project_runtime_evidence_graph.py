@@ -81,6 +81,7 @@ def project_event_definitions(data):
                          **{key:deepcopy(item.get(key)) for key in (
                              "extraction_status", "extraction_checks", "unresolved_reasons", "validation_axes", "candidate_kind", "activity_name_hypothesis",
                              "candidate_tier", "entity_reviews", "unresolved_axis", "review_dictionary", "carrier_clock_relationship",
+                             "semantic_decision", "execution_issue", "pending_partition_broad_ids", "partition_reviews", "partition_conflict",
                              "source_row_key", "row_selection", "occurrence_identity_status", "occurrence_time_source") if key in item},
                          "interpretation_status":item.get("interpretation_status", "unresolved"),
                          "validation_status":item.get("validation_status"),
@@ -300,6 +301,8 @@ def to_runtime_graph(native: Any, database: Path) -> dict[str, Any]:
     for definition in graph['event_definitions']:
         definition['activity_identity'] = activity_identity(definition)
         definition['canonical_activity_id'] = definition['activity_identity']
+    from nl2eventlog.step1_understand.scope_attribution import add_attribution_applicability
+    graph = add_attribution_applicability(graph, data['bindings'], database)
     from nl2eventlog.step1_understand.carrier_event_families import apply_carrier_policy
     graph = apply_carrier_policy(graph, database)
     if 'candidate_ledger' in data:

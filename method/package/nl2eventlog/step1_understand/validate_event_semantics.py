@@ -331,9 +331,9 @@ def validate_event_semantics(bindings: list[dict[str, Any]],
     return diagnostics
 
 
-def finalize_extraction_contracts(graph, key_profiles):
+def finalize_extraction_contracts(graph, key_profiles, *, db_path=None):
     """PURPOSE: Preserve independent meaning, temporal and occurrence-identity proof obligations.
-    INPUT: Assembled native EEG and already measured declared-key profiles.
+    INPUT: Assembled native EEG, declared-key profiles and optional live read-only normalization proof.
     OUTPUT: In-place candidate contracts, executable status and validated occurrence rules.
     No rows, inferred keys or SQL proposed by a model are introduced.
     """
@@ -350,40 +350,63 @@ def finalize_extraction_contracts(graph, key_profiles):
                              if time.get('role_status') == 'supported' else 'unresolved')
     objects = {o['table']: o for o in graph['objects']}
     rules = {r['event_definition_id']: r for r in graph.get('occurrence_identity_rules', [])}
-    for candidate in graph['bindings']:
-        table = candidate['table']
-        columns = objects.get(table, {}).get('pk', [])
-        key = keys.get((table, tuple(columns)), {})
-        identity = 'supported' if key.get('unique') else 'unresolved'
-        time = scoped_event_clock(candidate, times.get(candidate.get('ts_id'), {}))
-        semantics = candidate.get('activity_semantics', {})
-        pairing = candidate.get('timestamp_pairing', {})
-        time_supported = (occurrence_time_policy(time)['eligible'] and
-                          (not pairing or pairing.get('status') in {'supported', 'supported_by_review'}))
-        # The retrieval signature only steers retrieval/membership; it never demotes validated meaning.
-        meaning_status = semantics.get('status', 'unresolved')
-        from nl2eventlog.step1_understand.resolve_activity_meanings import activity_label_issue
-        label_issue = activity_label_issue(candidate['alpha'].get('name'))
-        candidate['activity_label_issue'] = label_issue
-        if meaning_status == 'supported' and label_issue:
-            meaning_status = 'unresolved'  # shared executable gate: placeholder/time-attribute/documentation names
-        checks = {'activity': meaning_status,
-                  'occurrence': semantics.get('occurrence_status', 'unresolved'),
-                  'time': 'supported' if time_supported else 'unresolved',
-                  'identity': identity}
-        from nl2eventlog.common.runtime_input_contract import extraction_status_from_checks
-        contract = extraction_status_from_checks(checks)
-        candidate['extraction_checks'] = contract['checks']
-        candidate['extraction_status'] = contract['status']
-        candidate['unresolved_reasons'] = contract['unresolved_reasons']
-        candidate['source_row_key'] = list(columns)
-        candidate['row_selection'] = ({'kind': 'equals', 'column': candidate['alpha']['column'],
-                                      'value': candidate['alpha']['value']}
-                                     if candidate['alpha']['kind'] == 'value' else {'kind': 'all_rows'})
-        candidate['occurrence_identity_status'] = identity
-        if candidate['id'] in rules:
-            rules[candidate['id']]['identity_status'] = identity
-            rules[candidate['id']]['key_validation'] = key
+    from contextlib import ExitStack, closing
+    from nl2eventlog.common.database_io import connect_readonly
+    from nl2eventlog.common.occurrence_conditions import occurrence_condition_issues
+    from nl2eventlog.step1_understand.validate_event_review_patches import validate_materialized_time
+    with ExitStack() as stack:
+        connection = stack.enter_context(closing(connect_readonly(db_path))) if db_path else None
+        for candidate in graph['bindings']:
+            table = candidate['table']
+            columns = objects.get(table, {}).get('pk', [])
+            key = keys.get((table, tuple(columns)), {})
+            identity = 'supported' if key.get('unique') else 'unresolved'
+            time = scoped_event_clock(candidate, times.get(candidate.get('ts_id'), {}))
+            semantics = candidate.get('activity_semantics', {})
+            pairing = candidate.get('timestamp_pairing', {})
+            time_supported = (occurrence_time_policy(time)['eligible'] and
+                              (not pairing or pairing.get('status') in {'supported', 'supported_by_review'}))
+            if time.get('physical_validity') == 'invalid':
+                candidate['execution_issue'] = 'invalid_timestamp_values'
+                time_supported = False
+            if connection is not None and time_supported:
+                if conditions := candidate.get('documented_source_conditions'):
+                    failures = occurrence_condition_issues(connection, table, {'kind': 'and', 'conditions': conditions})
+                    if failures:
+                        candidate['execution_issue'] = 'unverified_occurrence_selector'
+                        candidate['selector_validation_errors'] = failures
+                        identity = 'unresolved'
+                if (time.get('parse_ratio', 1) < 1 or candidate.get('occurrence_review')
+                    or candidate.get('scoped_clock_evidence', {}).get('basis')):
+                    receipt, errors = validate_materialized_time(connection, candidate, time)
+                    candidate['review_time_validation'] = receipt
+                    if errors:
+                        candidate['execution_issue'] = errors[0]
+                        time_supported = False
+            # The retrieval signature only steers retrieval/membership; it never demotes validated meaning.
+            meaning_status = semantics.get('status', 'unresolved')
+            from nl2eventlog.step1_understand.resolve_activity_meanings import activity_label_issue
+            label_issue = activity_label_issue(candidate['alpha'].get('name'))
+            candidate['activity_label_issue'] = label_issue
+            if meaning_status == 'supported' and label_issue:
+                meaning_status = 'unresolved'  # shared executable gate: placeholder/time-attribute/documentation names
+            checks = {'activity': meaning_status,
+                      'occurrence': semantics.get('occurrence_status', 'unresolved'),
+                      'time': 'supported' if time_supported else 'unresolved',
+                      'identity': identity}
+            from nl2eventlog.common.runtime_input_contract import extraction_status_from_checks
+            contract = extraction_status_from_checks(checks)
+            candidate['extraction_checks'] = contract['checks']
+            candidate['extraction_status'] = contract['status']
+            candidate['unresolved_reasons'] = contract['unresolved_reasons']
+            candidate['source_row_key'] = list(columns)
+            candidate['row_selection'] = ({'kind': 'equals', 'column': candidate['alpha']['column'],
+                                          'value': candidate['alpha']['value']}
+                                         if candidate['alpha']['kind'] == 'value' else {'kind': 'all_rows'})
+            candidate['occurrence_identity_status'] = identity
+            if candidate['id'] in rules:
+                rules[candidate['id']]['identity_status'] = identity
+                rules[candidate['id']]['key_validation'] = key
     graph['eeg_contract_version'] = 'step1-four-stage-v1'
     graph['event_table_candidates'] = [t['table'] for t in graph['tables'] if t['ts_ids']]
     for table in graph['tables']:

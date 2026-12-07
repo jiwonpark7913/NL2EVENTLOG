@@ -77,27 +77,12 @@ def citation_errors(citations, evidence, *, allowed_ids=None) -> list[str]:
     return errors
 
 
-def activity_tokens(text):
-    """PURPOSE: Compare activity-specific words when a reviewer chooses among competing clocks.
-    INPUT: Human activity name or exact clock quote. OUTPUT: Conservative inflection-normalized words.
-    Generic clock/record wording cannot justify a competing timestamp.
-    """
-    generic = {'actual', 'utc', 'time', 'date', 'timestamp', 'occurrence', 'event', 'activity',
-               'when', 'the', 'was', 'were', 'for', 'this', 'that', 'row', 'record', 'recorded', 'of', 'at'}
-    phases = {'completion': 'complete', 'completed': 'complete', 'complete': 'complete',
-              'finish': 'complete', 'finished': 'complete', 'finishing': 'complete',
-              'start': 'start', 'started': 'start', 'starting': 'start',
-              'begin': 'start', 'began': 'start', 'beginning': 'start'}
-    return {phases.get(w, re.sub(r'(?:ing|ed|s)$', '', w)) for w in re.findall(r'[a-z]+', text.casefold())
-            if len(w) > 2 and w not in generic}
-
-
 def revised_time_units(revisions, context):
     """PURPOSE: Stage cited time-role corrections without mutating live units or bypassing clock evidence.
     INPUT: Structurally valid revisions and exact supplied review context.
     OUTPUT: Copied unit map and categorized errors; contradictory/scoped-invalid revisions never apply.
     """
-    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import timestamp_semantic_role
+    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import cited_occurrence_clock_supported
     units = {t['ts_id']: deepcopy(t) for t in context['timestamps']}
     evidence = {e['id']: e for e in context['evidence']}
     errors, seen = [], set()
@@ -122,14 +107,11 @@ def revised_time_units(revisions, context):
         if failures:
             continue
         text = ' '.join(c['quote'] for c in revision['citations'])
-        inferred = timestamp_semantic_role(context['table']['name'], unit['columns'], {'definition': text})
         # The model can ground ordinary occurrence prose, but cannot turn explicit plans/ETL into occurrences.
-        if revision['role'] == 'business_occurrence' and (inferred['semantic_role'] in
-                NON_OCCURRENCE_ROLES or
-                inferred['semantic_role'] == 'unknown' and not re.search(r'\bwhen\b', text, re.I)):
+        if revision['role'] == 'business_occurrence' and not cited_occurrence_clock_supported(
+                context['table']['name'], unit['columns'], text, [evidence[key]['text'] for key in sorted(allowed)]):
             errors.append('semantic:unsupported_time_role_revision')
-        elif revision['role'] not in {'business_occurrence', 'unknown'} and inferred['semantic_role'] != revision['role']:
-            errors.append('semantic:unsupported_time_role_revision')
+            continue
         unit.update(semantic_role=revision['role'],
                     role_status='unknown' if revision['role'] == 'unknown' else 'supported',
                     role_evidence=[{'source': 'dictionary_description', 'id': c['evidence_id'],
@@ -235,19 +217,6 @@ def validate_patch(value, context) -> list[str]:
                        c['evidence_id'].endswith(':' + definition['value'])
                        for c in definition['activity_citations']):
                 errors.append('evidence:activity_citation_does_not_link_value')
-        eligible_times = [t for t in times.values() if t.get('semantic_role') not in
-                          NON_OCCURRENCE_ROLES]
-        if unit and len(eligible_times) > 1:
-            label_tokens = activity_tokens(definition['activity_name'])
-            if column:
-                label_tokens |= activity_tokens(column.split('.', 1)[-1])
-            clock_tokens = activity_tokens(' '.join(c['quote'] for c in definition['time_citations']))
-            other_tokens = [activity_tokens(' '.join(e['text'] for e in scopes.values()
-                if e.get('table') == context['table']['name'] and e.get('column') in t.get('columns', [])))
-                for t in eligible_times if t['ts_id'] != unit['ts_id']]
-            common = set().union(*other_tokens)
-            if not label_tokens.intersection(clock_tokens - common):
-                errors.append('semantic:unsupported_competing_timestamp_choice')
         if unit:
             role = unit.get('semantic_role')
             kind = definition['event_kind']
@@ -345,6 +314,33 @@ def definition_conflicts(bindings, touched_ids) -> list[dict[str, Any]]:
     return conflicts
 
 
+def defer_partition_conflicts(bindings, conflicts, additions, *, mark_blocked=False):
+    """PURPOSE: Keep new broad/child overlap candidates out of the active inventory until group proof.
+    INPUT: Individually valid bindings, detected collisions, newly added IDs.
+    OUTPUT: Hard conflicts; marks only additive broad/row overlaps as pending partition evidence.
+    """
+    by_id = {b['id']: b for b in bindings}
+    hard, pending = [], {}
+    for conflict in conflicts:
+        ids = conflict['definition_ids']
+        left, right = (by_id[i] for i in ids)
+        kinds = {left['alpha']['kind'], right['alpha']['kind']}
+        if (conflict['reason'] != 'overlapping_occurrence_alternatives' or kinds != {'column', 'value'}
+                or left['ts_id'] != right['ts_id'] or not (additions & set(ids))):
+            hard.append(conflict)
+            continue
+        broad = left if left['alpha']['kind'] == 'column' else right
+        for identifier in additions & set(ids):
+            pending.setdefault(identifier, set()).add(broad['id'])
+    if not hard or mark_blocked:
+        blocked = {bid for conflict in hard for bid in conflict['definition_ids']}
+        for identifier, broad_ids in pending.items():
+            by_id[identifier]['pending_partition_broad_ids'] = sorted(broad_ids)
+            if identifier in blocked:
+                by_id[identifier]['partition_conflict'] = True
+    return hard
+
+
 def apply_patch(db_path, table, bindings, patch, context, timestamps, dd):
     """PURPOSE: Apply explicit definition operations atomically while preserving every unspecified ID.
     INPUT: Read-only DB, table, global bindings, patch/context, actual time inventory and normalized DD.
@@ -400,7 +396,11 @@ def apply_patch(db_path, table, bindings, patch, context, timestamps, dd):
     if generated:
         errors.extend(validate_rebuilt_bindings(db_path, table, generated, list(times.values())))
     audit['conflicts'] = definition_conflicts(list(local.values()), touched)
-    errors.extend('conflict:' + c['reason'] for c in audit['conflicts'])
+    hard = audit['conflicts']
+    if not errors and all(op['operation'] == 'add' for op in patch['operations']) and not revised_ids:
+        hard = defer_partition_conflicts(list(local.values()), hard, touched)
+        audit['pending_partition_ids'] = sorted(b['id'] for b in generated if b.get('pending_partition_broad_ids'))
+    errors.extend('conflict:' + c['reason'] for c in hard)
     if errors:
         return bindings, sorted(set(errors)), audit
     for revision in patch['time_role_revisions']:

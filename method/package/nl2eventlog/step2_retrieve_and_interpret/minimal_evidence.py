@@ -27,7 +27,8 @@ def make_evidence(graph):
             path_roles[proven['role']] = proven.get('quote')
         offered_paths[event].append({'id': path['id'], 'case_et_id': case,
                                      'role': next(iter(path_roles)) if len(path_roles) == 1 else None,
-                                     'role_evidence': path_roles, 'lineage': edges})
+                                     'role_evidence': path_roles, 'lineage': edges,
+                                     **({'applicability': path['applicability']} if path.get('applicability') else {})})
     cases, scopes = [], {}
     for case, entity in sorted(case_facts.items()):
         population = entity['population']

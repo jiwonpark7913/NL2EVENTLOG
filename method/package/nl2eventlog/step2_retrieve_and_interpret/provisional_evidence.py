@@ -93,5 +93,6 @@ def provisional_events(lookup, projection, target, question):
         if path['to'] == target and path.get('validation_status') in {'ambiguous', 'unresolved'}:
             row = definitions[path['event_definition_id']]
             candidates.append({'id': path['id'], 'kind': 'attribution', 'label': row['activity_label'],
-                               'source_table': row['source_table'], 'missing': 'unique functional Case assignment'})
+                               'source_table': row['source_table'], 'missing': 'unique functional Case assignment',
+                               'event_definition_id': row['id']})
     return ordered_candidates(candidates, question)

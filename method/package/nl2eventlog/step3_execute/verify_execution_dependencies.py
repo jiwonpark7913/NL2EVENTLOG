@@ -10,7 +10,7 @@ PI_FIELDS = ('case_notion_et_id', 'request_mode', 'case_scope', 'scope_policy',
 ED_FIELDS = ('source_table', 'source_kind', 'source_row_key', 'ts_id', 'timestamp_candidates',
              'row_selection', 'activity_column', 'raw_values', 'documented_source_conditions',
              'occurrence_identity_rule_id', 'physical_occurrence_discriminator')
-PATH_FIELDS = ('to', 'from_table', 'joins', 'target_table_key_id', 'case_role', 'role_scope',
+PATH_FIELDS = ('to', 'from_table', 'joins', 'target_table_key_id', 'case_role', 'role_scope', 'applicability',
                'cardinality', 'validation_status', 'entity_identity_validation')
 VALID_PATH = {'valid', 'rule_confirmed_no_occurrences'}
 
@@ -19,7 +19,8 @@ def _record_hashes(records, identifiers, fields):
     """PURPOSE: Bind selected evidence fields independently of index storage details.
     INPUT: Record inventory, selected IDs, and contract keys. OUTPUT: ID to stable digest.
     """
-    return {record['id']: content_hash({key: record.get(key) for key in fields})
+    return {record['id']: content_hash({key: record.get(key) for key in fields
+                                       if key != 'applicability' or key in record})
             for record in records if record['id'] in identifiers}
 
 

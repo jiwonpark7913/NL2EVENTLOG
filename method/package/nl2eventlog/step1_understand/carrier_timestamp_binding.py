@@ -5,10 +5,11 @@ import re
 from nl2eventlog.common.event_clock import documented_message_receipt_clock
 
 from nl2eventlog.step1_understand.detect_and_normalize_timestamps import (
-    documented_action_clock, name_tokens, occurrence_time_policy,
+    clock_assertion, documented_action_clock, name_tokens, occurrence_time_policy,
 )
 
 _PHASE_TERMS = {
+    'issue': {'issuance', 'issued'},
     'start': {'start', 'started', 'beginning', 'began', 'commenced'},
     'complete': {'finish', 'finished', 'end', 'ended', 'complete', 'completed', 'completion'},
 }
@@ -23,6 +24,8 @@ def documented_phase(unit, definition):
             or not occurrence_time_policy(unit)['eligible']):
         return None
     words = set(name_tokens(definition.split(';', 1)[0]))
+    if words & {'unsuccessful', 'unsuccessfully', 'failed', 'failure', 'reported', 'recorded'}:
+        return None
     matches = [phase for phase, terms in _PHASE_TERMS.items() if words & terms]
     return matches[0] if len(matches) == 1 else None
 
@@ -43,6 +46,31 @@ def _work_subject(subject):
                  for word in subject if word not in _ENDPOINT_CONNECTORS)
 
 
+def documented_work_type(text):
+    """PURPOSE: Recognize columns explicitly defined as types of assigned work.
+    INPUT: Carrier Data Dictionary definition. OUTPUT: Whether the first clause names the work type.
+    """
+    return bool(re.match(r'\s*(?:the )?(?:type|kind) of (?:assigned )?work(?: assigned)?[.;:]',
+                         text, re.I))
+
+
+def _is_work_endpoint(definition, phase):
+    """PURPOSE: Check whether a phase description refers to the work itself.
+    INPUT: An occurrence clock's first clause and its independently recognized phase.
+    OUTPUT: True for a work subject in a nominal milestone or an actor performing the work.
+    """
+    if _work_subject(_endpoint_subject(definition, phase)) == ('work',):
+        return True
+    noun = r'(?:work|task|job|operation)'
+    first_clause = definition.split(';', 1)[0].strip().rstrip('.')
+    if phase == 'start':
+        return bool(re.fullmatch(
+            rf'(?:time )?when (?:the )?[a-z]+ (?:began|started) (?:the )?(?:assigned )?{noun}',
+            first_clause, re.I))
+    return phase == 'complete' and bool(re.fullmatch(
+        rf'(?:successful )?completion of (?:the )?(?:assigned )?{noun}', first_clause, re.I))
+
+
 def documented_work_endpoints(table_text, clocks):
     """PURPOSE: Establish paired work-row endpoints before interpreting carrier clock candidates.
     INPUT: Public table definition and its (timestamp unit, clock definition) pairs. OUTPUT: Documented phases.
@@ -51,7 +79,7 @@ def documented_work_endpoints(table_text, clocks):
         return frozenset()
     return frozenset(phase for unit, definition in clocks
                      if (phase := documented_phase(unit, definition)) and
-                     _work_subject(_endpoint_subject(definition, phase)) == ('work',))
+                     _is_work_endpoint(definition, phase))
 
 
 def _carrier_action(carrier, alpha, semantics, subject, *, paired_work_endpoint):
@@ -69,6 +97,15 @@ def _carrier_action(carrier, alpha, semantics, subject, *, paired_work_endpoint)
                     (paired_work_endpoint and _work_subject(carrier_subject) == _work_subject(subject) == ('work',)))
     if not documents_action and not (semantics['status'] == 'supported' and same_subject):
         return None
+    return _supported_action(domain, semantics)
+
+
+def _supported_action(domain, semantics):
+    """PURPOSE: Read an action label only when its meaning has independent support.
+    INPUT: DD value-domain record and checked meaning receipt. OUTPUT: Action or None for unsupported labels.
+    """
+    if semantics['status'] != 'supported':
+        return None
     action = domain.get('label') or semantics.get('code_meaning')
     if action and not re.search(r'\b(?:estimated?|planned|scheduled|expected)\b', action, re.I):
         return action
@@ -83,7 +120,8 @@ def endpoint_label(action, phase):
         return action
     base = re.sub(r'\s+(?:completed|started|finished|ended|closed|start|complete|completion|finish|end|close)$',
                   '', action, flags=re.I)
-    return f"{base} {'started' if phase == 'start' else 'completed'}"
+    phase_word = {'issue': 'issued', 'start': 'started', 'complete': 'completed'}[phase]
+    return f"{base} {phase_word}"
 
 
 def carrier_clock_relationship(unit, clock, carrier, alpha, resolution, statistic, *, work_endpoints=()):
@@ -114,12 +152,17 @@ def carrier_clock_relationship(unit, clock, carrier, alpha, resolution, statisti
         return {**result, 'status': 'excluded', 'reason': 'documented_code_lifecycle_excludes_clock'}
     if phase:
         subject = _endpoint_subject(clock.get('definition', ''),phase)
-        action = _carrier_action(carrier, alpha, resolution, subject,
-                                 paired_work_endpoint={'start', 'complete'} <= set(work_endpoints))
+        work_pair = {'start', 'complete'} <= set(work_endpoints)
+        action = _carrier_action(carrier, alpha, resolution, subject, paired_work_endpoint=work_pair)
+        if (not action and work_pair and phase in work_endpoints
+                and _is_work_endpoint(clock.get('definition', ''), phase)
+                and documented_work_type(carrier.get('definition', ''))):
+            domain = carrier.get('value_domain', {}).get(str(alpha['value']), {})
+            action = _supported_action(domain, resolution)
         if action:
             return {**result, 'status':'supported', 'phase':phase, 'label':endpoint_label(action, phase),
                     'reason':'documented_actual_action_endpoint'}
-    action_clock = documented_action_clock(clock.get('definition',''))
+    action_clock = documented_action_clock(clock_assertion(clock.get('definition', '')))
     activity_evidence = resolution['status'] == 'supported' and bool(resolution.get('candidates') or resolution.get('citations'))
     if action_clock and (activity_evidence or re.search(
             r'\b(?:event|activity|transition|action|operation)\b',carrier.get('definition',''),re.I)):

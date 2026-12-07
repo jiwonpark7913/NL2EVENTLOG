@@ -8,3 +8,5 @@ Return supported when the supplied prose attributes a concise meaning to the giv
 
 ## carrier_value_timestamp_relationship
 For each pair, return actual if the already validated actual clock is documented to time this specific value's action. Return unrelated for a documented unrelated clock, otherwise unresolved. Cite a handle in clock_evidence_ids and a separate value evidence handle. Co-occurrence or name similarity alone is insufficient.
+
+For carrier_value_semantics, include a reason. Explain why the specific value has the proposed meaning in the cited context. Use unresolved if the statement only mentions the value, or if the context supports a different or ambiguous meaning.
