@@ -1,0 +1,3114 @@
+{
+  "database": "AutomotiveFlow",
+  "purpose": "A fictional vehicle manufacturer uses several operational systems. This SQLite snapshot brings their records together. The bill of materials (BOM) covers selected components. Codes follow local business conventions.",
+  "timezone": "Dates and times are stored as UTC text in YYYY-MM-DD HH:MM:SS format. The simulation has one-minute resolution. Equal timestamps do not establish an order. A time can be empty (NULL) when it is inapplicable or the corresponding step has yet to be recorded by the cutoff.",
+  "identifiers": "Internal identifiers are synthetic. Business document numbers are separate where applicable. A position number may be unique only within its parent document. The columns in each composite key or reference form a single unit. See schema.sql for the database constraints.",
+  "snapshot": "The snapshot closes on 2025-06-02 at 18:45:00 UTC. Plans, forecasts and commitments may refer to later dates. Sales, purchasing, manufacturing, inspection and delivery records include work in progress. The data covers cancellations, resubmitted requisitions and job reassignments. It excludes commercial reassignment of vehicles, material lot tracking and multiple final inspection lots per vehicle.",
+  "tables": {
+    "business_partner": {
+      "system": "Master",
+      "row_grain": "One customer account, dealership, or component supplier, distinguished by record_type.",
+      "rows": 554,
+      "primary_key": [
+        "catalog_id"
+      ],
+      "foreign_keys": [],
+      "columns": [
+        {
+          "name": "catalog_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal identifier of this catalog record, equal to its subtype-specific identifier.",
+          "nullable": false
+        },
+        {
+          "name": "record_type",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(record_type IN ('DEALER','CUSTOMER','SUPPLIER'))",
+          "definition": "Business subtype: DEALER, CUSTOMER, SUPPLIER.",
+          "nullable": false
+        },
+        {
+          "name": "dealer_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal dealership identifier. Present for DEALER records only. Applicable only to DEALER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "dealer_code",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Business dealership code. Applicable only to DEALER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Synthetic destination region. Applicable only to DEALER, SUPPLIER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "customer_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal account identifier. Present for CUSTOMER records only. Applicable only to CUSTOMER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "account_no",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Synthetic commercial account number. Applicable only to CUSTOMER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "segment",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Customer segment: RETAIL or FLEET. Applicable only to CUSTOMER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "supplier_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal supplier identifier. Present for SUPPLIER records only. Applicable only to SUPPLIER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "supplier_code",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Business supplier code. Applicable only to SUPPLIER; NULL for other record types.",
+          "nullable": true
+        }
+      ]
+    },
+    "operating_location": {
+      "system": "Master",
+      "row_grain": "One manufacturing site, work center, or inventory location; non-site records refer to their parent site.",
+      "rows": 24,
+      "primary_key": [
+        "catalog_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "parent_plant_id",
+              "plant_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "catalog_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal identifier of this catalog record, equal to its subtype-specific identifier.",
+          "nullable": false
+        },
+        {
+          "name": "record_type",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(record_type IN ('PLANT','WORK_CENTER','WAREHOUSE'))",
+          "definition": "Business subtype: PLANT, WORK_CENTER, WAREHOUSE.",
+          "nullable": false
+        },
+        {
+          "name": "plant_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal site identifier. Present for PLANT records only. Applicable only to PLANT; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "plant_code",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Business code for the site. Applicable only to PLANT; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Synthetic operating region. Applicable only to PLANT; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "wc_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal work-center identifier. Present for WORK_CENTER records only. Applicable only to WORK_CENTER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "center_code",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Work-center code unique within the plant. Applicable only to WORK_CENTER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "process_area",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Manufacturing area: BODY, PAINT, ASSEMBLY or TEST. Applicable only to WORK_CENTER; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "warehouse_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal location identifier. Present for WAREHOUSE records only. Applicable only to WAREHOUSE; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "location_code",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Storage location code unique within site. Applicable only to WAREHOUSE; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "location_type",
+          "type": "TEXT",
+          "declaration": "TEXT CHECK(location_type IN ('DOCK','STORAGE','LINE'))",
+          "definition": "Receiving dock, central storage or line-side staging. Applicable only to WAREHOUSE; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "parent_plant_id",
+          "type": "TEXT",
+          "declaration": "TEXT REFERENCES operating_location(plant_id)",
+          "definition": "Manufacturing site that owns a work center or storage location; null for the plant itself. Applicable only to WORK_CENTER, WAREHOUSE; NULL for other record types.",
+          "nullable": true
+        }
+      ]
+    },
+    "product_catalog": {
+      "system": "Master",
+      "row_grain": "One stocked component specification or sellable vehicle model family.",
+      "rows": 64,
+      "primary_key": [
+        "catalog_id"
+      ],
+      "foreign_keys": [],
+      "columns": [
+        {
+          "name": "catalog_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal identifier of this catalog record, equal to its subtype-specific identifier.",
+          "nullable": false
+        },
+        {
+          "name": "record_type",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(record_type IN ('MATERIAL','VEHICLE_MODEL'))",
+          "definition": "Business subtype: MATERIAL, VEHICLE_MODEL.",
+          "nullable": false
+        },
+        {
+          "name": "material_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal material identifier. Present for MATERIAL records only. Applicable only to MATERIAL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "part_no",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Business part number. Applicable only to MATERIAL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Component description. Applicable only to MATERIAL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "uom",
+          "type": "TEXT",
+          "declaration": "TEXT CHECK(uom='EA')",
+          "definition": "Stockkeeping unit; EA means individual pieces. Applicable only to MATERIAL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Internal model identifier. Present for VEHICLE_MODEL records only. Applicable only to VEHICLE_MODEL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "model_code",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Business model code. Applicable only to VEHICLE_MODEL; NULL for other record types.",
+          "nullable": true
+        },
+        {
+          "name": "powertrain",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Powertrain category: EV, HYBRID or ICE. Applicable only to VEHICLE_MODEL; NULL for other record types.",
+          "nullable": true
+        }
+      ]
+    },
+    "production_confirmation": {
+      "system": "MES",
+      "row_grain": "One output confirmation report, either an individual vehicle job or an incremental routing-operation batch report.",
+      "rows": 3892,
+      "primary_key": [
+        "report_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "production_operation",
+          "pairs": [
+            [
+              "prod_id",
+              "prod_id"
+            ],
+            [
+              "operation_no",
+              "operation_no"
+            ]
+          ]
+        },
+        {
+          "target": "vehicle_operation",
+          "pairs": [
+            [
+              "run_id",
+              "run_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "report_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal report identity; equal to the unit or batch confirmation identifier.",
+          "nullable": false
+        },
+        {
+          "name": "report_scope",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(report_scope IN ('UNIT','BATCH'))",
+          "definition": "Reporting scope; UNIT refers to one individual job, BATCH to a routing operation.",
+          "nullable": false
+        },
+        {
+          "name": "confirmation_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Individual confirmation identity; present only for unit reports.",
+          "nullable": true
+        },
+        {
+          "name": "batch_confirmation_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE",
+          "definition": "Batch confirmation identity; present only for batch reports.",
+          "nullable": true
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE REFERENCES vehicle_operation(run_id)",
+          "definition": "Individual job; present only for unit reports.",
+          "nullable": true
+        },
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Production order for batch report; null for unit reports.",
+          "nullable": true
+        },
+        {
+          "name": "operation_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER",
+          "definition": "Routing operation for batch report; null for unit reports.",
+          "nullable": true
+        },
+        {
+          "name": "confirmation_type",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(confirmation_type IN ('U','P','F'))",
+          "definition": "U denotes an individual job report. P denotes a partial batch report with more output expected. F denotes the final report for the operation.",
+          "nullable": false
+        },
+        {
+          "name": "good_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(good_qty>0)",
+          "definition": "Additional output covered by this report. An individual job report accounts for one unit.",
+          "nullable": false
+        },
+        {
+          "name": "reported_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Submission time of the production report.",
+          "nullable": false
+        },
+        {
+          "name": "posted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Time the system posted the report successfully.",
+          "nullable": true
+        }
+      ]
+    },
+    "bom_revision": {
+      "system": "PLM",
+      "row_grain": "One effective revision of the simplified monitored model component list.",
+      "rows": 48,
+      "primary_key": [
+        "revision_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "engineering_change",
+          "pairs": [
+            [
+              "change_id",
+              "change_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "model_id",
+              "model_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "revision_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal revision identifier.",
+          "nullable": false
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(model_id)",
+          "definition": "Model to which this revision applies.",
+          "nullable": false
+        },
+        {
+          "name": "revision_code",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Business revision code within a model.",
+          "nullable": false
+        },
+        {
+          "name": "change_id",
+          "type": "TEXT",
+          "declaration": "TEXT UNIQUE REFERENCES engineering_change(change_id)",
+          "definition": "Change authorizing this revision; null for the initial specification.",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation date and time of the revision record.",
+          "nullable": false
+        },
+        {
+          "name": "released_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Release time of the revised specification.",
+          "nullable": false
+        },
+        {
+          "name": "valid_from",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "First instant at which the revision applies to production, inclusive.",
+          "nullable": false
+        },
+        {
+          "name": "valid_to",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "End of the revision's applicability, exclusive. An open-ended revision has no end date.",
+          "nullable": true
+        }
+      ]
+    },
+    "bom_component": {
+      "system": "PLM",
+      "row_grain": "One monitored component requirement in a specific model revision; not a complete vehicle BOM.",
+      "rows": 150,
+      "primary_key": [
+        "revision_id",
+        "position_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "bom_revision",
+          "pairs": [
+            [
+              "revision_id",
+              "revision_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "material_id",
+              "material_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "revision_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES bom_revision(revision_id)",
+          "definition": "Parent product specification revision.",
+          "nullable": false
+        },
+        {
+          "name": "position_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Component position within the revision.",
+          "nullable": false
+        },
+        {
+          "name": "material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "Required component.",
+          "nullable": false
+        },
+        {
+          "name": "units_per_vehicle",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(units_per_vehicle>0)",
+          "definition": "Pieces required for each vehicle.",
+          "nullable": false
+        }
+      ]
+    },
+    "approved_substitute": {
+      "system": "PLM",
+      "row_grain": "One approved interchangeable component specification for a monitored BOM requirement.",
+      "rows": 48,
+      "primary_key": [
+        "revision_id",
+        "required_material_id",
+        "substitute_material_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "bom_component",
+          "pairs": [
+            [
+              "revision_id",
+              "revision_id"
+            ],
+            [
+              "required_material_id",
+              "material_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "substitute_material_id",
+              "material_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "revision_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Product specification permitting the substitution.",
+          "nullable": false
+        },
+        {
+          "name": "required_material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "BOM component being replaced.",
+          "nullable": false
+        },
+        {
+          "name": "substitute_material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "Interchangeable component permitted at the same unit quantity.",
+          "nullable": false
+        },
+        {
+          "name": "approved_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Engineering approval time for this component substitution rule.",
+          "nullable": false
+        }
+      ]
+    },
+    "sales_order": {
+      "system": "ERP",
+      "row_grain": "A commercial order managed by a dealer. An order may contain several lines.",
+      "rows": 308,
+      "primary_key": [
+        "so_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "business_partner",
+          "pairs": [
+            [
+              "customer_id",
+              "customer_id"
+            ]
+          ]
+        },
+        {
+          "target": "business_partner",
+          "pairs": [
+            [
+              "dealer_id",
+              "dealer_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal sales document identifier.",
+          "nullable": false
+        },
+        {
+          "name": "order_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business sales document number.",
+          "nullable": false
+        },
+        {
+          "name": "dealer_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES business_partner(dealer_id)",
+          "definition": "Dealer managing the order and receiving vehicles.",
+          "nullable": false
+        },
+        {
+          "name": "customer_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES business_partner(customer_id)",
+          "definition": "Purchasing account.",
+          "nullable": false
+        }
+      ]
+    },
+    "sales_item": {
+      "system": "ERP",
+      "row_grain": "One line of a sales document; a line can request several individually identifiable vehicles.",
+      "rows": 439,
+      "primary_key": [
+        "so_id",
+        "line_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "model_id",
+              "model_id"
+            ]
+          ]
+        },
+        {
+          "target": "sales_order",
+          "pairs": [
+            [
+              "so_id",
+              "so_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES sales_order(so_id)",
+          "definition": "Parent sales document.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Position within the sales document.",
+          "nullable": false
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(model_id)",
+          "definition": "Requested model.",
+          "nullable": false
+        },
+        {
+          "name": "color",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Requested exterior color.",
+          "nullable": false
+        },
+        {
+          "name": "original_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(original_qty>0)",
+          "definition": "Initially requested count of vehicles.",
+          "nullable": false
+        },
+        {
+          "name": "final_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(final_qty>=0)",
+          "definition": "Current ordered quantity after amendments; zero for cancelled lines.",
+          "nullable": false
+        },
+        {
+          "name": "entered_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Time of entry of the line on the sales order.",
+          "nullable": false
+        },
+        {
+          "name": "accepted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Acceptance of the line into demand planning. Cancelled lines have no acceptance time.",
+          "nullable": true
+        },
+        {
+          "name": "cancelled_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Cancellation time for the line, if cancelled.",
+          "nullable": true
+        },
+        {
+          "name": "requested_delivery_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Delivery date and time requested for this line.",
+          "nullable": false
+        }
+      ]
+    },
+    "production_plan": {
+      "system": "ERP",
+      "row_grain": "One model-specific site production planning batch covering multiple production orders.",
+      "rows": 78,
+      "primary_key": [
+        "plan_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "plant_id",
+              "plant_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "model_id",
+              "model_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "plan_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal production-plan identifier.",
+          "nullable": false
+        },
+        {
+          "name": "plan_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business plan reference.",
+          "nullable": false
+        },
+        {
+          "name": "plant_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(plant_id)",
+          "definition": "Site scheduled to manufacture the batch.",
+          "nullable": false
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(model_id)",
+          "definition": "Planned vehicle model.",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation time of the production plan.",
+          "nullable": false
+        },
+        {
+          "name": "released_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Release of the plan to manufacturing planning.",
+          "nullable": true
+        },
+        {
+          "name": "planned_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Scheduled start of the batch under the current plan.",
+          "nullable": false
+        },
+        {
+          "name": "planned_finish_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Scheduled completion of the batch under the current plan.",
+          "nullable": false
+        },
+        {
+          "name": "planned_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(planned_qty>0)",
+          "definition": "Total planned number of vehicles.",
+          "nullable": false
+        }
+      ]
+    },
+    "production_order": {
+      "system": "ERP",
+      "row_grain": "One execution order for a batch of vehicles sharing a model, plant and monitored BOM revision.",
+      "rows": 152,
+      "primary_key": [
+        "prod_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "bom_revision",
+          "pairs": [
+            [
+              "revision_id",
+              "revision_id"
+            ]
+          ]
+        },
+        {
+          "target": "production_plan",
+          "pairs": [
+            [
+              "plan_id",
+              "plan_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal production-order identifier.",
+          "nullable": false
+        },
+        {
+          "name": "order_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business manufacturing order number.",
+          "nullable": false
+        },
+        {
+          "name": "plan_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES production_plan(plan_id)",
+          "definition": "Parent production plan.",
+          "nullable": false
+        },
+        {
+          "name": "revision_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES bom_revision(revision_id)",
+          "definition": "Specification applicable when manufacture begins.",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+          "definition": "Ordered number of vehicles, not individual output.",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation time of the production order.",
+          "nullable": false
+        },
+        {
+          "name": "released_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Authorization to begin work on the order.",
+          "nullable": true
+        },
+        {
+          "name": "planned_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Scheduled start of the production order.",
+          "nullable": false
+        },
+        {
+          "name": "expected_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Latest forecast for the start of production.",
+          "nullable": false
+        },
+        {
+          "name": "actual_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Start of the first operation on any vehicle in the batch.",
+          "nullable": true
+        },
+        {
+          "name": "actual_finish_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Completion of the last manufacturing operation in the batch.",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Administrative closure of the order after production and final quality clearance.",
+          "nullable": true
+        }
+      ]
+    },
+    "production_operation": {
+      "system": "MES",
+      "row_grain": "One planned routing operation within a production order, shared by the vehicles in that order.",
+      "rows": 608,
+      "primary_key": [
+        "prod_id",
+        "operation_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "wc_id",
+              "wc_id"
+            ]
+          ]
+        },
+        {
+          "target": "production_order",
+          "pairs": [
+            [
+              "prod_id",
+              "prod_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES production_order(prod_id)",
+          "definition": "Parent manufacturing order.",
+          "nullable": false
+        },
+        {
+          "name": "operation_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Operation sequence within order routing.",
+          "nullable": false
+        },
+        {
+          "name": "wc_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(wc_id)",
+          "definition": "Responsible work center.",
+          "nullable": false
+        },
+        {
+          "name": "operation_code",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(operation_code IN ('BODY','PAINT','ASSEMBLY','TEST'))",
+          "definition": "Manufacturing process area.",
+          "nullable": false
+        },
+        {
+          "name": "instructed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Issue time of the work instruction for this batch operation.",
+          "nullable": true
+        },
+        {
+          "name": "planned_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Start assigned to the operation in the production schedule.",
+          "nullable": false
+        },
+        {
+          "name": "planned_finish_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Finish assigned to the operation in the production schedule.",
+          "nullable": false
+        }
+      ]
+    },
+    "vehicle": {
+      "system": "MES",
+      "row_grain": "One physical vehicle manufactured in a specific production order.",
+      "rows": 729,
+      "primary_key": [
+        "vehicle_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "production_order",
+          "pairs": [
+            [
+              "prod_id",
+              "prod_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal vehicle identifier.",
+          "nullable": false
+        },
+        {
+          "name": "vin",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Synthetic 17-character VIN-like identifier; not a registered VIN.",
+          "nullable": false
+        },
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES production_order(prod_id)",
+          "definition": "Order under which the vehicle is manufactured.",
+          "nullable": false
+        },
+        {
+          "name": "color",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Exterior color of the vehicle.",
+          "nullable": false
+        },
+        {
+          "name": "registered_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Assignment of the vehicle's internal identifier before work begins.",
+          "nullable": false
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Completion of all manufacturing operations on this vehicle.",
+          "nullable": true
+        }
+      ]
+    },
+    "vehicle_allocation": {
+      "system": "ERP",
+      "row_grain": "One vehicle assignment record to a sales line. This snapshot records at most one vehicle-to-sales assignment; historical commercial reassignment is not modeled.",
+      "rows": 729,
+      "primary_key": [
+        "allocation_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "sales_item",
+          "pairs": [
+            [
+              "so_id",
+              "so_id"
+            ],
+            [
+              "line_no",
+              "line_no"
+            ]
+          ]
+        },
+        {
+          "target": "vehicle",
+          "pairs": [
+            [
+              "vehicle_id",
+              "vehicle_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "allocation_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal assignment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES vehicle(vehicle_id)",
+          "definition": "Individual assigned vehicle.",
+          "nullable": false
+        },
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Sales document receiving the vehicle.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Receiving sales line.",
+          "nullable": false
+        },
+        {
+          "name": "allocated_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Allocation of the vehicle to the sales line.",
+          "nullable": false
+        },
+        {
+          "name": "confirmed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Confirmation time of the vehicle allocation.",
+          "nullable": true
+        }
+      ]
+    },
+    "vehicle_operation": {
+      "system": "MES",
+      "row_grain": "A single run of a routing operation on one vehicle.",
+      "rows": 2800,
+      "primary_key": [
+        "run_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "production_operation",
+          "pairs": [
+            [
+              "prod_id",
+              "prod_id"
+            ],
+            [
+              "operation_no",
+              "operation_no"
+            ]
+          ]
+        },
+        {
+          "target": "vehicle",
+          "pairs": [
+            [
+              "vehicle_id",
+              "vehicle_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal execution identifier.",
+          "nullable": false
+        },
+        {
+          "name": "vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES vehicle(vehicle_id)",
+          "definition": "Vehicle undergoing work.",
+          "nullable": false
+        },
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Manufacturing order owning the routing operation.",
+          "nullable": false
+        },
+        {
+          "name": "operation_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Specific operation within that order.",
+          "nullable": false
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Start of work on this vehicle at the assigned operation.",
+          "nullable": true
+        },
+        {
+          "name": "finished_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "End of work on this vehicle at the assigned operation.",
+          "nullable": true
+        },
+        {
+          "name": "recorded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Time the manufacturing execution system received the work record. Receipt may lag behind the work.",
+          "nullable": true
+        }
+      ]
+    },
+    "operation_interrupt": {
+      "system": "MES",
+      "row_grain": "One interruption interval within an individual job; a job may stop more than once.",
+      "rows": 373,
+      "primary_key": [
+        "interrupt_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "vehicle_operation",
+          "pairs": [
+            [
+              "run_id",
+              "run_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "interrupt_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal interruption identifier.",
+          "nullable": false
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES vehicle_operation(run_id)",
+          "definition": "Affected individual job.",
+          "nullable": false
+        },
+        {
+          "name": "paused_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Beginning of the interruption.",
+          "nullable": false
+        },
+        {
+          "name": "resumed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Restart of work after the interruption.",
+          "nullable": true
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Downtime cause: EQUIPMENT or MATERIAL.",
+          "nullable": false
+        }
+      ]
+    },
+    "material_reservation": {
+      "system": "WMS",
+      "row_grain": "One reserved monitored component requirement for a production order.",
+      "rows": 475,
+      "primary_key": [
+        "reservation_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "material_id",
+              "material_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "supply_material_id",
+              "material_id"
+            ]
+          ]
+        },
+        {
+          "target": "production_order",
+          "pairs": [
+            [
+              "prod_id",
+              "prod_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "reservation_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal material reservation identifier.",
+          "nullable": false
+        },
+        {
+          "name": "prod_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES production_order(prod_id)",
+          "definition": "Manufacturing order consuming material.",
+          "nullable": false
+        },
+        {
+          "name": "material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "BOM component requirement before substitution.",
+          "nullable": false
+        },
+        {
+          "name": "supply_material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "Component selected for purchasing and issue. It matches the required material unless a substitute is authorized.",
+          "nullable": false
+        },
+        {
+          "name": "substitution_authorized_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Approval to use a substitute for this reservation. This field is empty when the original material is supplied.",
+          "nullable": true
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+          "definition": "Reserved pieces for the entire order.",
+          "nullable": false
+        },
+        {
+          "name": "reserved_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation time of the material reservation.",
+          "nullable": false
+        },
+        {
+          "name": "allocated_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Point at which stock was allocated to the full reservation after receipt of all purchased quantities.",
+          "nullable": true
+        },
+        {
+          "name": "fulfilled_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Time the net quantity issued to production reached the reserved quantity.",
+          "nullable": true
+        }
+      ]
+    },
+    "purchase_request": {
+      "system": "SCM",
+      "row_grain": "A request to procure part or all of a material reservation. Several requests can cover one reservation, and one request may span several purchase lines.",
+      "rows": 579,
+      "primary_key": [
+        "pr_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "material_reservation",
+          "pairs": [
+            [
+              "reservation_id",
+              "reservation_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "pr_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal requisition identifier.",
+          "nullable": false
+        },
+        {
+          "name": "request_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business requisition number.",
+          "nullable": false
+        },
+        {
+          "name": "reservation_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES material_reservation(reservation_id)",
+          "definition": "Requirement motivating purchase.",
+          "nullable": false
+        },
+        {
+          "name": "requested_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(requested_qty>0)",
+          "definition": "Quantity of this requisition, which may be a portion of the reservation.",
+          "nullable": false
+        }
+      ]
+    },
+    "purchase_order": {
+      "system": "SCM",
+      "row_grain": "One commercial order to a single supplier; contains one or more material lines.",
+      "rows": 404,
+      "primary_key": [
+        "po_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "business_partner",
+          "pairs": [
+            [
+              "supplier_id",
+              "supplier_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal purchasing document identifier.",
+          "nullable": false
+        },
+        {
+          "name": "order_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business purchase order number.",
+          "nullable": false
+        },
+        {
+          "name": "supplier_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES business_partner(supplier_id)",
+          "definition": "Contracted supplier.",
+          "nullable": false
+        },
+        {
+          "name": "issued_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Dispatch of the order to the supplier.",
+          "nullable": true
+        },
+        {
+          "name": "acknowledged_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Supplier acknowledgment of the order.",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Administrative closure of the purchase order after all scheduled receipts.",
+          "nullable": true
+        }
+      ]
+    },
+    "purchase_item": {
+      "system": "SCM",
+      "row_grain": "One material line on a purchase document for a quantity of an approved requisition. Several supplier lines may fulfill one requisition.",
+      "rows": 676,
+      "primary_key": [
+        "po_id",
+        "line_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "material_id",
+              "material_id"
+            ]
+          ]
+        },
+        {
+          "target": "purchase_order",
+          "pairs": [
+            [
+              "po_id",
+              "po_id"
+            ]
+          ]
+        },
+        {
+          "target": "purchase_request",
+          "pairs": [
+            [
+              "pr_id",
+              "pr_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES purchase_order(po_id)",
+          "definition": "Parent purchasing document.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Position within purchase order.",
+          "nullable": false
+        },
+        {
+          "name": "pr_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES purchase_request(pr_id)",
+          "definition": "Originating requisition; multiple purchase lines can serve the same requisition.",
+          "nullable": false
+        },
+        {
+          "name": "material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "Ordered material.",
+          "nullable": false
+        },
+        {
+          "name": "ordered_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(ordered_qty>0)",
+          "definition": "Ordered pieces.",
+          "nullable": false
+        },
+        {
+          "name": "entered_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation time of the line on the purchase order.",
+          "nullable": false
+        },
+        {
+          "name": "confirmed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Supplier confirmation of this purchase line.",
+          "nullable": true
+        }
+      ]
+    },
+    "purchase_schedule": {
+      "system": "SCM",
+      "row_grain": "One scheduled delivery quantity and date for a purchase line; a line can have multiple schedules.",
+      "rows": 845,
+      "primary_key": [
+        "po_id",
+        "line_no",
+        "schedule_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "purchase_item",
+          "pairs": [
+            [
+              "po_id",
+              "po_id"
+            ],
+            [
+              "line_no",
+              "line_no"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Parent purchase document.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Parent purchasing line.",
+          "nullable": false
+        },
+        {
+          "name": "schedule_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Schedule sequence within line.",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+          "definition": "Pieces assigned to this delivery schedule.",
+          "nullable": false
+        },
+        {
+          "name": "agreed_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Agreement on the delivery commitment.",
+          "nullable": false
+        },
+        {
+          "name": "promised_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Delivery date and time promised by the supplier.",
+          "nullable": false
+        },
+        {
+          "name": "expected_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Most recent estimate of arrival.",
+          "nullable": false
+        }
+      ]
+    },
+    "supplier_shipment": {
+      "system": "SCM",
+      "row_grain": "One inbound dispatch by one supplier to a receiving plant; may consolidate several scheduled lines.",
+      "rows": 737,
+      "primary_key": [
+        "inbound_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "business_partner",
+          "pairs": [
+            [
+              "supplier_id",
+              "supplier_id"
+            ]
+          ]
+        },
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "plant_id",
+              "plant_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "inbound_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal inbound shipment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "shipment_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business supplier dispatch reference.",
+          "nullable": false
+        },
+        {
+          "name": "supplier_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES business_partner(supplier_id)",
+          "definition": "Dispatching supplier.",
+          "nullable": false
+        },
+        {
+          "name": "plant_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(plant_id)",
+          "definition": "Receiving manufacturing site.",
+          "nullable": false
+        },
+        {
+          "name": "packed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Completion of shipment preparation at the supplier.",
+          "nullable": true
+        },
+        {
+          "name": "departed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Departure from the supplier's premises.",
+          "nullable": true
+        },
+        {
+          "name": "arrived_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Arrival at the receiving site's gate.",
+          "nullable": true
+        }
+      ]
+    },
+    "supplier_shipment_item": {
+      "system": "SCM",
+      "row_grain": "One quantity of a delivery schedule assigned to an inbound shipment.",
+      "rows": 903,
+      "primary_key": [
+        "inbound_line_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "purchase_schedule",
+          "pairs": [
+            [
+              "po_id",
+              "po_id"
+            ],
+            [
+              "line_no",
+              "line_no"
+            ],
+            [
+              "schedule_no",
+              "schedule_no"
+            ]
+          ]
+        },
+        {
+          "target": "supplier_shipment",
+          "pairs": [
+            [
+              "inbound_id",
+              "inbound_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "inbound_line_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal shipment-line identifier.",
+          "nullable": false
+        },
+        {
+          "name": "inbound_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES supplier_shipment(inbound_id)",
+          "definition": "Physical inbound shipment.",
+          "nullable": false
+        },
+        {
+          "name": "po_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Purchase document being delivered.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Purchase line being delivered.",
+          "nullable": false
+        },
+        {
+          "name": "schedule_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Delivery schedule being fulfilled.",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+          "definition": "Pieces on the shipment line.",
+          "nullable": false
+        },
+        {
+          "name": "packed_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Packing time for the contents of this shipment line.",
+          "nullable": false
+        },
+        {
+          "name": "loaded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Loading time for this line at the supplier.",
+          "nullable": true
+        }
+      ]
+    },
+    "receipt": {
+      "system": "WMS",
+      "row_grain": "A receiving record for one inbound shipment line. An inbound line has at most one such record. A purchase line can have several receipts.",
+      "rows": 896,
+      "primary_key": [
+        "receipt_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "dock_id",
+              "warehouse_id"
+            ]
+          ]
+        },
+        {
+          "target": "supplier_shipment_item",
+          "pairs": [
+            [
+              "inbound_line_id",
+              "inbound_line_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "receipt_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal receiving transaction identifier.",
+          "nullable": false
+        },
+        {
+          "name": "inbound_line_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES supplier_shipment_item(inbound_line_id)",
+          "definition": "Inbound line physically received.",
+          "nullable": false
+        },
+        {
+          "name": "dock_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(warehouse_id)",
+          "definition": "Destination receiving dock.",
+          "nullable": false
+        },
+        {
+          "name": "received_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(received_qty>0)",
+          "definition": "Pieces physically received and accepted.",
+          "nullable": false
+        },
+        {
+          "name": "unloaded_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Completion of unloading for this inbound line.",
+          "nullable": false
+        },
+        {
+          "name": "counted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Verification of the received quantity.",
+          "nullable": true
+        },
+        {
+          "name": "posted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Posting of the goods receipt to inventory.",
+          "nullable": true
+        },
+        {
+          "name": "received_message_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Arrival of the message at the inventory interface.",
+          "nullable": true
+        }
+      ]
+    },
+    "material_movement": {
+      "system": "WMS",
+      "row_grain": "One physical inventory transfer or issue/return for a received lot and reservation.",
+      "rows": 2842,
+      "primary_key": [
+        "movement_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "material_reservation",
+          "pairs": [
+            [
+              "reservation_id",
+              "reservation_id"
+            ]
+          ]
+        },
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "from_location_id",
+              "warehouse_id"
+            ]
+          ]
+        },
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "to_location_id",
+              "warehouse_id"
+            ]
+          ]
+        },
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "material_id",
+              "material_id"
+            ]
+          ]
+        },
+        {
+          "target": "receipt",
+          "pairs": [
+            [
+              "receipt_id",
+              "receipt_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "movement_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal movement transaction identifier.",
+          "nullable": false
+        },
+        {
+          "name": "receipt_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES receipt(receipt_id)",
+          "definition": "Originating received lot from which pieces are drawn.",
+          "nullable": false
+        },
+        {
+          "name": "reservation_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES material_reservation(reservation_id)",
+          "definition": "Manufacturing requirement served by the movement.",
+          "nullable": false
+        },
+        {
+          "name": "material_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(material_id)",
+          "definition": "Moved component.",
+          "nullable": false
+        },
+        {
+          "name": "from_location_id",
+          "type": "TEXT",
+          "declaration": "TEXT REFERENCES operating_location(warehouse_id)",
+          "definition": "Source warehouse location; null for return from production.",
+          "nullable": true
+        },
+        {
+          "name": "to_location_id",
+          "type": "TEXT",
+          "declaration": "TEXT REFERENCES operating_location(warehouse_id)",
+          "definition": "Destination warehouse location; null for issue into production.",
+          "nullable": true
+        },
+        {
+          "name": "movement_type",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(movement_type IN (311,901,261,262))",
+          "definition": "Local inventory codes are 311 (putaway from receiving to storage), 901 (replenishment from storage to the line), 261 (issue to production) and 262 (return to line-side stock). Code 901 is specific to this manufacturer.",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
+          "definition": "Absolute pieces moved; direction follows category.",
+          "nullable": false
+        },
+        {
+          "name": "moved_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Physical movement of the material.",
+          "nullable": false
+        },
+        {
+          "name": "posted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Posting time of the inventory transaction in the system.",
+          "nullable": true
+        }
+      ]
+    },
+    "inspection_lot": {
+      "system": "QMS",
+      "row_grain": "A final inspection lot for one vehicle. A vehicle has at most one final lot, which may include repeated checks.",
+      "rows": 698,
+      "primary_key": [
+        "lot_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "vehicle",
+          "pairs": [
+            [
+              "vehicle_id",
+              "vehicle_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "lot_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal inspection lot identifier.",
+          "nullable": false
+        },
+        {
+          "name": "lot_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business quality lot number.",
+          "nullable": false
+        },
+        {
+          "name": "vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES vehicle(vehicle_id)",
+          "definition": "Vehicle subject to final quality inspection.",
+          "nullable": false
+        }
+      ]
+    },
+    "inspection_result": {
+      "system": "QMS",
+      "row_grain": "One result for a specific check attempt within an inspection lot.",
+      "rows": 1607,
+      "primary_key": [
+        "result_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "inspection_lot",
+          "pairs": [
+            [
+              "lot_id",
+              "lot_id"
+            ]
+          ]
+        },
+        {
+          "target": "rework_order",
+          "pairs": [
+            [
+              "rework_id",
+              "rework_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "result_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal check result identifier.",
+          "nullable": false
+        },
+        {
+          "name": "lot_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES inspection_lot(lot_id)",
+          "definition": "Inspection lot being tested.",
+          "nullable": false
+        },
+        {
+          "name": "test_code",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(test_code IN ('VISUAL','ELECTRICAL'))",
+          "definition": "Check performed.",
+          "nullable": false
+        },
+        {
+          "name": "attempt_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(attempt_no>=1)",
+          "definition": "Attempt sequence for this check; 1 denotes first inspection.",
+          "nullable": false
+        },
+        {
+          "name": "rework_id",
+          "type": "TEXT",
+          "declaration": "TEXT REFERENCES rework_order(rework_id)",
+          "definition": "Rework whose outcome is being retested; null for the initial check.",
+          "nullable": true
+        },
+        {
+          "name": "result_class",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(result_class IN ('I-A','I-R','R-A','R-R'))",
+          "definition": "I-A and I-R indicate acceptance and rejection on the initial check. R-A and R-R indicate acceptance and rejection on a repeat check.",
+          "nullable": false
+        },
+        {
+          "name": "tested_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Time the outcome of the check was determined.",
+          "nullable": false
+        },
+        {
+          "name": "recorded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Time the inspection system recorded the result.",
+          "nullable": true
+        }
+      ]
+    },
+    "rework_order": {
+      "system": "QMS",
+      "row_grain": "A corrective work order raised in response to a failed check.",
+      "rows": 177,
+      "primary_key": [
+        "rework_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "inspection_result",
+          "pairs": [
+            [
+              "failed_result_id",
+              "result_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "rework_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal rework identifier.",
+          "nullable": false
+        },
+        {
+          "name": "rework_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business corrective work reference.",
+          "nullable": false
+        },
+        {
+          "name": "failed_result_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE REFERENCES inspection_result(result_id)",
+          "definition": "Original failed check that prompted corrective work.",
+          "nullable": false
+        },
+        {
+          "name": "requested_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Submission of the request for corrective work.",
+          "nullable": false
+        },
+        {
+          "name": "authorized_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Authorization of the corrective work.",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Closure of the rework order after a successful retest.",
+          "nullable": true
+        }
+      ]
+    },
+    "rework_execution": {
+      "system": "MES",
+      "row_grain": "A single attempt to carry out an authorized rework order. A failed retest can lead to another attempt.",
+      "rows": 215,
+      "primary_key": [
+        "rework_run_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "wc_id",
+              "wc_id"
+            ]
+          ]
+        },
+        {
+          "target": "rework_order",
+          "pairs": [
+            [
+              "rework_id",
+              "rework_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "rework_run_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal corrective work execution identifier.",
+          "nullable": false
+        },
+        {
+          "name": "rework_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES rework_order(rework_id)",
+          "definition": "Authorized corrective work order; repeated work attempts may occur before successful retest.",
+          "nullable": false
+        },
+        {
+          "name": "wc_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(wc_id)",
+          "definition": "Responsible work center.",
+          "nullable": false
+        }
+      ]
+    },
+    "outbound_shipment": {
+      "system": "Logistics",
+      "row_grain": "One transport consignment to a particular dealer; a dealer order can be split across consignments.",
+      "rows": 298,
+      "primary_key": [
+        "outbound_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "business_partner",
+          "pairs": [
+            [
+              "dealer_id",
+              "dealer_id"
+            ]
+          ]
+        },
+        {
+          "target": "operating_location",
+          "pairs": [
+            [
+              "plant_id",
+              "plant_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "outbound_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal outbound shipment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "shipment_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business transport document reference.",
+          "nullable": false
+        },
+        {
+          "name": "plant_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES operating_location(plant_id)",
+          "definition": "Origin manufacturing site.",
+          "nullable": false
+        },
+        {
+          "name": "dealer_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES business_partner(dealer_id)",
+          "definition": "Destination dealership.",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Creation of the outbound shipment document.",
+          "nullable": false
+        },
+        {
+          "name": "carrier_assigned_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Assignment of a carrier to the consignment.",
+          "nullable": true
+        },
+        {
+          "name": "planned_departure_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Departure shown on the transport schedule.",
+          "nullable": false
+        },
+        {
+          "name": "departed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Departure of the loaded consignment from the plant.",
+          "nullable": true
+        },
+        {
+          "name": "arrived_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Arrival of the consignment at the dealership.",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Closure of the transport document after unloading.",
+          "nullable": true
+        }
+      ]
+    },
+    "shipment_vehicle": {
+      "system": "Logistics",
+      "row_grain": "Assignment of one vehicle to an outbound shipment.",
+      "rows": 695,
+      "primary_key": [
+        "shipment_vehicle_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "outbound_shipment",
+          "pairs": [
+            [
+              "outbound_id",
+              "outbound_id"
+            ]
+          ]
+        },
+        {
+          "target": "vehicle",
+          "pairs": [
+            [
+              "vehicle_id",
+              "vehicle_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "shipment_vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal transport assignment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "outbound_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES outbound_shipment(outbound_id)",
+          "definition": "Physical transport consignment.",
+          "nullable": false
+        },
+        {
+          "name": "vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE REFERENCES vehicle(vehicle_id)",
+          "definition": "Individual transported vehicle.",
+          "nullable": false
+        },
+        {
+          "name": "assigned_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Time the vehicle was assigned to this shipment.",
+          "nullable": false
+        },
+        {
+          "name": "loaded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Loading of this vehicle onto the transport.",
+          "nullable": true
+        },
+        {
+          "name": "unloaded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Unloading of this vehicle at the dealership.",
+          "nullable": true
+        }
+      ]
+    },
+    "delivery_document": {
+      "system": "Logistics",
+      "row_grain": "One commercial delivery document for a sales order carried on a particular outbound consignment; its items are individual vehicle deliveries.",
+      "rows": 301,
+      "primary_key": [
+        "delivery_doc_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "outbound_shipment",
+          "pairs": [
+            [
+              "outbound_id",
+              "outbound_id"
+            ]
+          ]
+        },
+        {
+          "target": "sales_order",
+          "pairs": [
+            [
+              "so_id",
+              "so_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "delivery_doc_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal delivery document identity.",
+          "nullable": false
+        },
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES sales_order(so_id)",
+          "definition": "Sales order fulfilled by this document.",
+          "nullable": false
+        },
+        {
+          "name": "outbound_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES outbound_shipment(outbound_id)",
+          "definition": "Transport consignment carrying the document items.",
+          "nullable": false
+        },
+        {
+          "name": "issued_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Issue of the commercial delivery document before departure.",
+          "nullable": false
+        },
+        {
+          "name": "accepted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Dealer acknowledgment of all items on the delivery document.",
+          "nullable": true
+        }
+      ]
+    },
+    "delivery": {
+      "system": "Logistics",
+      "row_grain": "A commercial delivery line for a vehicle on an outbound shipment. A transport assignment has at most one such line. The dealer accepts the vehicle separately from the handover to the customer.",
+      "rows": 694,
+      "primary_key": [
+        "delivery_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "delivery_document",
+          "pairs": [
+            [
+              "delivery_doc_id",
+              "delivery_doc_id"
+            ]
+          ]
+        },
+        {
+          "target": "shipment_vehicle",
+          "pairs": [
+            [
+              "shipment_vehicle_id",
+              "shipment_vehicle_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "delivery_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal delivery item identifier.",
+          "nullable": false
+        },
+        {
+          "name": "delivery_doc_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES delivery_document(delivery_doc_id)",
+          "definition": "Commercial delivery document owning this item.",
+          "nullable": false
+        },
+        {
+          "name": "shipment_vehicle_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES shipment_vehicle(shipment_vehicle_id)",
+          "definition": "Vehicle transport assignment leading to delivery.",
+          "nullable": false
+        },
+        {
+          "name": "dealer_accepted_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Dealer acceptance of the unloaded vehicle.",
+          "nullable": true
+        },
+        {
+          "name": "prepared_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Completion of preparation for customer delivery.",
+          "nullable": true
+        },
+        {
+          "name": "customer_handover_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Handover of the vehicle to the purchasing customer.",
+          "nullable": true
+        },
+        {
+          "name": "recorded_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Entry of the handover in the delivery system.",
+          "nullable": true
+        }
+      ]
+    },
+    "job_dispatch": {
+      "system": "MES",
+      "row_grain": "A job assignment to a team at the work center. Reassigning the job before work begins creates a separate entry.",
+      "rows": 2997,
+      "primary_key": [
+        "run_id",
+        "dispatch_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "vehicle_operation",
+          "pairs": [
+            [
+              "run_id",
+              "run_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES vehicle_operation(run_id)",
+          "definition": "Individual manufacturing job being dispatched.",
+          "nullable": false
+        },
+        {
+          "name": "dispatch_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(dispatch_no>0)",
+          "definition": "Dispatch sequence within the job.",
+          "nullable": false
+        },
+        {
+          "name": "team_code",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Team identifier within the work center. Several teams may share a work center.",
+          "nullable": false
+        },
+        {
+          "name": "assigned_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Dispatch time of the job to this team.",
+          "nullable": false
+        }
+      ]
+    },
+    "sales_order_status": {
+      "system": "ERP",
+      "row_grain": "A status entry in the sales order journal. A code can recur at different positions in the journal.",
+      "rows": 905,
+      "primary_key": [
+        "so_id",
+        "entry_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "sales_order",
+          "pairs": [
+            [
+              "so_id",
+              "so_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES sales_order(so_id)",
+          "definition": "Sales order to which the entry belongs.",
+          "nullable": false
+        },
+        {
+          "name": "entry_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(entry_no>0)",
+          "definition": "Position within the order journal. The numbering can differ from the order of the changes.",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(status IN ('OPEN', 'CNF', 'CLSD','CANCEL'))",
+          "definition": "OPEN denotes order opening on receipt of demand, CNF commercial confirmation, CANCEL cancellation of all lines and CLSD administrative closure.",
+          "nullable": false
+        },
+        {
+          "name": "occurred_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Business time at which the sales order changed status.",
+          "nullable": false
+        }
+      ]
+    },
+    "purchase_request_status": {
+      "system": "SCM",
+      "row_grain": "A status entry for one purchase request. The same request can be resubmitted following rejection.",
+      "rows": 1824,
+      "primary_key": [
+        "pr_id",
+        "entry_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "purchase_request",
+          "pairs": [
+            [
+              "pr_id",
+              "pr_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "pr_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES purchase_request(pr_id)",
+          "definition": "Purchase request to which the entry belongs.",
+          "nullable": false
+        },
+        {
+          "name": "entry_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(entry_no>0)",
+          "definition": "Journal position within the request. The sequence can differ from the timing of the status changes.",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(status IN ('SUB', 'APV', 'CONV','REJ'))",
+          "definition": "SUB denotes submission, APV approval, REJ return without approval and CONV conversion to a purchasing commitment.",
+          "nullable": false
+        },
+        {
+          "name": "occurred_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Effective time of the change in requisition status.",
+          "nullable": false
+        }
+      ]
+    },
+    "inspection_lot_status": {
+      "system": "QMS",
+      "row_grain": "An entry in the status history of a final inspection lot. A status can occur more than once.",
+      "rows": 2787,
+      "primary_key": [
+        "lot_id",
+        "entry_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "inspection_lot",
+          "pairs": [
+            [
+              "lot_id",
+              "lot_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "lot_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES inspection_lot(lot_id)",
+          "definition": "Inspection lot covered by the entry.",
+          "nullable": false
+        },
+        {
+          "name": "entry_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(entry_no>0)",
+          "definition": "Position in the lot journal. This number does not guarantee chronological order.",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(status IN ('OPEN', 'INSP', 'ACC', 'REL'))",
+          "definition": "OPEN means the lot was opened, INSP that inspection began, ACC that the lot was accepted and REL that quality control released the vehicle for shipping.",
+          "nullable": false
+        },
+        {
+          "name": "occurred_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Time the inspection lot entered this status.",
+          "nullable": false
+        }
+      ]
+    },
+    "rework_job_history": {
+      "system": "MES",
+      "row_grain": "A journal entry for one attempt at corrective work. Separate entries may carry the same job code.",
+      "rows": 645,
+      "primary_key": [
+        "rework_run_id",
+        "entry_no"
+      ],
+      "foreign_keys": [
+        {
+          "target": "rework_execution",
+          "pairs": [
+            [
+              "rework_run_id",
+              "rework_run_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "rework_run_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES rework_execution(rework_run_id)",
+          "definition": "Rework attempt to which this entry belongs.",
+          "nullable": false
+        },
+        {
+          "name": "entry_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(entry_no>0)",
+          "definition": "Position within the rework journal. Journal numbering need not follow the timing of the work.",
+          "nullable": false
+        },
+        {
+          "name": "job_code",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(job_code IN ('ST', 'CO', 'RP'))",
+          "definition": "ST denotes the start of corrective work, CO its completion and RP submission of the work report.",
+          "nullable": false
+        },
+        {
+          "name": "occurred_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Time the work or reporting action took place.",
+          "nullable": false
+        }
+      ]
+    },
+    "sales_amendment": {
+      "system": "ERP",
+      "row_grain": "One quantity amendment to a sales line before acceptance; multiple amendments may occur.",
+      "rows": 121,
+      "primary_key": [
+        "amendment_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "sales_item",
+          "pairs": [
+            [
+              "so_id",
+              "so_id"
+            ],
+            [
+              "line_no",
+              "line_no"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "amendment_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal amendment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "so_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Sales document containing the amended line.",
+          "nullable": false
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL",
+          "definition": "Amended line position.",
+          "nullable": false
+        },
+        {
+          "name": "changed_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Acceptance time of the change to the sales line.",
+          "nullable": false
+        },
+        {
+          "name": "previous_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(previous_qty>0)",
+          "definition": "Quantity before amendment.",
+          "nullable": false
+        },
+        {
+          "name": "new_qty",
+          "type": "INTEGER",
+          "declaration": "INTEGER NOT NULL CHECK(new_qty>=0)",
+          "definition": "Quantity after amendment; zero for cancellation.",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Demand adjustment or cancellation reason. Local values: CANCELLED, QUANTITY_CHANGE.",
+          "nullable": false
+        }
+      ]
+    },
+    "plan_revision": {
+      "system": "ERP",
+      "row_grain": "One recorded schedule amendment for a production plan.",
+      "rows": 17,
+      "primary_key": [
+        "plan_revision_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "production_plan",
+          "pairs": [
+            [
+              "plan_id",
+              "plan_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "plan_revision_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal planning amendment identifier.",
+          "nullable": false
+        },
+        {
+          "name": "plan_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES production_plan(plan_id)",
+          "definition": "Plan being amended.",
+          "nullable": false
+        },
+        {
+          "name": "revised_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Decision time for the schedule change.",
+          "nullable": false
+        },
+        {
+          "name": "old_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Start scheduled before the change.",
+          "nullable": false
+        },
+        {
+          "name": "new_start_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Start scheduled under the revised plan.",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Reason for schedule change. Local values: SUPPLY_DELAY, CAPACITY_ADJUSTMENT.",
+          "nullable": false
+        }
+      ]
+    },
+    "engineering_change": {
+      "system": "PLM",
+      "row_grain": "One proposed modification to a model specification, with its decision and implementation milestones.",
+      "rows": 48,
+      "primary_key": [
+        "change_id"
+      ],
+      "foreign_keys": [
+        {
+          "target": "product_catalog",
+          "pairs": [
+            [
+              "model_id",
+              "model_id"
+            ]
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "name": "change_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL PRIMARY KEY",
+          "definition": "Internal change identifier.",
+          "nullable": false
+        },
+        {
+          "name": "change_no",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL UNIQUE",
+          "definition": "Business engineering change number.",
+          "nullable": false
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL REFERENCES product_catalog(model_id)",
+          "definition": "Model affected by the change.",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Business motivation for the modification. Local values: SUPPLIER_CHANGE, RELIABILITY, DESIGN_OPTIMIZATION, COST_REVIEW.",
+          "nullable": false
+        },
+        {
+          "name": "requested_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Submission time of the proposed engineering change.",
+          "nullable": false
+        },
+        {
+          "name": "reviewed_at",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL",
+          "definition": "Completion of the technical review.",
+          "nullable": false
+        },
+        {
+          "name": "approved_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Approval time of the proposal. Empty for a rejected change.",
+          "nullable": true
+        },
+        {
+          "name": "rejected_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Rejection of the proposal, if applicable.",
+          "nullable": true
+        },
+        {
+          "name": "implemented_at",
+          "type": "TEXT",
+          "declaration": "TEXT",
+          "definition": "Release of the approved change for production use. Empty for a rejected change.",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "declaration": "TEXT NOT NULL CHECK(status IN ('IMPLEMENTED','REJECTED'))",
+          "definition": "Current terminal decision state.",
+          "nullable": false
+        }
+      ]
+    }
+  }
+}
