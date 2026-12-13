@@ -27,7 +27,22 @@
   "publication": {
     "status": "FROZEN_PUBLIC_MODEL_INPUTS_DD_NEUTRAL_V1",
     "public_archive_present": false,
-    "public_database_present": true
+    "public_database_present": true,
+    "public_gold_present": true
+  },
+  "gold": {
+    "path": "gold/",
+    "role": "evaluator_only",
+    "model_input": false,
+    "retrieval": false,
+    "scenario_event_log_pattern": "gold/{scenario_id}/event_log.csv",
+    "request_gold_mapping": "gold/request_gold_index.csv",
+    "checksums": "gold/SHA256SUMS.txt",
+    "checksums_sha256": "da806b6d8c5cfad6d8938b4b3d83f7b817690dc1a7bef74a90a93fc79cacd9ca",
+    "scenarios": 70,
+    "requests": 120,
+    "scenario_event_rows": 878959,
+    "request_weighted_event_rows": 1368198
   },
   "database": {
     "path": "databases/L23/database.sqlite",

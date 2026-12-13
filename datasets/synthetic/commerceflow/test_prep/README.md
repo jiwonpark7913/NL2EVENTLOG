@@ -23,16 +23,20 @@ Synthetic e-commerce order-to-fulfillment operations: customer and seller onboar
 | [schema.sql](databases/L23/schema.sql) | SQLite DDL |
 | [schema_constraints.json](databases/L23/schema_constraints.json) | Physical constraints |
 | [CommerceFlow_R23_Queries_Only.csv](CommerceFlow_R23_Queries_Only.csv) | 120 requests; send only query text |
-| [release.json](release.json) | Frozen input identity and validation status |
-| [SHA256SUMS.txt](SHA256SUMS.txt) | Frozen model input hashes |
 
-Run `sha256sum --check SHA256SUMS.txt` from this directory. The DB, schema, constraints and DD are unchanged from the preceding public candidate. Two request texts and two request-type labels were revised following independent semantic review. The final cohort is 77 EE, 23 EI, 20 IE. Use the CSV `query_type` field, not stable ID suffixes, for mode analysis.
+Verify the model-facing files against [SHA256SUMS.txt](SHA256SUMS.txt) with `sha256sum --check SHA256SUMS.txt` from this directory. [release.json](release.json) records the frozen input identities, Gold publication, and validation status. The DB, schema, constraints and DD are unchanged from the preceding public candidate. Two request texts and two request-type labels were revised following independent semantic review. The final cohort is 77 EE, 23 EI, 20 IE. Use the CSV `query_type` field, not stable ID suffixes, for mode analysis.
 
 ## Validation and experiment readiness
 
-Independent semantic review and adjudication are complete. The matching private evaluator passed all 70 scenario and 120 request reference replays and physical/joint self-matches. The evaluator remains separately distributed; no reference extraction knowledge or Gold is included here.
+Independent semantic review and adjudication are complete. The matching private evaluator passed all 70 scenario and 120 request reference replays and physical/joint self-matches. The private evaluator remains separately distributed.
 
 Offline Native 1.2.5.dev9 controls matched 115 of 120 requests. The public-only smoke test encountered a context-length limit during EEG construction. These are method/runtime limitations, not dataset defects. Dataset freeze is independent of experiment readiness; the full cohort is retained. The method and scorer remain unchanged. Build failures and unexecuted requests must be recorded separately from executed request outcomes.
+
+## Public Gold for evaluation
+
+[Gold event logs](gold/README.md) cover 70 scenarios with 878,959 events. The [Request–Gold mapping](gold/request_gold_index.csv) links 120 requests to those logs, for 1,368,198 events when counted once per request. Verify the files with `cd gold && sha256sum --check SHA256SUMS.txt`.
+
+Use only the model-facing files listed above for experiment inputs and retrieval. Keep the entire `gold/` directory outside prompts, model and worker file allowlists, and all retrieval corpora and indexes. Make Gold available to the evaluator only, and restrict model and retrieval workers to an isolated snapshot of the listed files.
 
 ## Dictionary revision
 
