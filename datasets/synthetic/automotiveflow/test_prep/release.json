@@ -15,10 +15,10 @@
     "bytes": 4149248,
     "sha256": "3b74422f21ff6ba4910dc37a2307edf7391a1426583a960466ebe2859e282070"
   },
-  "dictionary_edition": "Automotive_vf",
+  "dictionary_edition": "Automotive_vf-mixed-clock-v1",
   "model_files_sha256": {
     "model_facing/database.sqlite": "3b74422f21ff6ba4910dc37a2307edf7391a1426583a960466ebe2859e282070",
-    "model_facing/data_dictionary.json": "ca0e1700796973923e4f6ebe8fa1896e857b7981d47d81f61cdc43e2df95f78a",
+    "model_facing/data_dictionary.json": "5ca913ae4bbfcbb14335c933e8cbe20e0d27a467d7faa34e75639aeda534b6ef",
     "model_facing/schema.sql": "41a94d24c91c866a064da65bfed038e153a4fadfaf0016d0b1e67a0c5b12f798",
     "queries/requests.jsonl": "9887cb153f2f03cbb201f3706abbe2ab09665088496a7e5c49da33692fd6e1fb",
     "queries/requests.csv": "3e3ec298982eeae25ac60729c4f4efc743e58b36f3f43d451b796c28c3a64b66"
@@ -41,5 +41,21 @@
   "preparation_version": "test_prep",
   "preparation_source_commit": "7b08066d02452e832f0aabac6b2f5798ffa0d295",
   "preparation_status": "PENDING_FINAL_SEMANTIC_AND_EVALUATOR_VALIDATION",
-  "preparation_original_release": "Reduced-50"
+  "preparation_original_release": "Reduced-50",
+  "dd_revision": {
+    "id": "Automotive_vf-mixed-clock-v1",
+    "date": "2026-12-13",
+    "previous_edition": "Automotive_vf",
+    "source_commit": "43f74670f0fc8c03fe4aedc8f6a42ac853d4de6e",
+    "previous_dd_sha256": "ca0e1700796973923e4f6ebe8fa1896e857b7981d47d81f61cdc43e2df95f78a",
+    "current_dd_sha256": "5ca913ae4bbfcbb14335c933e8cbe20e0d27a467d7faa34e75639aeda534b6ef",
+    "source_population": "76 archived timestamp definitions beginning with Actual; not a count of all timestamp fields",
+    "actual_restored": 20,
+    "semantic_clarification_without_actual": 25,
+    "unchanged_varied_wording": 31,
+    "description_changes": 45,
+    "change_log": "DD_CHANGES.json",
+    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; JSON_MD_AGREEMENT_FOR_EDITED_FIELDS_PASS; SEMANTIC_REVIEW_AND_MODEL_REGRESSION_NOT_RUN",
+    "selection_policy": "Describe business milestones and distinct physical, administrative, and system-recording times in natural language. Do not provide extraction instructions. No selection based on observed model performance."
+  }
 }

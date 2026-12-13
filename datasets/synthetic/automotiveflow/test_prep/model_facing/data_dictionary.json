@@ -364,14 +364,14 @@
           "name": "reported_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Submission time of the production report.",
+          "definition": "When the production report was submitted; the submission and the completion of the work are separate milestones.",
           "nullable": false
         },
         {
           "name": "posted_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Time the system posted the report successfully.",
+          "definition": "Timestamp of successful posting of the production report in the system.",
           "nullable": true
         }
       ]
@@ -725,7 +725,7 @@
           "name": "accepted_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Acceptance of the line into demand planning. Cancelled lines have no acceptance time.",
+          "definition": "When this sales line was accepted into demand planning; cancelled lines have no acceptance time.",
           "nullable": true
         },
         {
@@ -811,7 +811,7 @@
           "name": "released_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Release of the plan to manufacturing planning.",
+          "definition": "When the production plan was released to manufacturing planning.",
           "nullable": true
         },
         {
@@ -911,7 +911,7 @@
           "name": "released_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Authorization to begin work on the order.",
+          "definition": "Actual time of authorization to begin work on the order.",
           "nullable": true
         },
         {
@@ -932,21 +932,21 @@
           "name": "actual_start_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Start of the first operation on any vehicle in the batch.",
+          "definition": "Actual start time of the first operation on any vehicle in the batch.",
           "nullable": true
         },
         {
           "name": "actual_finish_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Completion of the last manufacturing operation in the batch.",
+          "definition": "Actual completion time of the last manufacturing operation in the batch, distinct from quality release.",
           "nullable": true
         },
         {
           "name": "closed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Administrative closure of the order after production and final quality clearance.",
+          "definition": "When the order was administratively closed following manufacturing and final quality clearance.",
           "nullable": true
         }
       ]
@@ -1012,7 +1012,7 @@
           "name": "instructed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Issue time of the work instruction for this batch operation.",
+          "definition": "Time the work instruction for this batch operation was issued.",
           "nullable": true
         },
         {
@@ -1089,7 +1089,7 @@
           "name": "completed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Completion of all manufacturing operations on this vehicle.",
+          "definition": "When the final manufacturing operation on this individual vehicle was completed.",
           "nullable": true
         }
       ]
@@ -1165,7 +1165,7 @@
           "name": "confirmed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Confirmation time of the vehicle allocation.",
+          "definition": "Timestamp at which the vehicle's allocation to the sales line was confirmed.",
           "nullable": true
         }
       ]
@@ -1234,14 +1234,14 @@
           "name": "started_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Start of work on this vehicle at the assigned operation.",
+          "definition": "Actual start of work on this vehicle at the assigned operation.",
           "nullable": true
         },
         {
           "name": "finished_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "End of work on this vehicle at the assigned operation.",
+          "definition": "Actual end of work on this vehicle at the assigned operation.",
           "nullable": true
         },
         {
@@ -1290,14 +1290,14 @@
           "name": "paused_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Beginning of the interruption.",
+          "definition": "Actual onset of the work interruption.",
           "nullable": false
         },
         {
           "name": "resumed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Restart of work after the interruption.",
+          "definition": "Actual time work restarted after the interruption.",
           "nullable": true
         },
         {
@@ -1378,7 +1378,7 @@
           "name": "substitution_authorized_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Approval to use a substitute for this reservation. This field is empty when the original material is supplied.",
+          "definition": "When the use of an approved interchangeable component was authorized for this reservation. Empty when the original component is supplied.",
           "nullable": true
         },
         {
@@ -1399,14 +1399,14 @@
           "name": "allocated_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Point at which stock was allocated to the full reservation after receipt of all purchased quantities.",
+          "definition": "Time at which stock was allocated to the entire reservation, after receipt of all quantities purchased for it.",
           "nullable": true
         },
         {
           "name": "fulfilled_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Time the net quantity issued to production reached the reserved quantity.",
+          "definition": "The point in time when net material issued to production reached the full reserved quantity.",
           "nullable": true
         }
       ]
@@ -1504,21 +1504,21 @@
           "name": "issued_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Dispatch of the order to the supplier.",
+          "definition": "Time the purchase order was sent to the supplier.",
           "nullable": true
         },
         {
           "name": "acknowledged_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Supplier acknowledgment of the order.",
+          "definition": "When the supplier acknowledged the purchase order.",
           "nullable": true
         },
         {
           "name": "closed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Administrative closure of the purchase order after all scheduled receipts.",
+          "definition": "Timestamp of administrative closure of the purchase order after all scheduled receipts.",
           "nullable": true
         }
       ]
@@ -1607,7 +1607,7 @@
           "name": "confirmed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Supplier confirmation of this purchase line.",
+          "definition": "Time at which the supplier confirmed this purchasing line.",
           "nullable": true
         }
       ]
@@ -1669,7 +1669,7 @@
           "name": "agreed_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Agreement on the delivery commitment.",
+          "definition": "Actual time of agreement on the delivery commitment.",
           "nullable": false
         },
         {
@@ -1755,14 +1755,14 @@
           "name": "departed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Departure from the supplier's premises.",
+          "definition": "Actual departure time from the supplier's premises.",
           "nullable": true
         },
         {
           "name": "arrived_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Arrival at the receiving site's gate.",
+          "definition": "Actual arrival time at the receiving site's gate.",
           "nullable": true
         }
       ]
@@ -1921,7 +1921,7 @@
           "name": "unloaded_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Completion of unloading for this inbound line.",
+          "definition": "Actual completion time of unloading for this inbound line.",
           "nullable": false
         },
         {
@@ -1935,14 +1935,14 @@
           "name": "posted_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Posting of the goods receipt to inventory.",
+          "definition": "Actual posting time of the goods receipt to inventory.",
           "nullable": true
         },
         {
           "name": "received_message_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Arrival of the message at the inventory interface.",
+          "definition": "Time the upstream message reached the inventory interface, which is a separate step from unloading the goods.",
           "nullable": true
         }
       ]
@@ -2062,14 +2062,14 @@
           "name": "moved_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Physical movement of the material.",
+          "definition": "Actual time of physical movement of the material.",
           "nullable": false
         },
         {
           "name": "posted_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Posting time of the inventory transaction in the system.",
+          "definition": "When the inventory transaction was posted to the system; the physical transfer may have taken place earlier.",
           "nullable": true
         }
       ]
@@ -2190,14 +2190,14 @@
           "name": "tested_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Time the outcome of the check was determined.",
+          "definition": "Time at which the outcome of this inspection check was determined.",
           "nullable": false
         },
         {
           "name": "recorded_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Time the inspection system recorded the result.",
+          "definition": "When the inspection system entered the check result into its records.",
           "nullable": true
         }
       ]
@@ -2260,7 +2260,7 @@
           "name": "closed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Closure of the rework order after a successful retest.",
+          "definition": "Timestamp of closure of the corrective-work order following a successful retest.",
           "nullable": true
         }
       ]
@@ -2397,14 +2397,14 @@
           "name": "departed_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Departure of the loaded consignment from the plant.",
+          "definition": "When the loaded consignment left the plant.",
           "nullable": true
         },
         {
           "name": "arrived_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Arrival of the consignment at the dealership.",
+          "definition": "Timestamp of the consignment's arrival at the dealership.",
           "nullable": true
         },
         {
@@ -2476,14 +2476,14 @@
           "name": "loaded_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Loading of this vehicle onto the transport.",
+          "definition": "Actual loading time of this vehicle onto the transport.",
           "nullable": true
         },
         {
           "name": "unloaded_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Unloading of this vehicle at the dealership.",
+          "definition": "Actual unloading time of this vehicle at the dealership.",
           "nullable": true
         }
       ]
@@ -2548,7 +2548,7 @@
           "name": "accepted_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Dealer acknowledgment of all items on the delivery document.",
+          "definition": "When the dealer acknowledged receipt of all items on this commercial delivery document.",
           "nullable": true
         }
       ]
@@ -2620,14 +2620,14 @@
           "name": "customer_handover_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Handover of the vehicle to the purchasing customer.",
+          "definition": "Actual time of handover of the vehicle to the purchasing customer.",
           "nullable": true
         },
         {
           "name": "recorded_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Entry of the handover in the delivery system.",
+          "definition": "Timestamp of the handover entry in the delivery system; this entry may follow the handover itself.",
           "nullable": true
         }
       ]
@@ -2727,7 +2727,7 @@
           "name": "occurred_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Business time at which the sales order changed status.",
+          "definition": "Actual business time at which the sales order changed status.",
           "nullable": false
         }
       ]
@@ -2777,7 +2777,7 @@
           "name": "occurred_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Effective time of the change in requisition status.",
+          "definition": "Actual business time at which the requisition changed status.",
           "nullable": false
         }
       ]
@@ -2827,7 +2827,7 @@
           "name": "occurred_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Time the inspection lot entered this status.",
+          "definition": "Actual time the inspection lot entered this status.",
           "nullable": false
         }
       ]
@@ -2877,7 +2877,7 @@
           "name": "occurred_at",
           "type": "TEXT",
           "declaration": "TEXT NOT NULL",
-          "definition": "Time the work or reporting action took place.",
+          "definition": "Actual time the work or reporting action took place.",
           "nullable": false
         }
       ]
@@ -3098,7 +3098,7 @@
           "name": "implemented_at",
           "type": "TEXT",
           "declaration": "TEXT",
-          "definition": "Release of the approved change for production use. Empty for a rejected change.",
+          "definition": "Time the approved engineering change entered production use. Empty for a rejected change.",
           "nullable": true
         },
         {

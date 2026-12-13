@@ -15,7 +15,7 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 | File | Description |
 |---|---|
 | [database.sqlite](model_facing/database.sqlite) | Public read-only Reduced-50 snapshot |
-| [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf DD, revised timestamp descriptions and removed extraction instructions |
+| [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf-mixed-clock-v1 DD, mixed timestamp wording and clarified business meanings |
 | [DATA_DICTIONARY.md](model_facing/DATA_DICTIONARY.md) | Human-readable DD |
 | [schema.sql](model_facing/schema.sql) | Shared RC3.9 schema |
 | [requests.jsonl](queries/requests.jsonl) | Public RC3.9 request text; verify against reduced evaluator cohort |
@@ -29,3 +29,8 @@ Verify the SQLite snapshot and the other model inputs with `sha256sum --check SH
 The public DD is an optional revision for the reduced snapshot, not proof that it is the exact edition used for every thesis result. Pin the approved DD and verify reduced request/Gold mapping before evaluation. The thesis reports 361 technical checks and scenario/occurrence validation; this reorganization does not rerun them. The archived [Full release](../../../../old/datasets/synthetic/automotiveflow/v1_0_final/) is for historical reproduction only.
 
 Do not provide ERD annotations, aggregate reference statistics or evaluator files to models.
+
+
+## Dictionary wording revision
+
+`Automotive_vf-mixed-clock-v1` restores Actual in 20 of the 76 timestamp descriptions that began with Actual in the archived Full dictionary, clarifies 25 other descriptions without using Actual, and keeps 31 unchanged from Automotive_vf. DB, schema, requests, codes and reference definitions remain unchanged. Physical occurrence and administrative or system recording remain distinct. See [DD_CHANGES.json](DD_CHANGES.json) for exact edits. Structural comparison passed; independent semantic review and model regression have not been run. Rebuild EEGs tied to the previous DD hash.

@@ -1,0 +1,407 @@
+{
+  "revision": "Automotive_vf-mixed-clock-v1",
+  "previous_sha256": "ca0e1700796973923e4f6ebe8fa1896e857b7981d47d81f61cdc43e2df95f78a",
+  "current_sha256": "5ca913ae4bbfcbb14335c933e8cbe20e0d27a467d7faa34e75639aeda534b6ef",
+  "archived_timestamp_population": 76,
+  "actual_restored": 20,
+  "semantic_clarification": 25,
+  "unchanged": 31,
+  "changes": [
+    {
+      "column": "production_confirmation.reported_at",
+      "category": "semantic_clarification",
+      "before": "Submission time of the production report.",
+      "after": "When the production report was submitted; the submission and the completion of the work are separate milestones."
+    },
+    {
+      "column": "production_confirmation.posted_at",
+      "category": "semantic_clarification",
+      "before": "Time the system posted the report successfully.",
+      "after": "Timestamp of successful posting of the production report in the system."
+    },
+    {
+      "column": "sales_item.accepted_at",
+      "category": "semantic_clarification",
+      "before": "Acceptance of the line into demand planning. Cancelled lines have no acceptance time.",
+      "after": "When this sales line was accepted into demand planning; cancelled lines have no acceptance time."
+    },
+    {
+      "column": "production_plan.released_at",
+      "category": "semantic_clarification",
+      "before": "Release of the plan to manufacturing planning.",
+      "after": "When the production plan was released to manufacturing planning."
+    },
+    {
+      "column": "production_order.released_at",
+      "category": "actual_restored",
+      "before": "Authorization to begin work on the order.",
+      "after": "Actual time of authorization to begin work on the order."
+    },
+    {
+      "column": "production_order.actual_start_at",
+      "category": "actual_restored",
+      "before": "Start of the first operation on any vehicle in the batch.",
+      "after": "Actual start time of the first operation on any vehicle in the batch."
+    },
+    {
+      "column": "production_order.actual_finish_at",
+      "category": "actual_restored",
+      "before": "Completion of the last manufacturing operation in the batch.",
+      "after": "Actual completion time of the last manufacturing operation in the batch, distinct from quality release."
+    },
+    {
+      "column": "production_order.closed_at",
+      "category": "semantic_clarification",
+      "before": "Administrative closure of the order after production and final quality clearance.",
+      "after": "When the order was administratively closed following manufacturing and final quality clearance."
+    },
+    {
+      "column": "production_operation.instructed_at",
+      "category": "semantic_clarification",
+      "before": "Issue time of the work instruction for this batch operation.",
+      "after": "Time the work instruction for this batch operation was issued."
+    },
+    {
+      "column": "vehicle.completed_at",
+      "category": "semantic_clarification",
+      "before": "Completion of all manufacturing operations on this vehicle.",
+      "after": "When the final manufacturing operation on this individual vehicle was completed."
+    },
+    {
+      "column": "vehicle_allocation.confirmed_at",
+      "category": "semantic_clarification",
+      "before": "Confirmation time of the vehicle allocation.",
+      "after": "Timestamp at which the vehicle's allocation to the sales line was confirmed."
+    },
+    {
+      "column": "vehicle_operation.started_at",
+      "category": "actual_restored",
+      "before": "Start of work on this vehicle at the assigned operation.",
+      "after": "Actual start of work on this vehicle at the assigned operation."
+    },
+    {
+      "column": "vehicle_operation.finished_at",
+      "category": "actual_restored",
+      "before": "End of work on this vehicle at the assigned operation.",
+      "after": "Actual end of work on this vehicle at the assigned operation."
+    },
+    {
+      "column": "operation_interrupt.paused_at",
+      "category": "actual_restored",
+      "before": "Beginning of the interruption.",
+      "after": "Actual onset of the work interruption."
+    },
+    {
+      "column": "operation_interrupt.resumed_at",
+      "category": "actual_restored",
+      "before": "Restart of work after the interruption.",
+      "after": "Actual time work restarted after the interruption."
+    },
+    {
+      "column": "material_reservation.substitution_authorized_at",
+      "category": "semantic_clarification",
+      "before": "Approval to use a substitute for this reservation. This field is empty when the original material is supplied.",
+      "after": "When the use of an approved interchangeable component was authorized for this reservation. Empty when the original component is supplied."
+    },
+    {
+      "column": "material_reservation.allocated_at",
+      "category": "semantic_clarification",
+      "before": "Point at which stock was allocated to the full reservation after receipt of all purchased quantities.",
+      "after": "Time at which stock was allocated to the entire reservation, after receipt of all quantities purchased for it."
+    },
+    {
+      "column": "material_reservation.fulfilled_at",
+      "category": "semantic_clarification",
+      "before": "Time the net quantity issued to production reached the reserved quantity.",
+      "after": "The point in time when net material issued to production reached the full reserved quantity."
+    },
+    {
+      "column": "purchase_order.issued_at",
+      "category": "semantic_clarification",
+      "before": "Dispatch of the order to the supplier.",
+      "after": "Time the purchase order was sent to the supplier."
+    },
+    {
+      "column": "purchase_order.acknowledged_at",
+      "category": "semantic_clarification",
+      "before": "Supplier acknowledgment of the order.",
+      "after": "When the supplier acknowledged the purchase order."
+    },
+    {
+      "column": "purchase_order.closed_at",
+      "category": "semantic_clarification",
+      "before": "Administrative closure of the purchase order after all scheduled receipts.",
+      "after": "Timestamp of administrative closure of the purchase order after all scheduled receipts."
+    },
+    {
+      "column": "purchase_item.confirmed_at",
+      "category": "semantic_clarification",
+      "before": "Supplier confirmation of this purchase line.",
+      "after": "Time at which the supplier confirmed this purchasing line."
+    },
+    {
+      "column": "purchase_schedule.agreed_at",
+      "category": "actual_restored",
+      "before": "Agreement on the delivery commitment.",
+      "after": "Actual time of agreement on the delivery commitment."
+    },
+    {
+      "column": "supplier_shipment.departed_at",
+      "category": "actual_restored",
+      "before": "Departure from the supplier's premises.",
+      "after": "Actual departure time from the supplier's premises."
+    },
+    {
+      "column": "supplier_shipment.arrived_at",
+      "category": "actual_restored",
+      "before": "Arrival at the receiving site's gate.",
+      "after": "Actual arrival time at the receiving site's gate."
+    },
+    {
+      "column": "receipt.unloaded_at",
+      "category": "actual_restored",
+      "before": "Completion of unloading for this inbound line.",
+      "after": "Actual completion time of unloading for this inbound line."
+    },
+    {
+      "column": "receipt.posted_at",
+      "category": "actual_restored",
+      "before": "Posting of the goods receipt to inventory.",
+      "after": "Actual posting time of the goods receipt to inventory."
+    },
+    {
+      "column": "receipt.received_message_at",
+      "category": "semantic_clarification",
+      "before": "Arrival of the message at the inventory interface.",
+      "after": "Time the upstream message reached the inventory interface, which is a separate step from unloading the goods."
+    },
+    {
+      "column": "material_movement.moved_at",
+      "category": "actual_restored",
+      "before": "Physical movement of the material.",
+      "after": "Actual time of physical movement of the material."
+    },
+    {
+      "column": "material_movement.posted_at",
+      "category": "semantic_clarification",
+      "before": "Posting time of the inventory transaction in the system.",
+      "after": "When the inventory transaction was posted to the system; the physical transfer may have taken place earlier."
+    },
+    {
+      "column": "inspection_result.tested_at",
+      "category": "semantic_clarification",
+      "before": "Time the outcome of the check was determined.",
+      "after": "Time at which the outcome of this inspection check was determined."
+    },
+    {
+      "column": "inspection_result.recorded_at",
+      "category": "semantic_clarification",
+      "before": "Time the inspection system recorded the result.",
+      "after": "When the inspection system entered the check result into its records."
+    },
+    {
+      "column": "rework_order.closed_at",
+      "category": "semantic_clarification",
+      "before": "Closure of the rework order after a successful retest.",
+      "after": "Timestamp of closure of the corrective-work order following a successful retest."
+    },
+    {
+      "column": "outbound_shipment.departed_at",
+      "category": "semantic_clarification",
+      "before": "Departure of the loaded consignment from the plant.",
+      "after": "When the loaded consignment left the plant."
+    },
+    {
+      "column": "outbound_shipment.arrived_at",
+      "category": "semantic_clarification",
+      "before": "Arrival of the consignment at the dealership.",
+      "after": "Timestamp of the consignment's arrival at the dealership."
+    },
+    {
+      "column": "shipment_vehicle.loaded_at",
+      "category": "actual_restored",
+      "before": "Loading of this vehicle onto the transport.",
+      "after": "Actual loading time of this vehicle onto the transport."
+    },
+    {
+      "column": "shipment_vehicle.unloaded_at",
+      "category": "actual_restored",
+      "before": "Unloading of this vehicle at the dealership.",
+      "after": "Actual unloading time of this vehicle at the dealership."
+    },
+    {
+      "column": "delivery_document.accepted_at",
+      "category": "semantic_clarification",
+      "before": "Dealer acknowledgment of all items on the delivery document.",
+      "after": "When the dealer acknowledged receipt of all items on this commercial delivery document."
+    },
+    {
+      "column": "delivery.customer_handover_at",
+      "category": "actual_restored",
+      "before": "Handover of the vehicle to the purchasing customer.",
+      "after": "Actual time of handover of the vehicle to the purchasing customer."
+    },
+    {
+      "column": "delivery.recorded_at",
+      "category": "semantic_clarification",
+      "before": "Entry of the handover in the delivery system.",
+      "after": "Timestamp of the handover entry in the delivery system; this entry may follow the handover itself."
+    },
+    {
+      "column": "sales_order_status.occurred_at",
+      "category": "actual_restored",
+      "before": "Business time at which the sales order changed status.",
+      "after": "Actual business time at which the sales order changed status."
+    },
+    {
+      "column": "purchase_request_status.occurred_at",
+      "category": "actual_restored",
+      "before": "Effective time of the change in requisition status.",
+      "after": "Actual business time at which the requisition changed status."
+    },
+    {
+      "column": "inspection_lot_status.occurred_at",
+      "category": "actual_restored",
+      "before": "Time the inspection lot entered this status.",
+      "after": "Actual time the inspection lot entered this status."
+    },
+    {
+      "column": "rework_job_history.occurred_at",
+      "category": "actual_restored",
+      "before": "Time the work or reporting action took place.",
+      "after": "Actual time the work or reporting action took place."
+    },
+    {
+      "column": "engineering_change.implemented_at",
+      "category": "semantic_clarification",
+      "before": "Release of the approved change for production use. Empty for a rejected change.",
+      "after": "Time the approved engineering change entered production use. Empty for a rejected change."
+    }
+  ],
+  "retained_varied": [
+    {
+      "column": "bom_revision.created_at",
+      "definition": "Creation date and time of the revision record."
+    },
+    {
+      "column": "bom_revision.released_at",
+      "definition": "Release time of the revised specification."
+    },
+    {
+      "column": "approved_substitute.approved_at",
+      "definition": "Engineering approval time for this component substitution rule."
+    },
+    {
+      "column": "sales_item.entered_at",
+      "definition": "Time of entry of the line on the sales order."
+    },
+    {
+      "column": "sales_item.cancelled_at",
+      "definition": "Cancellation time for the line, if cancelled."
+    },
+    {
+      "column": "production_plan.created_at",
+      "definition": "Creation time of the production plan."
+    },
+    {
+      "column": "production_order.created_at",
+      "definition": "Creation time of the production order."
+    },
+    {
+      "column": "vehicle.registered_at",
+      "definition": "Assignment of the vehicle's internal identifier before work begins."
+    },
+    {
+      "column": "vehicle_allocation.allocated_at",
+      "definition": "Allocation of the vehicle to the sales line."
+    },
+    {
+      "column": "material_reservation.reserved_at",
+      "definition": "Creation time of the material reservation."
+    },
+    {
+      "column": "purchase_item.entered_at",
+      "definition": "Creation time of the line on the purchase order."
+    },
+    {
+      "column": "supplier_shipment.packed_at",
+      "definition": "Completion of shipment preparation at the supplier."
+    },
+    {
+      "column": "supplier_shipment_item.packed_at",
+      "definition": "Packing time for the contents of this shipment line."
+    },
+    {
+      "column": "supplier_shipment_item.loaded_at",
+      "definition": "Loading time for this line at the supplier."
+    },
+    {
+      "column": "receipt.counted_at",
+      "definition": "Verification of the received quantity."
+    },
+    {
+      "column": "rework_order.requested_at",
+      "definition": "Submission of the request for corrective work."
+    },
+    {
+      "column": "rework_order.authorized_at",
+      "definition": "Authorization of the corrective work."
+    },
+    {
+      "column": "outbound_shipment.created_at",
+      "definition": "Creation of the outbound shipment document."
+    },
+    {
+      "column": "outbound_shipment.carrier_assigned_at",
+      "definition": "Assignment of a carrier to the consignment."
+    },
+    {
+      "column": "outbound_shipment.closed_at",
+      "definition": "Closure of the transport document after unloading."
+    },
+    {
+      "column": "shipment_vehicle.assigned_at",
+      "definition": "Time the vehicle was assigned to this shipment."
+    },
+    {
+      "column": "delivery_document.issued_at",
+      "definition": "Issue of the commercial delivery document before departure."
+    },
+    {
+      "column": "delivery.dealer_accepted_at",
+      "definition": "Dealer acceptance of the unloaded vehicle."
+    },
+    {
+      "column": "delivery.prepared_at",
+      "definition": "Completion of preparation for customer delivery."
+    },
+    {
+      "column": "job_dispatch.assigned_at",
+      "definition": "Dispatch time of the job to this team."
+    },
+    {
+      "column": "sales_amendment.changed_at",
+      "definition": "Acceptance time of the change to the sales line."
+    },
+    {
+      "column": "plan_revision.revised_at",
+      "definition": "Decision time for the schedule change."
+    },
+    {
+      "column": "engineering_change.requested_at",
+      "definition": "Submission time of the proposed engineering change."
+    },
+    {
+      "column": "engineering_change.reviewed_at",
+      "definition": "Completion of the technical review."
+    },
+    {
+      "column": "engineering_change.approved_at",
+      "definition": "Approval time of the proposal. Empty for a rejected change."
+    },
+    {
+      "column": "engineering_change.rejected_at",
+      "definition": "Rejection of the proposal, if applicable."
+    }
+  ]
+}

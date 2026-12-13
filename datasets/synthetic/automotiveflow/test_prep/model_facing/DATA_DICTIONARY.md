@@ -78,8 +78,8 @@ Primary identity: `report_id`. Rows: 3,892.
 | `operation_no` | INTEGER | Routing operation for batch report; null for unit reports. |
 | `confirmation_type` | TEXT | U denotes an individual job report. P denotes a partial batch report with more output expected. F denotes the final report for the operation. |
 | `good_qty` | INTEGER | Additional output covered by this report. An individual job report accounts for one unit. |
-| `reported_at` | TEXT | Submission time of the production report. |
-| `posted_at` | TEXT | Time the system posted the report successfully. |
+| `reported_at` | TEXT | When the production report was submitted; the submission and the completion of the work are separate milestones. |
+| `posted_at` | TEXT | Timestamp of successful posting of the production report in the system. |
 
 Declared relationships:
 - `prod_id, operation_no` → `production_operation(prod_id, operation_no)`.
@@ -162,7 +162,7 @@ Primary identity: `so_id`, `line_no`. Rows: 439.
 | `original_qty` | INTEGER | Initially requested count of vehicles. |
 | `final_qty` | INTEGER | Current ordered quantity after amendments; zero for cancelled lines. |
 | `entered_at` | TEXT | Time of entry of the line on the sales order. |
-| `accepted_at` | TEXT | Acceptance of the line into demand planning. Cancelled lines have no acceptance time. |
+| `accepted_at` | TEXT | When this sales line was accepted into demand planning; cancelled lines have no acceptance time. |
 | `cancelled_at` | TEXT | Cancellation time for the line, if cancelled. |
 | `requested_delivery_at` | TEXT | Delivery date and time requested for this line. |
 
@@ -181,7 +181,7 @@ Primary identity: `plan_id`. Rows: 78.
 | `plant_id` | TEXT | Site scheduled to manufacture the batch. |
 | `model_id` | TEXT | Planned vehicle model. |
 | `created_at` | TEXT | Creation time of the production plan. |
-| `released_at` | TEXT | Release of the plan to manufacturing planning. |
+| `released_at` | TEXT | When the production plan was released to manufacturing planning. |
 | `planned_start_at` | TEXT | Scheduled start of the batch under the current plan. |
 | `planned_finish_at` | TEXT | Scheduled completion of the batch under the current plan. |
 | `planned_qty` | INTEGER | Total planned number of vehicles. |
@@ -202,12 +202,12 @@ Primary identity: `prod_id`. Rows: 152.
 | `revision_id` | TEXT | Specification applicable when manufacture begins. |
 | `quantity` | INTEGER | Ordered number of vehicles, not individual output. |
 | `created_at` | TEXT | Creation time of the production order. |
-| `released_at` | TEXT | Authorization to begin work on the order. |
+| `released_at` | TEXT | Actual time of authorization to begin work on the order. |
 | `planned_start_at` | TEXT | Scheduled start of the production order. |
 | `expected_start_at` | TEXT | Latest forecast for the start of production. |
-| `actual_start_at` | TEXT | Start of the first operation on any vehicle in the batch. |
-| `actual_finish_at` | TEXT | Completion of the last manufacturing operation in the batch. |
-| `closed_at` | TEXT | Administrative closure of the order after production and final quality clearance. |
+| `actual_start_at` | TEXT | Actual start time of the first operation on any vehicle in the batch. |
+| `actual_finish_at` | TEXT | Actual completion time of the last manufacturing operation in the batch, distinct from quality release. |
+| `closed_at` | TEXT | When the order was administratively closed following manufacturing and final quality clearance. |
 
 Declared relationships:
 - `revision_id` → `bom_revision(revision_id)`.
@@ -223,7 +223,7 @@ Primary identity: `prod_id`, `operation_no`. Rows: 608.
 | `operation_no` | INTEGER | Operation sequence within order routing. |
 | `wc_id` | TEXT | Responsible work center. |
 | `operation_code` | TEXT | Manufacturing process area. |
-| `instructed_at` | TEXT | Issue time of the work instruction for this batch operation. |
+| `instructed_at` | TEXT | Time the work instruction for this batch operation was issued. |
 | `planned_start_at` | TEXT | Start assigned to the operation in the production schedule. |
 | `planned_finish_at` | TEXT | Finish assigned to the operation in the production schedule. |
 
@@ -242,7 +242,7 @@ Primary identity: `vehicle_id`. Rows: 729.
 | `prod_id` | TEXT | Order under which the vehicle is manufactured. |
 | `color` | TEXT | Exterior color of the vehicle. |
 | `registered_at` | TEXT | Assignment of the vehicle's internal identifier before work begins. |
-| `completed_at` | TEXT | Completion of all manufacturing operations on this vehicle. |
+| `completed_at` | TEXT | When the final manufacturing operation on this individual vehicle was completed. |
 
 Declared relationships:
 - `prod_id` → `production_order(prod_id)`.
@@ -258,7 +258,7 @@ Primary identity: `allocation_id`. Rows: 729.
 | `so_id` | TEXT | Sales document receiving the vehicle. |
 | `line_no` | INTEGER | Receiving sales line. |
 | `allocated_at` | TEXT | Allocation of the vehicle to the sales line. |
-| `confirmed_at` | TEXT | Confirmation time of the vehicle allocation. |
+| `confirmed_at` | TEXT | Timestamp at which the vehicle's allocation to the sales line was confirmed. |
 
 Declared relationships:
 - `so_id, line_no` → `sales_item(so_id, line_no)`.
@@ -274,8 +274,8 @@ Primary identity: `run_id`. Rows: 2,800.
 | `vehicle_id` | TEXT | Vehicle undergoing work. |
 | `prod_id` | TEXT | Manufacturing order owning the routing operation. |
 | `operation_no` | INTEGER | Specific operation within that order. |
-| `started_at` | TEXT | Start of work on this vehicle at the assigned operation. |
-| `finished_at` | TEXT | End of work on this vehicle at the assigned operation. |
+| `started_at` | TEXT | Actual start of work on this vehicle at the assigned operation. |
+| `finished_at` | TEXT | Actual end of work on this vehicle at the assigned operation. |
 | `recorded_at` | TEXT | Time the manufacturing execution system received the work record. Receipt may lag behind the work. |
 
 Declared relationships:
@@ -290,8 +290,8 @@ Primary identity: `interrupt_id`. Rows: 373.
 |---|---|---|
 | `interrupt_id` | TEXT | Internal interruption identifier. |
 | `run_id` | TEXT | Affected individual job. |
-| `paused_at` | TEXT | Beginning of the interruption. |
-| `resumed_at` | TEXT | Restart of work after the interruption. |
+| `paused_at` | TEXT | Actual onset of the work interruption. |
+| `resumed_at` | TEXT | Actual time work restarted after the interruption. |
 | `reason` | TEXT | Downtime cause: EQUIPMENT or MATERIAL. |
 
 Declared relationships:
@@ -307,11 +307,11 @@ Primary identity: `reservation_id`. Rows: 475.
 | `prod_id` | TEXT | Manufacturing order consuming material. |
 | `material_id` | TEXT | BOM component requirement before substitution. |
 | `supply_material_id` | TEXT | Component selected for purchasing and issue. It matches the required material unless a substitute is authorized. |
-| `substitution_authorized_at` | TEXT | Approval to use a substitute for this reservation. This field is empty when the original material is supplied. |
+| `substitution_authorized_at` | TEXT | When the use of an approved interchangeable component was authorized for this reservation. Empty when the original component is supplied. |
 | `quantity` | INTEGER | Reserved pieces for the entire order. |
 | `reserved_at` | TEXT | Creation time of the material reservation. |
-| `allocated_at` | TEXT | Point at which stock was allocated to the full reservation after receipt of all purchased quantities. |
-| `fulfilled_at` | TEXT | Time the net quantity issued to production reached the reserved quantity. |
+| `allocated_at` | TEXT | Time at which stock was allocated to the entire reservation, after receipt of all quantities purchased for it. |
+| `fulfilled_at` | TEXT | The point in time when net material issued to production reached the full reserved quantity. |
 
 Declared relationships:
 - `material_id` → `product_catalog(material_id)`.
@@ -341,9 +341,9 @@ Primary identity: `po_id`. Rows: 404.
 | `po_id` | TEXT | Internal purchasing document identifier. |
 | `order_no` | TEXT | Business purchase order number. |
 | `supplier_id` | TEXT | Contracted supplier. |
-| `issued_at` | TEXT | Dispatch of the order to the supplier. |
-| `acknowledged_at` | TEXT | Supplier acknowledgment of the order. |
-| `closed_at` | TEXT | Administrative closure of the purchase order after all scheduled receipts. |
+| `issued_at` | TEXT | Time the purchase order was sent to the supplier. |
+| `acknowledged_at` | TEXT | When the supplier acknowledged the purchase order. |
+| `closed_at` | TEXT | Timestamp of administrative closure of the purchase order after all scheduled receipts. |
 
 Declared relationships:
 - `supplier_id` → `business_partner(supplier_id)`.
@@ -360,7 +360,7 @@ Primary identity: `po_id`, `line_no`. Rows: 676.
 | `material_id` | TEXT | Ordered material. |
 | `ordered_qty` | INTEGER | Ordered pieces. |
 | `entered_at` | TEXT | Creation time of the line on the purchase order. |
-| `confirmed_at` | TEXT | Supplier confirmation of this purchase line. |
+| `confirmed_at` | TEXT | Time at which the supplier confirmed this purchasing line. |
 
 Declared relationships:
 - `material_id` → `product_catalog(material_id)`.
@@ -377,7 +377,7 @@ Primary identity: `po_id`, `line_no`, `schedule_no`. Rows: 845.
 | `line_no` | INTEGER | Parent purchasing line. |
 | `schedule_no` | INTEGER | Schedule sequence within line. |
 | `quantity` | INTEGER | Pieces assigned to this delivery schedule. |
-| `agreed_at` | TEXT | Agreement on the delivery commitment. |
+| `agreed_at` | TEXT | Actual time of agreement on the delivery commitment. |
 | `promised_at` | TEXT | Delivery date and time promised by the supplier. |
 | `expected_at` | TEXT | Most recent estimate of arrival. |
 
@@ -395,8 +395,8 @@ Primary identity: `inbound_id`. Rows: 737.
 | `supplier_id` | TEXT | Dispatching supplier. |
 | `plant_id` | TEXT | Receiving manufacturing site. |
 | `packed_at` | TEXT | Completion of shipment preparation at the supplier. |
-| `departed_at` | TEXT | Departure from the supplier's premises. |
-| `arrived_at` | TEXT | Arrival at the receiving site's gate. |
+| `departed_at` | TEXT | Actual departure time from the supplier's premises. |
+| `arrived_at` | TEXT | Actual arrival time at the receiving site's gate. |
 
 Declared relationships:
 - `supplier_id` → `business_partner(supplier_id)`.
@@ -431,10 +431,10 @@ Primary identity: `receipt_id`. Rows: 896.
 | `inbound_line_id` | TEXT | Inbound line physically received. |
 | `dock_id` | TEXT | Destination receiving dock. |
 | `received_qty` | INTEGER | Pieces physically received and accepted. |
-| `unloaded_at` | TEXT | Completion of unloading for this inbound line. |
+| `unloaded_at` | TEXT | Actual completion time of unloading for this inbound line. |
 | `counted_at` | TEXT | Verification of the received quantity. |
-| `posted_at` | TEXT | Posting of the goods receipt to inventory. |
-| `received_message_at` | TEXT | Arrival of the message at the inventory interface. |
+| `posted_at` | TEXT | Actual posting time of the goods receipt to inventory. |
+| `received_message_at` | TEXT | Time the upstream message reached the inventory interface, which is a separate step from unloading the goods. |
 
 Declared relationships:
 - `dock_id` → `operating_location(warehouse_id)`.
@@ -454,8 +454,8 @@ Primary identity: `movement_id`. Rows: 2,842.
 | `to_location_id` | TEXT | Destination warehouse location; null for issue into production. |
 | `movement_type` | INTEGER | Local inventory codes are 311 (putaway from receiving to storage), 901 (replenishment from storage to the line), 261 (issue to production) and 262 (return to line-side stock). Code 901 is specific to this manufacturer. |
 | `quantity` | INTEGER | Absolute pieces moved; direction follows category. |
-| `moved_at` | TEXT | Physical movement of the material. |
-| `posted_at` | TEXT | Posting time of the inventory transaction in the system. |
+| `moved_at` | TEXT | Actual time of physical movement of the material. |
+| `posted_at` | TEXT | When the inventory transaction was posted to the system; the physical transfer may have taken place earlier. |
 
 Declared relationships:
 - `reservation_id` → `material_reservation(reservation_id)`.
@@ -489,8 +489,8 @@ Primary identity: `result_id`. Rows: 1,607.
 | `attempt_no` | INTEGER | Attempt sequence for this check; 1 denotes first inspection. |
 | `rework_id` | TEXT | Rework whose outcome is being retested; null for the initial check. |
 | `result_class` | TEXT | I-A and I-R indicate acceptance and rejection on the initial check. R-A and R-R indicate acceptance and rejection on a repeat check. |
-| `tested_at` | TEXT | Time the outcome of the check was determined. |
-| `recorded_at` | TEXT | Time the inspection system recorded the result. |
+| `tested_at` | TEXT | Time at which the outcome of this inspection check was determined. |
+| `recorded_at` | TEXT | When the inspection system entered the check result into its records. |
 
 Declared relationships:
 - `lot_id` → `inspection_lot(lot_id)`.
@@ -507,7 +507,7 @@ Primary identity: `rework_id`. Rows: 177.
 | `failed_result_id` | TEXT | Original failed check that prompted corrective work. |
 | `requested_at` | TEXT | Submission of the request for corrective work. |
 | `authorized_at` | TEXT | Authorization of the corrective work. |
-| `closed_at` | TEXT | Closure of the rework order after a successful retest. |
+| `closed_at` | TEXT | Timestamp of closure of the corrective-work order following a successful retest. |
 
 Declared relationships:
 - `failed_result_id` → `inspection_result(result_id)`.
@@ -539,8 +539,8 @@ Primary identity: `outbound_id`. Rows: 298.
 | `created_at` | TEXT | Creation of the outbound shipment document. |
 | `carrier_assigned_at` | TEXT | Assignment of a carrier to the consignment. |
 | `planned_departure_at` | TEXT | Departure shown on the transport schedule. |
-| `departed_at` | TEXT | Departure of the loaded consignment from the plant. |
-| `arrived_at` | TEXT | Arrival of the consignment at the dealership. |
+| `departed_at` | TEXT | When the loaded consignment left the plant. |
+| `arrived_at` | TEXT | Timestamp of the consignment's arrival at the dealership. |
 | `closed_at` | TEXT | Closure of the transport document after unloading. |
 
 Declared relationships:
@@ -557,8 +557,8 @@ Primary identity: `shipment_vehicle_id`. Rows: 695.
 | `outbound_id` | TEXT | Physical transport consignment. |
 | `vehicle_id` | TEXT | Individual transported vehicle. |
 | `assigned_at` | TEXT | Time the vehicle was assigned to this shipment. |
-| `loaded_at` | TEXT | Loading of this vehicle onto the transport. |
-| `unloaded_at` | TEXT | Unloading of this vehicle at the dealership. |
+| `loaded_at` | TEXT | Actual loading time of this vehicle onto the transport. |
+| `unloaded_at` | TEXT | Actual unloading time of this vehicle at the dealership. |
 
 Declared relationships:
 - `outbound_id` → `outbound_shipment(outbound_id)`.
@@ -574,7 +574,7 @@ Primary identity: `delivery_doc_id`. Rows: 301.
 | `so_id` | TEXT | Sales order fulfilled by this document. |
 | `outbound_id` | TEXT | Transport consignment carrying the document items. |
 | `issued_at` | TEXT | Issue of the commercial delivery document before departure. |
-| `accepted_at` | TEXT | Dealer acknowledgment of all items on the delivery document. |
+| `accepted_at` | TEXT | When the dealer acknowledged receipt of all items on this commercial delivery document. |
 
 Declared relationships:
 - `outbound_id` → `outbound_shipment(outbound_id)`.
@@ -591,8 +591,8 @@ Primary identity: `delivery_id`. Rows: 694.
 | `shipment_vehicle_id` | TEXT | Vehicle transport assignment leading to delivery. |
 | `dealer_accepted_at` | TEXT | Dealer acceptance of the unloaded vehicle. |
 | `prepared_at` | TEXT | Completion of preparation for customer delivery. |
-| `customer_handover_at` | TEXT | Handover of the vehicle to the purchasing customer. |
-| `recorded_at` | TEXT | Entry of the handover in the delivery system. |
+| `customer_handover_at` | TEXT | Actual time of handover of the vehicle to the purchasing customer. |
+| `recorded_at` | TEXT | Timestamp of the handover entry in the delivery system; this entry may follow the handover itself. |
 
 Declared relationships:
 - `delivery_doc_id` → `delivery_document(delivery_doc_id)`.
@@ -621,7 +621,7 @@ Primary identity: `so_id`, `entry_no`. Rows: 905.
 | `so_id` | TEXT | Sales order to which the entry belongs. |
 | `entry_no` | INTEGER | Position within the order journal. The numbering can differ from the order of the changes. |
 | `status` | TEXT | OPEN denotes order opening on receipt of demand, CNF commercial confirmation, CANCEL cancellation of all lines and CLSD administrative closure. |
-| `occurred_at` | TEXT | Business time at which the sales order changed status. |
+| `occurred_at` | TEXT | Actual business time at which the sales order changed status. |
 
 Declared relationships:
 - `so_id` → `sales_order(so_id)`.
@@ -635,7 +635,7 @@ Primary identity: `pr_id`, `entry_no`. Rows: 1,824.
 | `pr_id` | TEXT | Purchase request to which the entry belongs. |
 | `entry_no` | INTEGER | Journal position within the request. The sequence can differ from the timing of the status changes. |
 | `status` | TEXT | SUB denotes submission, APV approval, REJ return without approval and CONV conversion to a purchasing commitment. |
-| `occurred_at` | TEXT | Effective time of the change in requisition status. |
+| `occurred_at` | TEXT | Actual business time at which the requisition changed status. |
 
 Declared relationships:
 - `pr_id` → `purchase_request(pr_id)`.
@@ -649,7 +649,7 @@ Primary identity: `lot_id`, `entry_no`. Rows: 2,787.
 | `lot_id` | TEXT | Inspection lot covered by the entry. |
 | `entry_no` | INTEGER | Position in the lot journal. This number does not guarantee chronological order. |
 | `status` | TEXT | OPEN means the lot was opened, INSP that inspection began, ACC that the lot was accepted and REL that quality control released the vehicle for shipping. |
-| `occurred_at` | TEXT | Time the inspection lot entered this status. |
+| `occurred_at` | TEXT | Actual time the inspection lot entered this status. |
 
 Declared relationships:
 - `lot_id` → `inspection_lot(lot_id)`.
@@ -663,7 +663,7 @@ Primary identity: `rework_run_id`, `entry_no`. Rows: 645.
 | `rework_run_id` | TEXT | Rework attempt to which this entry belongs. |
 | `entry_no` | INTEGER | Position within the rework journal. Journal numbering need not follow the timing of the work. |
 | `job_code` | TEXT | ST denotes the start of corrective work, CO its completion and RP submission of the work report. |
-| `occurred_at` | TEXT | Time the work or reporting action took place. |
+| `occurred_at` | TEXT | Actual time the work or reporting action took place. |
 
 Declared relationships:
 - `rework_run_id` → `rework_execution(rework_run_id)`.
@@ -715,7 +715,7 @@ Primary identity: `change_id`. Rows: 48.
 | `reviewed_at` | TEXT | Completion of the technical review. |
 | `approved_at` | TEXT | Approval time of the proposal. Empty for a rejected change. |
 | `rejected_at` | TEXT | Rejection of the proposal, if applicable. |
-| `implemented_at` | TEXT | Release of the approved change for production use. Empty for a rejected change. |
+| `implemented_at` | TEXT | Time the approved engineering change entered production use. Empty for a rejected change. |
 | `status` | TEXT | Current terminal decision state. |
 
 Declared relationships:
