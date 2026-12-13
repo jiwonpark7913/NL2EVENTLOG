@@ -23,8 +23,21 @@
     "CF312-IE"
   ],
   "publication": {
-    "status": "PUBLIC_TEXT_PUBLISHED_DD_NEUTRAL_V1_ORIGINAL_BINARY_ARCHIVE_EXTERNAL",
-    "public_archive_present": false
+    "status": "PUBLIC_SQLITE_AND_MODEL_INPUTS_DD_NEUTRAL_V1",
+    "public_archive_present": false,
+    "public_database_present": true
+  },
+  "database": {
+    "path": "databases/L23/database.sqlite",
+    "bytes": 11329536,
+    "sha256": "2fdba9630bca9c166a53b7e47028a94cdf454538b7f62e220028fd23914170e2"
+  },
+  "database_validation": {
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "declared_foreign_keys": 40,
+    "schema_agreement": "PASS",
+    "data_dictionary_structural_agreement": "PASS"
   },
   "model_archive": {
     "name": "CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip",

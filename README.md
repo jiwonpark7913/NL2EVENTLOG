@@ -20,11 +20,11 @@ Different case perspectives reuse the same event definitions. Distinct source oc
 
 | Dataset | Domain | Tables | Columns | Rows | Requests | Access |
 |---|---|---:|---:|---:|---:|---|
-| [AirlineFlow L15](datasets/synthetic/airlineflow/r20261205_rc/) | Airline operations | 15 | 125 | 80,077 | 57 | Public SQLite and inputs |
-| [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/Automotive_vf/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | Public DD, common schema and requests; SQLite external |
-| [CommerceFlow R23.9](datasets/synthetic/commerceflow/r23_9/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | Public DD, schema and requests; SQLite external |
+| [AirlineFlow L15](datasets/synthetic/airlineflow/r20261205_rc/) | Airline operations | 15 | 125 | 80,077 | 57 | [Public SQLite](datasets/synthetic/airlineflow/r20261205_rc/variants/l15/database.sqlite) and inputs |
+| [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/Automotive_vf/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | [Public SQLite](datasets/synthetic/automotiveflow/Automotive_vf/model_facing/database.sqlite), DD, schema and requests |
+| [CommerceFlow R23.9](datasets/synthetic/commerceflow/r23_9/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | [Public SQLite](datasets/synthetic/commerceflow/r23_9/databases/L23/database.sqlite), DD, schema and requests |
 
-These are simulated operational snapshots. [Dataset catalog and ERDs](datasets/README.md) provides access and validation information. Obtain exact external archives from the dataset maintainer and verify their hashes. Publication does not establish final independent semantic or operational evaluation approval.
+These are simulated operational snapshots. The [dataset catalog and ERDs](datasets/README.md) provide access and validation information. Verify each download against its release manifest. Obtain matching evaluator artifacts separately and follow the dataset’s evaluation requirements.
 
 ## Quick start
 

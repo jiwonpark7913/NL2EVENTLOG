@@ -12,16 +12,17 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 
 | File | Description |
 |---|---|
+| [database.sqlite](model_facing/database.sqlite) | Public read-only Reduced-50 snapshot |
 | [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf DD, revised timestamp descriptions and removed extraction instructions |
 | [DATA_DICTIONARY.md](model_facing/DATA_DICTIONARY.md) | Human-readable DD |
 | [schema.sql](model_facing/schema.sql) | Shared RC3.9 schema |
 | [requests.jsonl](queries/requests.jsonl) | Public RC3.9 request text; verify against reduced evaluator cohort |
 | [requests.csv](queries/requests.csv) | Same public request registry |
 | [query documentation](queries/README.md) | Reference-derived aggregate documentation, not model input |
+| [release.json](release.json) | Snapshot fingerprints and validation |
+| [SHA256SUMS.txt](SHA256SUMS.txt) | Model input hashes |
 
-**Reduced-50 SQLite and its matching evaluator are external and not bundled here.** Obtain the exact database from the maintainer. Registered SQLite SHA-256:
-
-`3b74422f21ff6ba4910dc37a2307edf7391a1426583a960466ebe2859e282070`
+Verify the SQLite snapshot and the other model inputs with `sha256sum --check SHA256SUMS.txt` from this directory. Obtain the matching Reduced-50 evaluator separately from the maintainer.
 
 The public DD is an optional revision for the reduced snapshot, not proof that it is the exact edition used for every thesis result. Pin the approved DD and verify reduced request/Gold mapping before evaluation. The thesis reports 361 technical checks and scenario/occurrence validation; this reorganization does not rerun them. The archived [Full release](../../../../old/datasets/synthetic/automotiveflow/v1_0_final/) is for historical reproduction only.
 

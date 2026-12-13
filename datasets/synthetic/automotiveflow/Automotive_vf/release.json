@@ -1,0 +1,41 @@
+{
+  "dataset": "AutomotiveFlow",
+  "release": "Reduced-50",
+  "variant": "Automotive_vf",
+  "tables": 41,
+  "columns": 281,
+  "rows": 33382,
+  "design_requests": 100,
+  "publication": {
+    "status": "PUBLIC_SQLITE_AND_MODEL_INPUTS",
+    "public_database_present": true
+  },
+  "database": {
+    "path": "model_facing/database.sqlite",
+    "bytes": 4149248,
+    "sha256": "3b74422f21ff6ba4910dc37a2307edf7391a1426583a960466ebe2859e282070"
+  },
+  "dictionary_edition": "Automotive_vf",
+  "model_files_sha256": {
+    "model_facing/database.sqlite": "3b74422f21ff6ba4910dc37a2307edf7391a1426583a960466ebe2859e282070",
+    "model_facing/data_dictionary.json": "ca0e1700796973923e4f6ebe8fa1896e857b7981d47d81f61cdc43e2df95f78a",
+    "model_facing/schema.sql": "41a94d24c91c866a064da65bfed038e153a4fadfaf0016d0b1e67a0c5b12f798",
+    "queries/requests.jsonl": "9887cb153f2f03cbb201f3706abbe2ab09665088496a7e5c49da33692fd6e1fb",
+    "queries/requests.csv": "3e3ec298982eeae25ac60729c4f4efc743e58b36f3f43d451b796c28c3a64b66"
+  },
+  "database_validation": {
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "declared_foreign_keys": 67,
+    "schema_agreement": "PASS",
+    "data_dictionary_structural_agreement": "PASS"
+  },
+  "evaluation": {
+    "preflight_required": true,
+    "requirements": [
+      "Pin the approved dictionary edition",
+      "Verify the reduced request and Gold mapping"
+    ]
+  },
+  "evaluator_distribution": "external private only"
+}
