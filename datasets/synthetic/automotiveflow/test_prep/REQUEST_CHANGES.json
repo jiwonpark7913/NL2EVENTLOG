@@ -1,25 +1,75 @@
 {
-  "revision": "test_prep-query-gold-v1",
+  "revision": "test_prep-query-gold-v2",
+  "previous_revision": {
+    "revision": "test_prep-query-gold-v1",
+    "changes": [
+      {
+        "request_id": "AF008",
+        "before": "Factory management wants to diagnose delays in authorized batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log.",
+        "after": "Factory management wants to diagnose delays in manufacturing batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log."
+      },
+      {
+        "request_id": "AF012",
+        "before": "Planning wants to assess material readiness and execution for each production plan after release. Cover schedule revisions, execution-order establishment and authorization, work instructions, requirement registration through allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log.",
+        "after": "Planning wants to assess material readiness and execution for each production plan. Cover the schedule release and revisions, execution-order establishment and authorization, work instructions, reservation registration through stock allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log."
+      },
+      {
+        "request_id": "AF081",
+        "before": "Planning wants to assess readiness for each production plan before manufacturing begins. Cover plan administration, order establishment and authorization, work instructions, reservation administration from registration through stock allocation and fulfillment, and actual batch startup. Extract an event log.",
+        "after": "Planning wants to assess readiness for each production plan through batch startup. Cover plan administration, order establishment and authorization, work instructions, registration of material reservations through stock allocation and fulfillment, and actual batch startup. Extract an event log."
+      },
+      {
+        "request_id": "AF098",
+        "before": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier line and delivery commitments, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log.",
+        "after": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier confirmation of purchase lines and agreement on delivery schedules, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log."
+      }
+    ]
+  },
   "changes": [
     {
-      "request_id": "AF008",
-      "before": "Factory management wants to diagnose delays in authorized batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log.",
-      "after": "Factory management wants to diagnose delays in manufacturing batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log."
+      "request_id": "AF006",
+      "before": "Sales wants to measure manufacturing lead times for each configuration and quantity position on a customer order. Track demand entry, acceptance, vehicle allocation and confirmation, body work, painting, assembly and testing completion, vehicle completion and shipping clearance. Extract an event log.",
+      "after": "Sales wants to measure manufacturing lead times for each configuration and quantity position on a customer order. Track demand entry, acceptance, vehicle allocation and confirmation, body work, painting, assembly and testing completion, and vehicle completion. Extract an event log."
     },
     {
-      "request_id": "AF012",
-      "before": "Planning wants to assess material readiness and execution for each production plan after release. Cover schedule revisions, execution-order establishment and authorization, work instructions, requirement registration through allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log.",
-      "after": "Planning wants to assess material readiness and execution for each production plan. Cover the schedule release and revisions, execution-order establishment and authorization, work instructions, reservation registration through stock allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log."
+      "request_id": "AF018",
+      "before": "Purchasing wants to measure supply lead time for each material position on a supplier purchase document. Track request submission, rejection, approval and conversion, line entry and confirmation, delivery agreement, packing, loading, unloading and receipt posting. Extract an event log.",
+      "after": "Purchasing wants to measure sourcing and supplier preparation lead time for each material position on a supplier purchase document. Track request submission, rejection, approval and conversion, line entry and confirmation, delivery agreement, packing and loading. Extract an event log."
     },
     {
-      "request_id": "AF081",
-      "before": "Planning wants to assess readiness for each production plan before manufacturing begins. Cover plan administration, order establishment and authorization, work instructions, reservation administration from registration through stock allocation and fulfillment, and actual batch startup. Extract an event log.",
-      "after": "Planning wants to assess readiness for each production plan through batch startup. Cover plan administration, order establishment and authorization, work instructions, registration of material reservations through stock allocation and fulfillment, and actual batch startup. Extract an event log."
+      "request_id": "AF020",
+      "before": "Engineering wants to compare production readiness for each version of a vehicle model's component specification. Track change approval, specification creation and release, change implementation, batch startup, vehicle completion and shipping clearance. Extract an event log.",
+      "after": "Engineering wants to compare production readiness for each version of a vehicle model's component specification. Track change approval, specification creation and release, change implementation, batch startup, and vehicle completion. Extract an event log."
     },
     {
-      "request_id": "AF098",
-      "before": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier line and delivery commitments, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log.",
-      "after": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier confirmation of purchase lines and agreement on delivery schedules, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log."
+      "request_id": "AF024",
+      "before": "Engineering wants to assess manufacturing outcomes for each BOM revision. Track change request, review and approval, revision creation and release, implementation, batch start and completion, shipping clearance and order closure. Extract an event log.",
+      "after": "Engineering wants to assess manufacturing outcomes for each BOM revision. Track change request, review and approval, revision creation and release, implementation, batch start and completion, and order closure. Extract an event log."
+    },
+    {
+      "request_id": "AF049",
+      "before": "Sales wants to assess factory fulfillment for each sales order line. Cover demand registration and acceptance, allocation through confirmation, all manufacturing-stage completions, vehicle completion and shipping clearance. Extract an event log.",
+      "after": "Sales wants to assess factory fulfillment for each sales order line. Cover demand registration and acceptance, allocation through confirmation, all manufacturing-stage completions, and vehicle completion. Extract an event log."
+    },
+    {
+      "request_id": "AF072",
+      "before": "Engineering wants to compare production readiness across approved component specification versions. Track engineering change approval, revision creation and release, implementation, batch startup, vehicle completion and shipping clearance. Extract an event log.",
+      "after": "Engineering wants to compare production readiness across component specification versions. Track engineering change approval, revision creation and release, implementation, batch startup, and vehicle completion. Extract an event log."
+    },
+    {
+      "request_id": "AF077",
+      "before": "Receiving wants to measure handling delays for each material position on a supplier dispatch. Track packing, loading, unloading, quantity verification, receipt posting and putaway. Extract an event log.",
+      "after": "Receiving wants to measure physical handling delays for each material position on a supplier dispatch. Track packing, loading, unloading, quantity verification and putaway. Extract an event log."
+    },
+    {
+      "request_id": "AF082",
+      "before": "Product engineering wants to compare manufacturing outcomes across component specification versions. Track change request, review and approval, revision creation and release, implementation, batch start and completion, shipping clearance and order closure. Extract an event log.",
+      "after": "Product engineering wants to compare manufacturing outcomes across component specification versions. Track change request, review and approval, revision creation and release, implementation, batch start and completion, and order closure. Extract an event log."
+    },
+    {
+      "request_id": "AF088",
+      "before": "Purchasing wants to assess supply lead times for each purchase order line. Cover the internal sourcing request lifecycle, including unsuccessful approval decisions, material commitment and delivery agreement, supplier packing and loading, dock unloading and receipt posting. Extract an event log.",
+      "after": "Purchasing wants to assess sourcing and supplier preparation lead times for each purchase order line. Cover the internal sourcing request lifecycle, including unsuccessful approval decisions, purchase line establishment and supplier confirmation, delivery agreement, and supplier packing and loading. Extract an event log."
     }
   ]
 }

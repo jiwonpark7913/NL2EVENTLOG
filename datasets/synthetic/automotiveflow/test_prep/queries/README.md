@@ -2,13 +2,13 @@
 
 [CSV](requests.csv) · [JSONL](requests.jsonl) · [Common task instruction](TASK_INSTRUCTION.md)
 
-100 natural-language requests, 60 independent reference scenarios. Design classification: EE 60 (including 20 explicit-case paraphrases), EI 20, IE 20. The test_prep-query-gold-v1 cohort includes four wording clarifications; original design labels are retained pending independent semantic re-review.
+100 natural-language requests, 60 independent reference scenarios. Design classification: EE 60 (including 20 explicit-case paraphrases), EI 20, IE 20. The test_prep-query-gold-v2 cohort retains the four earlier wording clarifications and revises nine request scopes; original design labels are retained pending independent semantic re-review.
 
 EE = explicit case and activities; EI = explicit case, implicit activities; IE = implicit case, explicit activities. No per-request class or answer mapping is provided.
 
-Length (whitespace-separated words): 20–50, mean 34.13, median 33.
+Length (whitespace-separated words): 20–50, mean 34.01, median 33.
 
-The reference-derived difficulty aggregates below are inherited from the pre-revision cohort; join-path aggregates must be regenerated from the revised evaluator before final freeze.
+The reference-derived difficulty aggregates below are inherited from the pre-revision cohort; activity, source-table, and join-path aggregates must be regenerated from the revised evaluator before final freeze.
 
 ## Activity Count
 

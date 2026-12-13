@@ -18,7 +18,7 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 | [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf-mixed-clock-v1 DD, mixed timestamp wording and clarified business meanings |
 | [DATA_DICTIONARY.md](model_facing/DATA_DICTIONARY.md) | Human-readable DD |
 | [schema.sql](model_facing/schema.sql) | Shared RC3.9 schema |
-| [requests.jsonl](queries/requests.jsonl) | Public test_prep-query-gold-v1 request text; verify against reduced evaluator cohort |
+| [requests.jsonl](queries/requests.jsonl) | Public test_prep-query-gold-v2 request text; verify against reduced evaluator cohort |
 | [requests.csv](queries/requests.csv) | Same public request registry |
 | [query documentation](queries/README.md) | Reference-derived aggregate documentation, not model input |
 | [release.json](release.json) | Snapshot fingerprints and validation |
@@ -39,3 +39,8 @@ Do not provide ERD annotations, aggregate reference statistics or evaluator file
 ## Request and reference revision
 
 `test_prep-query-gold-v1` clarifies four requests without changing the registered request count, database or dictionary. The revised reference candidate is distributed externally only. The exact archive fingerprint and validation status are recorded in `release.json`. No Gold, witness SQL, or private scenario mapping is published here. A separate semantic re-review and frozen evaluator integration are required before official evaluation.
+
+
+## Scope-diversity revision v2
+
+`test_prep-query-gold-v2` revises nine requests across five scenarios to reduce single-event dependency while preserving 100 requests, 60 scenarios, the database and dictionary. All scenario and query SQL/witness replays pass. Existing multi-case occurrence mappings in three scenarios still require scope review; final semantic and production evaluator approval remain pending. The revised private evaluator archive is pinned in `release.json`. No private reference or scenario mapping is published here.
