@@ -1,0 +1,25 @@
+{
+  "revision": "test_prep-query-gold-v1",
+  "changes": [
+    {
+      "request_id": "AF008",
+      "before": "Factory management wants to diagnose delays in authorized batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log.",
+      "after": "Factory management wants to diagnose delays in manufacturing batch executions. Track order creation and release, work instructions, job dispatch, pauses and resumptions, completion reports and confirmation postings, batch completion and order closure. Extract an event log."
+    },
+    {
+      "request_id": "AF012",
+      "before": "Planning wants to assess material readiness and execution for each production plan after release. Cover schedule revisions, execution-order establishment and authorization, work instructions, requirement registration through allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log.",
+      "after": "Planning wants to assess material readiness and execution for each production plan. Cover the schedule release and revisions, execution-order establishment and authorization, work instructions, reservation registration through stock allocation and fulfillment, and actual batch startup and manufacturing completion. Extract an event log."
+    },
+    {
+      "request_id": "AF081",
+      "before": "Planning wants to assess readiness for each production plan before manufacturing begins. Cover plan administration, order establishment and authorization, work instructions, reservation administration from registration through stock allocation and fulfillment, and actual batch startup. Extract an event log.",
+      "after": "Planning wants to assess readiness for each production plan through batch startup. Cover plan administration, order establishment and authorization, work instructions, registration of material reservations through stock allocation and fulfillment, and actual batch startup. Extract an event log."
+    },
+    {
+      "request_id": "AF098",
+      "before": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier line and delivery commitments, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log.",
+      "after": "Planning wants to assess material readiness and execution for each production plan. Cover planning administration, requirement registration, sourcing initiation through approval including returned requests, supplier confirmation of purchase lines and agreement on delivery schedules, posted receipts, allocation, issue and fulfillment, and manufacturing order administration through closure. Extract an event log."
+    }
+  ]
+}
