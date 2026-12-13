@@ -1,4 +1,6 @@
-# AirlineFlow — L15 (R20261205-RC)
+# AirlineFlow — L15 (R20261205-RC) — test_prep
+
+**Preparation version: `test_prep`.** The original dataset release and dictionary edition remain recorded in `release.json`. Final semantic and evaluator approval is separate.
 
 Synthetic airline operations at a focal airport: flights, turnarounds, ground handling, reservations, ticketed passenger segments, baggage and security screening.
 

@@ -1,4 +1,6 @@
-# AutomotiveFlow — Reduced-50 / Automotive_vf
+# AutomotiveFlow — Reduced-50 / Automotive_vf — test_prep
+
+**Preparation version: `test_prep`.** The original dataset release and dictionary edition remain recorded in `release.json`. Final semantic and evaluator approval is separate.
 
 Synthetic automotive manufacturing across sales, procurement, production, quality inspection and delivery. The thesis uses 41 tables, 281 columns and 33,382 rows. The schema has 67 declared FK constraints; the 100-request design covers 60 scenarios (60 EE, 20 EI, 20 IE). The Full 65,493-row release shares the schema but is not the thesis DB.
 

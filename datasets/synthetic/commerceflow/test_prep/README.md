@@ -1,4 +1,6 @@
-# CommerceFlow R23.9 — L23 (DD-neutral-v1)
+# CommerceFlow R23.9 — L23 (DD-neutral-v1) — test_prep
+
+**Preparation version: `test_prep`.** The original dataset release and dictionary edition remain recorded in `release.json`. Final semantic and evaluator approval is separate.
 
 Synthetic e-commerce order-to-fulfillment operations: customer and seller onboarding, product listing review, orders, payment attempts, inventory allocation and movements, split shipments, returns, refunds and settlement.
 
