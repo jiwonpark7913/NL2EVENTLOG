@@ -9,5 +9,6 @@
 7. Rebuild DFG from the exact Gold multiset. Separate adjacent distinct timestamp activity-pair counts from timestamp-group graphs; no invented within-tie order. Review HTML should show query, used tables, direct PK/FK or join path, original source cells, selected activity carrier, actual clock and Case key values; keep notes per query/level.
 8. Freeze public inputs and independently derived private evaluator artifacts with checksums. Preserve historical references but do not expose new ones in the public model input path. Data Builder does not execute the production compiler/scorer, model EEG/index or main evaluation. Integration and human review are explicitly separate.
 
-## AirlineFlow application status
-Original DB, standard DD and text preserved; no artificial simulator rewrite. 72 reference triples replayed independently, 72 old graph JSON counts stale, 72 replacement activity graphs generated for external delivery. Full SQLite replay, complete PI/ESpec-to-path/witness validation, native integration and human semantic review remain separate. Existing 57/60 and 72/108 denominators must not be conflated.
+## Current application status
+
+See `release.json` for the current 50-request technical replay and pending semantic and evaluator integration checks.

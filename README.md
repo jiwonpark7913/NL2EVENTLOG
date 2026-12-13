@@ -22,7 +22,7 @@ The current preparation release is **`test_prep`** for all three datasets. It pr
 
 | Dataset | Domain | Tables | Columns | Rows | Requests | Access |
 |---|---|---:|---:|---:|---:|---|
-| [AirlineFlow L15](datasets/synthetic/airlineflow/test_prep/) | Airline operations | 15 | 125 | 80,077 | 57 | [Public SQLite](datasets/synthetic/airlineflow/test_prep/variants/l15/database.sqlite) and inputs |
+| [AirlineFlow L15](datasets/synthetic/airlineflow/test_prep/) | Airline operations | 15 | 125 | 80,077 | 50 | [Public SQLite](datasets/synthetic/airlineflow/test_prep/variants/l15/database.sqlite) and inputs |
 | [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/test_prep/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | [Public SQLite](datasets/synthetic/automotiveflow/test_prep/model_facing/database.sqlite), DD, schema and requests |
 | [CommerceFlow R23.9](datasets/synthetic/commerceflow/test_prep/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | [Public SQLite](datasets/synthetic/commerceflow/test_prep/databases/L23/database.sqlite), DD, schema and requests |
 
@@ -53,7 +53,7 @@ nl2eventlog extract --database "$DB" --dictionary "$DD" --eeg runs/airline-eeg \
   --output runs/airline-example
 ```
 
-This is Q13 from the published main cohort. For official experiments, follow [input preflight](AGENTS.md) and obtain matching evaluator artifacts first.
+The [official AirlineFlow evaluation cohort](datasets/synthetic/airlineflow/test_prep/main_questions.jsonl) contains 50 requests. The command above illustrates baggage tracking. For official experiments, follow [input preflight](AGENTS.md) and obtain matching evaluator artifacts first.
 
 ## Evaluation
 

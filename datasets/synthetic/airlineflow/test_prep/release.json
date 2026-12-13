@@ -91,64 +91,137 @@
     },
     "questions": [
       {
-        "path": "pilot_questions.jsonl",
-        "git_blob_sha": "fe713eef61ffbf3240a9afc4ffe0e24e3365dbc2"
-      },
-      {
-        "path": "test_questions_all.jsonl",
-        "git_blob_sha": "8144492bd2051c19a643b270e23187b7d87a04d1"
-      },
-      {
         "path": "main_questions.jsonl",
-        "git_blob_sha": "2422296ed15dfa6b94e9f7d018b68a62757d57c6"
+        "sha256": "a76992348629fbcbfb3a5f5af69ce71390762e78042a395b7f5e7a7a426db367",
+        "git_blob_sha": "9843023851ec29ebeafe134e7cc8efb056164715"
+      },
+      {
+        "path": "requests.csv",
+        "sha256": "51a0b2446e8656db86fdf3a72c8c4eebd52caa72eaa412779eeddf3224bccb0e",
+        "git_blob_sha": "08295a06e4bb06209c4c2896e531a8a0523f9c89"
+      },
+      {
+        "path": "requests.jsonl",
+        "sha256": "ef5b67b2532e5aa8b0b7dc6b6cf4d29ff0220c3987cfb0da54cfcd067f4dae80",
+        "git_blob_sha": "5b7a571a6fd2c50dce4b8e8b354d1cade169f4cf"
       }
     ],
     "dictionary_edition": "standard-v1-operational-v1"
   },
   "cohort": {
-    "registered": 72,
-    "pilot": 12,
-    "test_all": 60,
-    "main_l15": 57,
-    "excluded_from_main_only": [
-      "Q52",
-      "Q56",
-      "Q60"
-    ],
+    "registered": 50,
+    "test_all": 50,
+    "main_l15": 50,
+    "primary_scenarios": 36,
     "main_modes": {
-      "EE": 51,
-      "EI": 3,
-      "IE": 3
+      "EE": 36,
+      "EI": 7,
+      "IE": 7
     },
-    "registered_db_request_conditions": 108
-  },
-  "independent_audit": {
-    "database_raw_sha256_matches": 4,
-    "original_dictionary_raw_sha256_matches": 4,
-    "table_and_record_counts_matches": 4,
-    "nested_shared_records": "PASS",
-    "gold_csv_count_checks": 72,
-    "independent_relational_reference_replays": 72,
-    "replayed_event_occurrences": 514324,
-    "missing": 0,
-    "extra": 0,
-    "stale_legacy_dfg_json": 72,
-    "regenerated_activity_dfg_private": 72,
-    "duplicate_bearing_requests": 15,
-    "single_bucket_variant_requests": 22,
-    "sqlite_engine_rerun_in_current_environment": "NOT_RUN",
-    "human_semantic_signoff": "PENDING",
-    "native_compiler": "NOT_RUN",
-    "production_scorer": "NOT_RUN",
-    "model_inference": "NOT_RUN"
+    "registered_db_request_conditions": 50,
+    "historical_pilot_and_test": "archived; not part of current evaluation",
+    "official_l15_questions": "main_questions.jsonl"
   },
   "evaluator_distribution": {
-    "new_reference_artifacts": "external evaluator-only",
-    "historical_reference_paths": "unchanged; already publicly accessible at historical source commit, not blind held-out answers",
-    "legacy_dfg_json": "STALE; do not use as current graph"
+    "role": "evaluator_only",
+    "model_input": false,
+    "distribution": "external private only",
+    "archive_filename": "AirlineFlow_test_prep_50_v1_EVALUATOR_PRIVATE.zip",
+    "archive_bytes": 1368927,
+    "archive_sha256": "516868dcd5bcdd95866400d4f7c204dd2a0130b2a9b143b1bce7637e5d37c2f8",
+    "historical_reference_paths": "already publicly accessible; not current evaluation inputs"
   },
   "preparation_version": "test_prep",
   "preparation_source_commit": "7b08066d02452e832f0aabac6b2f5798ffa0d295",
-  "preparation_status": "PENDING_FINAL_SEMANTIC_AND_EVALUATOR_VALIDATION",
-  "preparation_original_release": "R20261205-RC"
+  "preparation_status": "PINNED_INPUT_TECHNICAL_PASS_PENDING_SEMANTIC_AND_EVALUATOR_VALIDATION",
+  "preparation_original_release": "R20261205-RC",
+  "historical_cohort": {
+    "source_commit": "35bf7c088f874ca780c6a9370af4f8ea780ed5d5",
+    "archive_path": "old/datasets/synthetic/airlineflow/test_prep_legacy_57",
+    "cohort": {
+      "registered": 72,
+      "pilot": 12,
+      "test_all": 60,
+      "main_l15": 57,
+      "excluded_from_main_only": [
+        "Q52",
+        "Q56",
+        "Q60"
+      ],
+      "main_modes": {
+        "EE": 51,
+        "EI": 3,
+        "IE": 3
+      },
+      "registered_db_request_conditions": 108
+    },
+    "independent_audit": {
+      "database_raw_sha256_matches": 4,
+      "original_dictionary_raw_sha256_matches": 4,
+      "table_and_record_counts_matches": 4,
+      "nested_shared_records": "PASS",
+      "gold_csv_count_checks": 72,
+      "independent_relational_reference_replays": 72,
+      "replayed_event_occurrences": 514324,
+      "missing": 0,
+      "extra": 0,
+      "stale_legacy_dfg_json": 72,
+      "regenerated_activity_dfg_private": 72,
+      "duplicate_bearing_requests": 15,
+      "single_bucket_variant_requests": 22,
+      "sqlite_engine_rerun_in_current_environment": "NOT_RUN",
+      "human_semantic_signoff": "PENDING",
+      "native_compiler": "NOT_RUN",
+      "production_scorer": "NOT_RUN",
+      "model_inference": "NOT_RUN"
+    }
+  },
+  "request_revision": {
+    "id": "test_prep-50-v1",
+    "source_commit": "35bf7c088f874ca780c6a9370af4f8ea780ed5d5",
+    "previous_count": 57,
+    "current_count": 50,
+    "semantic_class_review": "PENDING"
+  },
+  "production_ready": false,
+  "independent_audit": {
+    "source_commit": "35bf7c088f874ca780c6a9370af4f8ea780ed5d5",
+    "database_sha256": "4808606306ce77252d7ee4ef5ab3dfb28ca1567df389cfdf0b0a19eab4d72113",
+    "sql_python_witness_match": 36,
+    "request_mapping_checks": 50,
+    "scenario_gold_replay": 36,
+    "scenario_witness_replay": 36,
+    "request_witness_replay": 50,
+    "multi_case_occurrences": 0,
+    "duplicate_occurrence_case": 0,
+    "source_timestamp_mismatch": 0,
+    "invalid_case_ids": 0,
+    "declared_unique_join_steps": 134,
+    "source_rows_checked": 64550,
+    "semantic_review": "PENDING",
+    "production_scorer": "NOT_RUN",
+    "model_inference": "NOT_RUN",
+    "gold_rows_unique_scenario": 64550,
+    "gold_rows_request_weighted": 74275,
+    "concentration": {
+      "max_request_dependency_pct": 20.0,
+      "max_scenario_dependency_pct": 19.444444444444443,
+      "max_gold_ed_share_pct": 9.464826657691013,
+      "top5_gold_ed_share_pct": 46.160888589700434,
+      "max_weighted_scenario_share_pct": 18.890609222484013
+    },
+    "concentration_gate_limits": {
+      "max_request_dependency_pct": 20,
+      "max_scenario_dependency_pct": 20,
+      "max_gold_ed_share_pct": 10,
+      "top5_gold_ed_share_pct": 46.17,
+      "max_weighted_scenario_share_pct": 18.9
+    },
+    "concentration_note": "Gold concentration is weighted by the number of requests per reference scenario.",
+    "sqlite_integrity": "ok",
+    "foreign_key_violations": 0,
+    "required_event_definitions": 29,
+    "case_types": 9,
+    "technical_gate": "PASS"
+  }
 }

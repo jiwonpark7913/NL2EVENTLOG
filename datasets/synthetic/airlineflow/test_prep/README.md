@@ -1,31 +1,23 @@
-# AirlineFlow — L15 (R20261205-RC) — test_prep
+# AirlineFlow — L15 — test_prep
 
-**Preparation version: `test_prep`.** The original dataset release and dictionary edition remain recorded in `release.json`. Final semantic and evaluator approval is separate.
+**Release `test_prep-50-v1`** registers 50 official AirlineFlow L15 evaluation requests. Technical replay passed on the registered database.
 
-Synthetic airline operations at a focal airport: flights, turnarounds, ground handling, reservations, ticketed passenger segments, baggage and security screening.
+Synthetic airline operations at a focal airport: flights, turnarounds, ground handling, reservations, passenger segments, baggage and security screening.
 
-| Tables | Columns | Rows | Main requests |
-|---:|---:|---:|---:|
-| 15 | 125 | 80,077 | 57 |
-
-## Entity–relationship diagram
+| Tables | Columns | Rows | Requests | Reference scenarios |
+|---:|---:|---:|---:|---:|
+| 15 | 125 | 80,077 | 50 | 36 |
 
 ![AirlineFlow L15 schema](erd/ERD_L15.svg)
 
 ## Model-facing inputs
 
-| File | Description |
-|---|---|
-| [database.sqlite](variants/l15/database.sqlite) | Read-only L15 snapshot |
-| [data_dictionary.json](variants/l15/data_dictionary.json) | Standard-v1 operational DD |
-| [schema.sql](variants/l15/schema.sql) | Physical DDL |
-| [main_questions.jsonl](main_questions.jsonl) | 57 main requests; send text only |
-| [release.json](release.json) | File hashes and audit status |
+- [SQLite](variants/l15/database.sqlite), [DD](variants/l15/data_dictionary.json), [DDL](variants/l15/schema.sql)
+- [Official evaluation questions](main_questions.jsonl), [Requests CSV](requests.csv), [Requests JSONL](requests.jsonl)
+- [Release manifest](release.json), [SHA-256 checksums](SHA256SUMS.txt)
 
-Example (Q13): “For each checked bag on each flight it travels on, extract its acceptance and loading into the aircraft hold as an event log. Preserve recorded partial traces; do not invent missing events.”
+The design contains 36 EE, 7 EI and 7 IE requests. Supply only the request text to models. For independent blinded review, use neutral IDs. The [historical 57-request cohort](../../../../old/datasets/synthetic/airlineflow/test_prep_legacy_57/) contains the original questions and release metadata.
 
-The registered cohort contains 12 pilot and 60 test requests. The main cohort excludes Q52, Q56 and Q60 (II); it has 51 EE, 3 EI and 3 IE. Other nested variants are retained for release integrity, not the thesis main comparison.
+## Validation
 
-## Validation and evaluator access
-
-The release records 72 independent relational reference replays (514,324 occurrences), not a fresh SQLite-engine or Native scorer run. Human semantic signoff and operational integration remain pending. See [audit protocol](audit_protocol.md). The private evaluator export is separate. Historical Gold/PI/ESpec and stale DFG files are archived, not valid current inputs; public history remains accessible. Do not supply archived answers to models.
+All 36 scenarios passed reference SQL replay, SQL/Python comparison and witness replay. All 50 request witnesses replayed. The single-case linking check found zero violations. The [release manifest](release.json) records the concentration measurements and the fingerprint of the private evaluator archive. Obtain Gold, reference SQL and witnesses from the maintainer. Independent semantic review and frozen-evaluator integration are pending. See the [audit protocol](audit_protocol.md) for validation details.
