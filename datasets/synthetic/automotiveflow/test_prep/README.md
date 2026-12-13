@@ -18,7 +18,7 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 | [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf-mixed-clock-v1 DD, mixed timestamp wording and clarified business meanings |
 | [DATA_DICTIONARY.md](model_facing/DATA_DICTIONARY.md) | Human-readable DD |
 | [schema.sql](model_facing/schema.sql) | Shared RC3.9 schema |
-| [requests.jsonl](queries/requests.jsonl) | Public test_prep-query-gold-v2 request text; verify against reduced evaluator cohort |
+| [requests.jsonl](queries/requests.jsonl) | Public test_prep-query-gold-v3 request text; verify against reduced evaluator cohort |
 | [requests.csv](queries/requests.csv) | Same public request registry |
 | [query documentation](queries/README.md) | Reference-derived aggregate documentation, not model input |
 | [release.json](release.json) | Snapshot fingerprints and validation |
@@ -44,3 +44,8 @@ Do not provide ERD annotations, aggregate reference statistics or evaluator file
 ## Scope-diversity revision v2
 
 `test_prep-query-gold-v2` revises nine requests across five scenarios to reduce single-event dependency while preserving 100 requests, 60 scenarios, the database and dictionary. All scenario and query SQL/witness replays pass. Existing multi-case occurrence mappings in three scenarios still require scope review; final semantic and production evaluator approval remain pending. The revised private evaluator archive is pinned in `release.json`. No private reference or scenario mapping is published here.
+
+
+## Case-scope revision v3
+
+`test_prep-query-gold-v3` revises five requests across three scenarios while retaining their case notions. The reconstructed private reference candidate now passes the single-case-per-occurrence check in all 60 scenarios, using both occurrence identifiers and physical witness coordinates. All 60 scenario and 100 query replay checks pass. DB, DD and the other 57 scenario-specific artifacts are unchanged. The private archive is pinned in `release.json`. Independent semantic/class review and production evaluator integration remain pending.
