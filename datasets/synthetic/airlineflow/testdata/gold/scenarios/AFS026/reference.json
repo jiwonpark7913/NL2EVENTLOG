@@ -1,0 +1,76 @@
+{
+  "id": "AFS026",
+  "domain": "Turnaround",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine arrival-to-unloading initiation",
+  "events": [
+    "LAND",
+    "DPs",
+    "ULs"
+  ],
+  "roles": {},
+  "ee_extra": "Use the arriving leg’s actual landing.",
+  "request_ids": [
+    "ALP026-EE",
+    "ALP026-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "movement_reports",
+      "timestamp": "value_at",
+      "label": "actual landing",
+      "code_column": "kind",
+      "code_value": "LAND",
+      "ed_id": "LAND",
+      "source_pk": "report_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ],
+        [
+          "flight_id",
+          "turnarounds",
+          "inbound_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "passenger disembarkation start",
+      "code_column": "job_code",
+      "code_value": "DP",
+      "ed_id": "DPs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage unloading start",
+      "code_column": "job_code",
+      "code_value": "UL",
+      "ed_id": "ULs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 300,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

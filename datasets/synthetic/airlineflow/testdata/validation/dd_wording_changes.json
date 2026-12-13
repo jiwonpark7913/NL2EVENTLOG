@@ -1,0 +1,48 @@
+{
+  "changes": [
+    {
+      "table": "turnarounds",
+      "column": "ready_at",
+      "before": "Actual aircraft ready time.",
+      "after": "Aircraft ready time."
+    },
+    {
+      "table": "boarding_sessions",
+      "column": "started_at",
+      "before": "Actual start of passenger boarding.",
+      "after": "Start of passenger boarding."
+    },
+    {
+      "table": "boarding_sessions",
+      "column": "closed_at",
+      "before": "Actual close of passenger boarding.",
+      "after": "Time when the boarding session closed."
+    },
+    {
+      "table": "handling_jobs",
+      "column": "started_at",
+      "before": "Actual start time of the assigned job.",
+      "after": "Time when work on the assigned job began."
+    }
+  ],
+  "retained": [
+    {
+      "table": "turnarounds",
+      "column": "handling_started_at",
+      "description": "Actual start of ground handling."
+    },
+    {
+      "table": "movement_reports",
+      "column": null,
+      "description": "Estimated and actual movement messages for operating legs. Actual OUT and AIR refer to the origin; LAND and IN refer to the destination. EST estimates origin off-block."
+    },
+    {
+      "table": "movement_reports",
+      "column": "kind",
+      "description": "EST = estimated off-block; OUT = actual off-block; AIR = actual take-off; LAND = actual landing; IN = actual in-block."
+    }
+  ],
+  "meaning_preserved": true,
+  "before_sha256": "2aceaae8364cc42547ffd6b3dddc3dd7f84f84c8e9c9a634eb3ac83f48e388fa",
+  "after_sha256": "a16f8c1983a60144fb6ae732e8af6e50e47eec988f3e02275b342b192541d43c"
+}

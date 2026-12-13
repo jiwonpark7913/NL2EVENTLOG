@@ -1,0 +1,87 @@
+{
+  "id": "AFS010",
+  "domain": "Ground handling",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine coordination between passenger and baggage unloading",
+  "events": [
+    "DPs",
+    "DPf",
+    "ULs",
+    "ULf"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP010-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "passenger disembarkation start",
+      "code_column": "job_code",
+      "code_value": "DP",
+      "ed_id": "DPs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "passenger disembarkation completion",
+      "code_column": "job_code",
+      "code_value": "DP",
+      "ed_id": "DPf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage unloading start",
+      "code_column": "job_code",
+      "code_value": "UL",
+      "ed_id": "ULs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "baggage unloading completion",
+      "code_column": "job_code",
+      "code_value": "UL",
+      "ed_id": "ULf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

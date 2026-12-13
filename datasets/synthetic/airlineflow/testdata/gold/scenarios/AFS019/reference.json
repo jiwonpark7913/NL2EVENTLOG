@@ -1,0 +1,80 @@
+{
+  "id": "AFS019",
+  "domain": "Flight movement",
+  "case_table": "flights",
+  "case_text": "each dated operating flight",
+  "goal": "Examine baggage loading and take-off",
+  "events": [
+    "BLs",
+    "BLf",
+    "AIR"
+  ],
+  "roles": {},
+  "ee_extra": "Use loading jobs from its departing-leg turnaround when present.",
+  "request_ids": [
+    "ALP019-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage loading start",
+      "code_column": "job_code",
+      "code_value": "BL",
+      "ed_id": "BLs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ],
+        [
+          "outbound_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "baggage loading completion",
+      "code_column": "job_code",
+      "code_value": "BL",
+      "ed_id": "BLf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ],
+        [
+          "outbound_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "movement_reports",
+      "timestamp": "value_at",
+      "label": "actual take-off",
+      "code_column": "kind",
+      "code_value": "AIR",
+      "ed_id": "AIR",
+      "source_pk": "report_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 200,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

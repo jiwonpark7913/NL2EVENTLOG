@@ -1,0 +1,58 @@
+{
+  "id": "AFS039",
+  "domain": "Reservation",
+  "case_table": "bookings",
+  "case_text": "each reservation",
+  "goal": "Examine the relationship between reservation creation and boarding scan rejections",
+  "events": [
+    "BOOK",
+    "RJ"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP039-EE",
+    "ALP039-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "bookings",
+      "timestamp": "booked_at",
+      "label": "reservation creation",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BOOK",
+      "source_pk": "booking_id",
+      "join_path": []
+    },
+    {
+      "table": "passenger_actions",
+      "timestamp": "action_at",
+      "label": "rejected boarding scan",
+      "code_column": "action_code",
+      "code_value": "RJ",
+      "ed_id": "RJ",
+      "source_pk": "action_id",
+      "join_path": [
+        [
+          "leg_id",
+          "passenger_legs",
+          "leg_id"
+        ],
+        [
+          "ticket_id",
+          "tickets",
+          "ticket_id"
+        ],
+        [
+          "booking_id",
+          "bookings",
+          "booking_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 3281,
+  "case_count": 2537,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

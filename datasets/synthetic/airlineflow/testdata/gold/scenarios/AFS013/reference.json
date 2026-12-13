@@ -1,0 +1,87 @@
+{
+  "id": "AFS013",
+  "domain": "Ground handling",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine hold loading and fuelling overlap",
+  "events": [
+    "BLs",
+    "BLf",
+    "FUs",
+    "FUf"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP013-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage loading start",
+      "code_column": "job_code",
+      "code_value": "BL",
+      "ed_id": "BLs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "baggage loading completion",
+      "code_column": "job_code",
+      "code_value": "BL",
+      "ed_id": "BLf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "refuelling start",
+      "code_column": "job_code",
+      "code_value": "FU",
+      "ed_id": "FUs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "refuelling completion",
+      "code_column": "job_code",
+      "code_value": "FU",
+      "ed_id": "FUf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

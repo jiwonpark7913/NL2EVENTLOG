@@ -1,0 +1,82 @@
+{
+  "id": "AFS028",
+  "domain": "Ground handling",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine mobilisation of parallel ground services",
+  "events": [
+    "HS",
+    "FUs",
+    "CAs",
+    "BLs"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP028-EE",
+    "ALP028-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "turnarounds",
+      "timestamp": "handling_started_at",
+      "label": "ground-handling coordination start",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "HS",
+      "source_pk": "turn_id",
+      "join_path": []
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "refuelling start",
+      "code_column": "job_code",
+      "code_value": "FU",
+      "ed_id": "FUs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "catering loading start",
+      "code_column": "job_code",
+      "code_value": "CA",
+      "ed_id": "CAs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage loading start",
+      "code_column": "job_code",
+      "code_value": "BL",
+      "ed_id": "BLs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

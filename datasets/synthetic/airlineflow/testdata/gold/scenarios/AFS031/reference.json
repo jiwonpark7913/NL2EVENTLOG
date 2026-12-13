@@ -1,0 +1,53 @@
+{
+  "id": "AFS031",
+  "domain": "Baggage",
+  "case_table": "bag_legs",
+  "case_text": "each checked-bag transport record for a flight segment",
+  "goal": "Examine acceptance-to-hold-loading duration",
+  "events": [
+    "BQ",
+    "BLD"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP031-EE"
+  ],
+  "rules": [
+    {
+      "table": "bag_scans",
+      "timestamp": "scanned_at",
+      "label": "checked bag acceptance",
+      "code_column": "scan_code",
+      "code_value": "B101",
+      "ed_id": "BQ",
+      "source_pk": "scan_id",
+      "join_path": [
+        [
+          "bag_leg_id",
+          "bag_legs",
+          "bag_leg_id"
+        ]
+      ]
+    },
+    {
+      "table": "bag_scans",
+      "timestamp": "scanned_at",
+      "label": "checked bag loading into the aircraft hold",
+      "code_column": "scan_code",
+      "code_value": "B204",
+      "ed_id": "BLD",
+      "source_pk": "scan_id",
+      "join_path": [
+        [
+          "bag_leg_id",
+          "bag_legs",
+          "bag_leg_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 11595,
+  "case_count": 5887,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

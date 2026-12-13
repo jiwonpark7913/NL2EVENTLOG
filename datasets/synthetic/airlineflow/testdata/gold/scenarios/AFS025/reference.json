@@ -1,0 +1,59 @@
+{
+  "id": "AFS025",
+  "domain": "Ground handling",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine the overall preparation interval and catering completion",
+  "events": [
+    "HS",
+    "READY",
+    "CAf"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP025-EE",
+    "ALP025-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "turnarounds",
+      "timestamp": "handling_started_at",
+      "label": "ground-handling coordination start",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "HS",
+      "source_pk": "turn_id",
+      "join_path": []
+    },
+    {
+      "table": "turnarounds",
+      "timestamp": "ready_at",
+      "label": "aircraft readiness",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "READY",
+      "source_pk": "turn_id",
+      "join_path": []
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "catering loading completion",
+      "code_column": "job_code",
+      "code_value": "CA",
+      "ed_id": "CAf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 300,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

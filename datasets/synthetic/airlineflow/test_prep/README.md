@@ -1,3 +1,5 @@
+> Historical preparation snapshot. The owner-approved final dataset is [testdata](../testdata/). Do not use this preparation cohort for new experiments.
+
 # AirlineFlow — L15 — test_prep
 
 **Release `test_prep-50-v1`** registers 50 official AirlineFlow L15 evaluation requests. Technical replay passed on the registered database.

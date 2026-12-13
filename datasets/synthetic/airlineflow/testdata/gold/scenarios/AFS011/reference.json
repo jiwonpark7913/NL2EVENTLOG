@@ -1,0 +1,88 @@
+{
+  "id": "AFS011",
+  "domain": "Ground handling",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine coordination between cleaning and catering",
+  "events": [
+    "CLs",
+    "CLf",
+    "CAs",
+    "CAf"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP011-EE",
+    "ALP011-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "cabin cleaning start",
+      "code_column": "job_code",
+      "code_value": "CL",
+      "ed_id": "CLs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "cabin cleaning completion",
+      "code_column": "job_code",
+      "code_value": "CL",
+      "ed_id": "CLf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "catering loading start",
+      "code_column": "job_code",
+      "code_value": "CA",
+      "ed_id": "CAs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "catering loading completion",
+      "code_column": "job_code",
+      "code_value": "CA",
+      "ed_id": "CAf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "AFS016",
+  "domain": "Ground handling",
+  "case_table": "flights",
+  "case_text": "each dated operating flight",
+  "goal": "Examine cabin preparation before gate boarding",
+  "events": [
+    "CLs",
+    "CLf",
+    "BS"
+  ],
+  "roles": {
+    "CLs": "outbound",
+    "CLf": "outbound"
+  },
+  "ee_extra": "Use cleaning jobs from its departing-leg turnaround when present and its own boarding session.",
+  "request_ids": [
+    "ALP016-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "cabin cleaning start",
+      "code_column": "job_code",
+      "code_value": "CL",
+      "ed_id": "CLs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ],
+        [
+          "outbound_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "cabin cleaning completion",
+      "code_column": "job_code",
+      "code_value": "CL",
+      "ed_id": "CLf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ],
+        [
+          "outbound_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "boarding_sessions",
+      "timestamp": "started_at",
+      "label": "gate boarding session start",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BS",
+      "source_pk": "session_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 400,
+  "case_count": 200,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

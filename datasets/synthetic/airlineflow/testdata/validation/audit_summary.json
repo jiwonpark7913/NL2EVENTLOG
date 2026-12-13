@@ -1,0 +1,159 @@
+{
+  "status": "REGENERATED_PINNED_L15_EE_V2_EVALUATOR_PENDING",
+  "source_commit": "43f74670f0fc8c03fe4aedc8f6a42ac853d4de6e",
+  "database_sha256": "4808606306ce77252d7ee4ef5ab3dfb28ca1567df389cfdf0b0a19eab4d72113",
+  "expected_current_database_sha256": "4808606306ce77252d7ee4ef5ab3dfb28ca1567df389cfdf0b0a19eab4d72113",
+  "tables": 15,
+  "columns": 125,
+  "rows": 80077,
+  "integrity": "ok",
+  "fk_violations": 0,
+  "scenarios": 36,
+  "requests": 50,
+  "request_types": {
+    "EE": 50,
+    "EI": 0,
+    "IE": 0
+  },
+  "domains": {
+    "Turnaround": 9,
+    "Ground handling": 12,
+    "Flight movement": 7,
+    "Gate operations": 2,
+    "Baggage": 1,
+    "Passenger processing": 3,
+    "Security": 1,
+    "Reservation": 1
+  },
+  "case_distribution": {
+    "turnarounds": 18,
+    "handling_jobs": 1,
+    "flights": 11,
+    "boarding_sessions": 1,
+    "bag_legs": 1,
+    "security_visits": 1,
+    "passenger_legs": 1,
+    "bookings": 1,
+    "tickets": 1
+  },
+  "required_eds": 29,
+  "gold_rows_request_weighted": 74275,
+  "gold_rows_unique_scenario": 64550,
+  "max_request_dependency_pct": 20.0,
+  "max_scenario_dependency_pct": 19.444444444444443,
+  "max_gold_ed_share_pct": 9.464826657691013,
+  "top5_gold_ed_share_pct": 46.160888589700434,
+  "max_weighted_scenario_share_pct": 18.890609222484013,
+  "sql_python_witness_match": 36,
+  "request_mapping_checks": 50,
+  "semantic_review": "Two independent v1 reviews; 11 relabelled and 3 explicit rewrites adjudicated; no second blind review",
+  "native_evaluator_integration": "PENDING",
+  "no_db_changes": true,
+  "top_shared_dependencies": [
+    {
+      "element": "code_column:handling_jobs.job_code",
+      "scenarios": 22,
+      "requests": 29,
+      "scenario_ids": "AFS001;AFS002;AFS003;AFS006;AFS007;AFS008;AFS009;AFS010;AFS011;AFS012;AFS013;AFS014;AFS015;AFS016;AFS017;AFS018;AFS019;AFS025;AFS026;AFS028;AFS029;AFS030"
+    },
+    {
+      "element": "source_table:handling_jobs",
+      "scenarios": 22,
+      "requests": 29,
+      "scenario_ids": "AFS001;AFS002;AFS003;AFS006;AFS007;AFS008;AFS009;AFS010;AFS011;AFS012;AFS013;AFS014;AFS015;AFS016;AFS017;AFS018;AFS019;AFS025;AFS026;AFS028;AFS029;AFS030"
+    },
+    {
+      "element": "join:handling_jobs.turn_id->turnarounds.turn_id",
+      "scenarios": 21,
+      "requests": 28,
+      "scenario_ids": "AFS001;AFS002;AFS003;AFS006;AFS007;AFS008;AFS010;AFS011;AFS012;AFS013;AFS014;AFS015;AFS016;AFS017;AFS018;AFS019;AFS025;AFS026;AFS028;AFS029;AFS030"
+    },
+    {
+      "element": "timestamp:handling_jobs.finished_at",
+      "scenarios": 20,
+      "requests": 25,
+      "scenario_ids": "AFS001;AFS002;AFS003;AFS006;AFS007;AFS008;AFS009;AFS010;AFS011;AFS012;AFS013;AFS014;AFS015;AFS016;AFS017;AFS018;AFS019;AFS025;AFS029;AFS030"
+    },
+    {
+      "element": "timestamp:handling_jobs.started_at",
+      "scenarios": 18,
+      "requests": 23,
+      "scenario_ids": "AFS001;AFS002;AFS003;AFS008;AFS009;AFS010;AFS011;AFS012;AFS013;AFS014;AFS015;AFS016;AFS017;AFS018;AFS019;AFS026;AFS028;AFS029"
+    },
+    {
+      "element": "code_column:movement_reports.kind",
+      "scenarios": 16,
+      "requests": 22,
+      "scenario_ids": "AFS001;AFS004;AFS005;AFS006;AFS014;AFS015;AFS017;AFS018;AFS019;AFS020;AFS021;AFS022;AFS023;AFS024;AFS026;AFS027"
+    },
+    {
+      "element": "source_table:movement_reports",
+      "scenarios": 16,
+      "requests": 22,
+      "scenario_ids": "AFS001;AFS004;AFS005;AFS006;AFS014;AFS015;AFS017;AFS018;AFS019;AFS020;AFS021;AFS022;AFS023;AFS024;AFS026;AFS027"
+    },
+    {
+      "element": "timestamp:movement_reports.value_at",
+      "scenarios": 16,
+      "requests": 22,
+      "scenario_ids": "AFS001;AFS004;AFS005;AFS006;AFS014;AFS015;AFS017;AFS018;AFS019;AFS020;AFS021;AFS022;AFS023;AFS024;AFS026;AFS027"
+    },
+    {
+      "element": "join:movement_reports.flight_id->flights.flight_id",
+      "scenarios": 15,
+      "requests": 20,
+      "scenario_ids": "AFS001;AFS004;AFS005;AFS006;AFS014;AFS015;AFS017;AFS018;AFS019;AFS020;AFS021;AFS022;AFS023;AFS026;AFS027"
+    },
+    {
+      "element": "source_table:turnarounds",
+      "scenarios": 8,
+      "requests": 13,
+      "scenario_ids": "AFS002;AFS003;AFS004;AFS005;AFS006;AFS025;AFS027;AFS028"
+    }
+  ],
+  "distinct_gold_multisets": 36,
+  "scenario_activity_count_distribution": {
+    "6": 1,
+    "5": 2,
+    "4": 10,
+    "3": 14,
+    "12": 1,
+    "2": 8
+  },
+  "max_deletion_micro_f1_drop_pct_points": 4.967495760316565,
+  "max_deletion_macro_f1_drop_pct_points": 4.457142857142859,
+  "concentration_review": {
+    "max_request_dependency_pct": {
+      "value": 20.0,
+      "target_max": 20,
+      "pass": true
+    },
+    "max_scenario_dependency_pct": {
+      "value": 19.444444444444443,
+      "target_max": 20,
+      "pass": true
+    },
+    "max_gold_ed_share_pct": {
+      "value": 9.464826657691013,
+      "target_max": 10,
+      "pass": true
+    },
+    "top5_gold_ed_share_pct": {
+      "value": 46.160888589700434,
+      "target_max": 40,
+      "pass": false
+    },
+    "max_weighted_scenario_share_pct": {
+      "value": 18.890609222484013,
+      "target_max": 10,
+      "pass": false
+    }
+  },
+  "production_ready": false,
+  "dataset_design_status": "OWNER_APPROVED_FROZEN",
+  "dd_wording_changes": 6,
+  "dd_sha256_before": "2aceaae8364cc42547ffd6b3dddc3dd7f84f84c8e9c9a634eb3ac83f48e388fa",
+  "dd_sha256_after": "15b38556ea225641a37e3fc29169cc0fd5db261bb78999dd7cdbd9091831adfe",
+  "post_dd_gold_sql_replay": 36,
+  "post_dd_witness_sql_replay": 36
+}

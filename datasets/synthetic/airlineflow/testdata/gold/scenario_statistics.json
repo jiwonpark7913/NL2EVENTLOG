@@ -1,0 +1,560 @@
+[
+  {
+    "scenario_id": "AFS001",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 6,
+    "case_count": 100,
+    "gold_rows": 600,
+    "request_count": 1,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "LAND": 100,
+      "IN": 100,
+      "DPs": 100,
+      "DPf": 100,
+      "ULs": 100,
+      "ULf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS002",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 5,
+    "case_count": 100,
+    "gold_rows": 500,
+    "request_count": 2,
+    "weighted_gold_rows": 1000,
+    "ed_counts": {
+      "HS": 100,
+      "CLs": 100,
+      "CLf": 100,
+      "FUs": 100,
+      "FUf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS003",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 5,
+    "case_count": 100,
+    "gold_rows": 500,
+    "request_count": 2,
+    "weighted_gold_rows": 1000,
+    "ed_counts": {
+      "CAs": 100,
+      "CAf": 100,
+      "BLs": 100,
+      "BLf": 100,
+      "READY": 100
+    }
+  },
+  {
+    "scenario_id": "AFS004",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 2,
+    "weighted_gold_rows": 800,
+    "ed_counts": {
+      "READY": 100,
+      "BS": 100,
+      "BC": 100,
+      "OUT": 100
+    }
+  },
+  {
+    "scenario_id": "AFS005",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 1,
+    "weighted_gold_rows": 300,
+    "ed_counts": {
+      "LAND": 100,
+      "IN": 100,
+      "HS": 100
+    }
+  },
+  {
+    "scenario_id": "AFS006",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "BLf": 100,
+      "READY": 100,
+      "OUT": 100,
+      "AIR": 100
+    }
+  },
+  {
+    "scenario_id": "AFS007",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 2,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "CLf": 100,
+      "BS": 100,
+      "BC": 100
+    }
+  },
+  {
+    "scenario_id": "AFS008",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 1,
+    "weighted_gold_rows": 300,
+    "ed_counts": {
+      "ULf": 100,
+      "BLs": 100,
+      "BLf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS009",
+    "domain": "Ground handling",
+    "case_table": "handling_jobs",
+    "ed_count": 12,
+    "case_count": 600,
+    "gold_rows": 1200,
+    "request_count": 1,
+    "weighted_gold_rows": 1200,
+    "ed_counts": {
+      "DPs": 100,
+      "DPf": 100,
+      "ULs": 100,
+      "ULf": 100,
+      "CLs": 100,
+      "CLf": 100,
+      "FUs": 100,
+      "FUf": 100,
+      "CAs": 100,
+      "CAf": 100,
+      "BLs": 100,
+      "BLf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS010",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "DPs": 100,
+      "DPf": 100,
+      "ULs": 100,
+      "ULf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS011",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 2,
+    "weighted_gold_rows": 800,
+    "ed_counts": {
+      "CLs": 100,
+      "CLf": 100,
+      "CAs": 100,
+      "CAf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS012",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "FUs": 100,
+      "FUf": 100,
+      "CAs": 100,
+      "CAf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS013",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "BLs": 100,
+      "BLf": 100,
+      "FUs": 100,
+      "FUf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS014",
+    "domain": "Ground handling",
+    "case_table": "flights",
+    "ed_count": 4,
+    "case_count": 200,
+    "gold_rows": 600,
+    "request_count": 1,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "LAND": 200,
+      "IN": 200,
+      "DPs": 100,
+      "DPf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS015",
+    "domain": "Ground handling",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "LAND": 200,
+      "ULs": 100,
+      "ULf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS016",
+    "domain": "Ground handling",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "CLs": 100,
+      "CLf": 100,
+      "BS": 200
+    }
+  },
+  {
+    "scenario_id": "AFS017",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 4,
+    "case_count": 200,
+    "gold_rows": 600,
+    "request_count": 1,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "FUs": 100,
+      "FUf": 100,
+      "OUT": 200,
+      "AIR": 200
+    }
+  },
+  {
+    "scenario_id": "AFS018",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "CAs": 100,
+      "CAf": 100,
+      "OUT": 200
+    }
+  },
+  {
+    "scenario_id": "AFS019",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 1,
+    "weighted_gold_rows": 400,
+    "ed_counts": {
+      "BLs": 100,
+      "BLf": 100,
+      "AIR": 200
+    }
+  },
+  {
+    "scenario_id": "AFS020",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 4,
+    "case_count": 200,
+    "gold_rows": 800,
+    "request_count": 2,
+    "weighted_gold_rows": 1600,
+    "ed_counts": {
+      "OUT": 200,
+      "AIR": 200,
+      "LAND": 200,
+      "IN": 200
+    }
+  },
+  {
+    "scenario_id": "AFS021",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 600,
+    "request_count": 1,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "BS": 200,
+      "BC": 200,
+      "OUT": 200
+    }
+  },
+  {
+    "scenario_id": "AFS022",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 2,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 2,
+    "weighted_gold_rows": 800,
+    "ed_counts": {
+      "LAND": 200,
+      "IN": 200
+    }
+  },
+  {
+    "scenario_id": "AFS023",
+    "domain": "Flight movement",
+    "case_table": "flights",
+    "ed_count": 2,
+    "case_count": 200,
+    "gold_rows": 400,
+    "request_count": 2,
+    "weighted_gold_rows": 800,
+    "ed_counts": {
+      "OUT": 200,
+      "AIR": 200
+    }
+  },
+  {
+    "scenario_id": "AFS024",
+    "domain": "Gate operations",
+    "case_table": "boarding_sessions",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 600,
+    "request_count": 2,
+    "weighted_gold_rows": 1200,
+    "ed_counts": {
+      "BS": 200,
+      "BC": 200,
+      "AIR": 200
+    }
+  },
+  {
+    "scenario_id": "AFS025",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 2,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "HS": 100,
+      "READY": 100,
+      "CAf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS026",
+    "domain": "Turnaround",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 2,
+    "weighted_gold_rows": 600,
+    "ed_counts": {
+      "LAND": 100,
+      "DPs": 100,
+      "ULs": 100
+    }
+  },
+  {
+    "scenario_id": "AFS027",
+    "domain": "Gate operations",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 1,
+    "weighted_gold_rows": 300,
+    "ed_counts": {
+      "READY": 100,
+      "BC": 100,
+      "AIR": 100
+    }
+  },
+  {
+    "scenario_id": "AFS028",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 4,
+    "case_count": 100,
+    "gold_rows": 400,
+    "request_count": 2,
+    "weighted_gold_rows": 800,
+    "ed_counts": {
+      "HS": 100,
+      "FUs": 100,
+      "CAs": 100,
+      "BLs": 100
+    }
+  },
+  {
+    "scenario_id": "AFS029",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 2,
+    "case_count": 100,
+    "gold_rows": 200,
+    "request_count": 1,
+    "weighted_gold_rows": 200,
+    "ed_counts": {
+      "DPf": 100,
+      "CLs": 100
+    }
+  },
+  {
+    "scenario_id": "AFS030",
+    "domain": "Ground handling",
+    "case_table": "turnarounds",
+    "ed_count": 3,
+    "case_count": 100,
+    "gold_rows": 300,
+    "request_count": 1,
+    "weighted_gold_rows": 300,
+    "ed_counts": {
+      "DPf": 100,
+      "ULf": 100,
+      "CAf": 100
+    }
+  },
+  {
+    "scenario_id": "AFS031",
+    "domain": "Baggage",
+    "case_table": "bag_legs",
+    "ed_count": 2,
+    "case_count": 5887,
+    "gold_rows": 11595,
+    "request_count": 1,
+    "weighted_gold_rows": 11595,
+    "ed_counts": {
+      "BQ": 5887,
+      "BLD": 5708
+    }
+  },
+  {
+    "scenario_id": "AFS034",
+    "domain": "Passenger processing",
+    "case_table": "flights",
+    "ed_count": 3,
+    "case_count": 200,
+    "gold_rows": 1144,
+    "request_count": 2,
+    "weighted_gold_rows": 2288,
+    "ed_counts": {
+      "RJ": 744,
+      "BS": 200,
+      "BC": 200
+    }
+  },
+  {
+    "scenario_id": "AFS035",
+    "domain": "Security",
+    "case_table": "security_visits",
+    "ed_count": 2,
+    "case_count": 7030,
+    "gold_rows": 14031,
+    "request_count": 1,
+    "weighted_gold_rows": 14031,
+    "ed_counts": {
+      "SQ": 7030,
+      "SS": 7001
+    }
+  },
+  {
+    "scenario_id": "AFS037",
+    "domain": "Passenger processing",
+    "case_table": "passenger_legs",
+    "ed_count": 2,
+    "case_count": 6637,
+    "gold_rows": 13508,
+    "request_count": 1,
+    "weighted_gold_rows": 13508,
+    "ed_counts": {
+      "SC": 6968,
+      "BD": 6540
+    }
+  },
+  {
+    "scenario_id": "AFS039",
+    "domain": "Reservation",
+    "case_table": "bookings",
+    "ed_count": 2,
+    "case_count": 2537,
+    "gold_rows": 3281,
+    "request_count": 2,
+    "weighted_gold_rows": 6562,
+    "ed_counts": {
+      "BOOK": 2537,
+      "RJ": 744
+    }
+  },
+  {
+    "scenario_id": "AFS040",
+    "domain": "Passenger processing",
+    "case_table": "tickets",
+    "ed_count": 2,
+    "case_count": 4445,
+    "gold_rows": 7491,
+    "request_count": 1,
+    "weighted_gold_rows": 7491,
+    "ed_counts": {
+      "CK": 6747,
+      "RJ": 744
+    }
+  }
+]

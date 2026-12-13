@@ -1,0 +1,81 @@
+{
+  "id": "AFS007",
+  "domain": "Turnaround",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine cabin handover to gate boarding",
+  "events": [
+    "CLf",
+    "BS",
+    "BC"
+  ],
+  "roles": {},
+  "ee_extra": "Use the next departing leg’s boarding session.",
+  "request_ids": [
+    "ALP007-EE",
+    "ALP007-V2-EE"
+  ],
+  "rules": [
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "cabin cleaning completion",
+      "code_column": "job_code",
+      "code_value": "CL",
+      "ed_id": "CLf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "boarding_sessions",
+      "timestamp": "started_at",
+      "label": "gate boarding session start",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BS",
+      "source_pk": "session_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ],
+        [
+          "flight_id",
+          "turnarounds",
+          "outbound_id"
+        ]
+      ]
+    },
+    {
+      "table": "boarding_sessions",
+      "timestamp": "closed_at",
+      "label": "gate boarding session close",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BC",
+      "source_pk": "session_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ],
+        [
+          "flight_id",
+          "turnarounds",
+          "outbound_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 300,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

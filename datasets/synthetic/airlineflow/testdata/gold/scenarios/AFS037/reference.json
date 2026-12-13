@@ -1,0 +1,58 @@
+{
+  "id": "AFS037",
+  "domain": "Passenger processing",
+  "case_table": "passenger_legs",
+  "case_text": "each passenger flight segment",
+  "goal": "Examine screening-completion-to-confirmed-boarding progression",
+  "events": [
+    "SC",
+    "BD"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP037-EE"
+  ],
+  "rules": [
+    {
+      "table": "security_events",
+      "timestamp": "observed_at",
+      "label": "security screening completion",
+      "code_column": "point",
+      "code_value": "C",
+      "ed_id": "SC",
+      "source_pk": "event_id",
+      "join_path": [
+        [
+          "visit_id",
+          "security_visits",
+          "visit_id"
+        ],
+        [
+          "leg_id",
+          "passenger_legs",
+          "leg_id"
+        ]
+      ]
+    },
+    {
+      "table": "passenger_actions",
+      "timestamp": "action_at",
+      "label": "confirmed passenger boarding",
+      "code_column": "action_code",
+      "code_value": "BD",
+      "ed_id": "BD",
+      "source_pk": "action_id",
+      "join_path": [
+        [
+          "leg_id",
+          "passenger_legs",
+          "leg_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 13508,
+  "case_count": 6637,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

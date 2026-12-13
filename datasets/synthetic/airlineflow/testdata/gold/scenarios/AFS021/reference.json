@@ -1,0 +1,70 @@
+{
+  "id": "AFS021",
+  "domain": "Flight movement",
+  "case_table": "flights",
+  "case_text": "each dated operating flight",
+  "goal": "Examine gate boarding and pushback",
+  "events": [
+    "BS",
+    "BC",
+    "OUT"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP021-EE"
+  ],
+  "rules": [
+    {
+      "table": "boarding_sessions",
+      "timestamp": "started_at",
+      "label": "gate boarding session start",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BS",
+      "source_pk": "session_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "boarding_sessions",
+      "timestamp": "closed_at",
+      "label": "gate boarding session close",
+      "code_column": null,
+      "code_value": null,
+      "ed_id": "BC",
+      "source_pk": "session_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    },
+    {
+      "table": "movement_reports",
+      "timestamp": "value_at",
+      "label": "actual off-block",
+      "code_column": "kind",
+      "code_value": "OUT",
+      "ed_id": "OUT",
+      "source_pk": "report_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 600,
+  "case_count": 200,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

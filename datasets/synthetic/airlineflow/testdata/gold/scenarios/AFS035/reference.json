@@ -1,0 +1,53 @@
+{
+  "id": "AFS035",
+  "domain": "Security",
+  "case_table": "security_visits",
+  "case_text": "each security checkpoint visit",
+  "goal": "Examine waiting time before screening begins",
+  "events": [
+    "SQ",
+    "SS"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP035-EE"
+  ],
+  "rules": [
+    {
+      "table": "security_events",
+      "timestamp": "observed_at",
+      "label": "security queue entry",
+      "code_column": "point",
+      "code_value": "Q",
+      "ed_id": "SQ",
+      "source_pk": "event_id",
+      "join_path": [
+        [
+          "visit_id",
+          "security_visits",
+          "visit_id"
+        ]
+      ]
+    },
+    {
+      "table": "security_events",
+      "timestamp": "observed_at",
+      "label": "security screening start",
+      "code_column": "point",
+      "code_value": "S",
+      "ed_id": "SS",
+      "source_pk": "event_id",
+      "join_path": [
+        [
+          "visit_id",
+          "security_visits",
+          "visit_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 14031,
+  "case_count": 7030,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

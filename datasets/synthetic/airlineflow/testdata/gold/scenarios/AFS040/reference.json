@@ -1,0 +1,63 @@
+{
+  "id": "AFS040",
+  "domain": "Passenger processing",
+  "case_table": "tickets",
+  "case_text": "each passenger ticket",
+  "goal": "Examine completed check-ins and rejected boarding scans across a ticket itinerary",
+  "events": [
+    "CK",
+    "RJ"
+  ],
+  "roles": {},
+  "ee_extra": "",
+  "request_ids": [
+    "ALP040-EE"
+  ],
+  "rules": [
+    {
+      "table": "passenger_actions",
+      "timestamp": "action_at",
+      "label": "completed passenger check-in",
+      "code_column": "action_code",
+      "code_value": "CK",
+      "ed_id": "CK",
+      "source_pk": "action_id",
+      "join_path": [
+        [
+          "leg_id",
+          "passenger_legs",
+          "leg_id"
+        ],
+        [
+          "ticket_id",
+          "tickets",
+          "ticket_id"
+        ]
+      ]
+    },
+    {
+      "table": "passenger_actions",
+      "timestamp": "action_at",
+      "label": "rejected boarding scan",
+      "code_column": "action_code",
+      "code_value": "RJ",
+      "ed_id": "RJ",
+      "source_pk": "action_id",
+      "join_path": [
+        [
+          "leg_id",
+          "passenger_legs",
+          "leg_id"
+        ],
+        [
+          "ticket_id",
+          "tickets",
+          "ticket_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 7491,
+  "case_count": 4445,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

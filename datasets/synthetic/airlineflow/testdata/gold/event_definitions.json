@@ -1,0 +1,205 @@
+{
+  "DPs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "passenger disembarkation start",
+    "code_column": "job_code",
+    "code_value": "DP"
+  },
+  "DPf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "passenger disembarkation completion",
+    "code_column": "job_code",
+    "code_value": "DP"
+  },
+  "ULs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "baggage unloading start",
+    "code_column": "job_code",
+    "code_value": "UL"
+  },
+  "ULf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "baggage unloading completion",
+    "code_column": "job_code",
+    "code_value": "UL"
+  },
+  "CLs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "cabin cleaning start",
+    "code_column": "job_code",
+    "code_value": "CL"
+  },
+  "CLf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "cabin cleaning completion",
+    "code_column": "job_code",
+    "code_value": "CL"
+  },
+  "FUs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "refuelling start",
+    "code_column": "job_code",
+    "code_value": "FU"
+  },
+  "FUf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "refuelling completion",
+    "code_column": "job_code",
+    "code_value": "FU"
+  },
+  "CAs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "catering loading start",
+    "code_column": "job_code",
+    "code_value": "CA"
+  },
+  "CAf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "catering loading completion",
+    "code_column": "job_code",
+    "code_value": "CA"
+  },
+  "BLs": {
+    "table": "handling_jobs",
+    "timestamp": "started_at",
+    "label": "baggage loading start",
+    "code_column": "job_code",
+    "code_value": "BL"
+  },
+  "BLf": {
+    "table": "handling_jobs",
+    "timestamp": "finished_at",
+    "label": "baggage loading completion",
+    "code_column": "job_code",
+    "code_value": "BL"
+  },
+  "LAND": {
+    "table": "movement_reports",
+    "timestamp": "value_at",
+    "label": "actual landing",
+    "code_column": "kind",
+    "code_value": "LAND"
+  },
+  "IN": {
+    "table": "movement_reports",
+    "timestamp": "value_at",
+    "label": "actual in-block",
+    "code_column": "kind",
+    "code_value": "IN"
+  },
+  "OUT": {
+    "table": "movement_reports",
+    "timestamp": "value_at",
+    "label": "actual off-block",
+    "code_column": "kind",
+    "code_value": "OUT"
+  },
+  "AIR": {
+    "table": "movement_reports",
+    "timestamp": "value_at",
+    "label": "actual take-off",
+    "code_column": "kind",
+    "code_value": "AIR"
+  },
+  "HS": {
+    "table": "turnarounds",
+    "timestamp": "handling_started_at",
+    "label": "ground-handling coordination start",
+    "code_column": null,
+    "code_value": null
+  },
+  "READY": {
+    "table": "turnarounds",
+    "timestamp": "ready_at",
+    "label": "aircraft readiness",
+    "code_column": null,
+    "code_value": null
+  },
+  "BS": {
+    "table": "boarding_sessions",
+    "timestamp": "started_at",
+    "label": "gate boarding session start",
+    "code_column": null,
+    "code_value": null
+  },
+  "BC": {
+    "table": "boarding_sessions",
+    "timestamp": "closed_at",
+    "label": "gate boarding session close",
+    "code_column": null,
+    "code_value": null
+  },
+  "BOOK": {
+    "table": "bookings",
+    "timestamp": "booked_at",
+    "label": "reservation creation",
+    "code_column": null,
+    "code_value": null
+  },
+  "CK": {
+    "table": "passenger_actions",
+    "timestamp": "action_at",
+    "label": "completed passenger check-in",
+    "code_column": "action_code",
+    "code_value": "CK"
+  },
+  "BD": {
+    "table": "passenger_actions",
+    "timestamp": "action_at",
+    "label": "confirmed passenger boarding",
+    "code_column": "action_code",
+    "code_value": "BD"
+  },
+  "RJ": {
+    "table": "passenger_actions",
+    "timestamp": "action_at",
+    "label": "rejected boarding scan",
+    "code_column": "action_code",
+    "code_value": "RJ"
+  },
+  "BQ": {
+    "table": "bag_scans",
+    "timestamp": "scanned_at",
+    "label": "checked bag acceptance",
+    "code_column": "scan_code",
+    "code_value": "B101"
+  },
+  "BLD": {
+    "table": "bag_scans",
+    "timestamp": "scanned_at",
+    "label": "checked bag loading into the aircraft hold",
+    "code_column": "scan_code",
+    "code_value": "B204"
+  },
+  "SQ": {
+    "table": "security_events",
+    "timestamp": "observed_at",
+    "label": "security queue entry",
+    "code_column": "point",
+    "code_value": "Q"
+  },
+  "SS": {
+    "table": "security_events",
+    "timestamp": "observed_at",
+    "label": "security screening start",
+    "code_column": "point",
+    "code_value": "S"
+  },
+  "SC": {
+    "table": "security_events",
+    "timestamp": "observed_at",
+    "label": "security screening completion",
+    "code_column": "point",
+    "code_value": "C"
+  }
+}

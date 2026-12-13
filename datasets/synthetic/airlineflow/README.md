@@ -1,3 +1,3 @@
 # AirlineFlow
 
-Current thesis benchmark: [test_prep (L15, 50 requests)](test_prep/). Other nested variants are retained within the release for manifest integrity; they are not the thesis main cohort.
+Current dataset: [testdata (L15, EE 50)](testdata/). Dataset design frozen; production evaluator integration pending. [Historical preparation snapshot](test_prep/).

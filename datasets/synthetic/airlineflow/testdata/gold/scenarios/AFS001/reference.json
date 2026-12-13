@@ -1,0 +1,131 @@
+{
+  "id": "AFS001",
+  "domain": "Turnaround",
+  "case_table": "turnarounds",
+  "case_text": "each aircraft turnaround at the focal airport",
+  "goal": "Examine arrival and unloading milestones",
+  "events": [
+    "LAND",
+    "IN",
+    "DPs",
+    "DPf",
+    "ULs",
+    "ULf"
+  ],
+  "roles": {},
+  "ee_extra": "Use the arriving leg’s movement times.",
+  "request_ids": [
+    "ALP001-EE"
+  ],
+  "rules": [
+    {
+      "table": "movement_reports",
+      "timestamp": "value_at",
+      "label": "actual landing",
+      "code_column": "kind",
+      "code_value": "LAND",
+      "ed_id": "LAND",
+      "source_pk": "report_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ],
+        [
+          "flight_id",
+          "turnarounds",
+          "inbound_id"
+        ]
+      ]
+    },
+    {
+      "table": "movement_reports",
+      "timestamp": "value_at",
+      "label": "actual in-block",
+      "code_column": "kind",
+      "code_value": "IN",
+      "ed_id": "IN",
+      "source_pk": "report_id",
+      "join_path": [
+        [
+          "flight_id",
+          "flights",
+          "flight_id"
+        ],
+        [
+          "flight_id",
+          "turnarounds",
+          "inbound_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "passenger disembarkation start",
+      "code_column": "job_code",
+      "code_value": "DP",
+      "ed_id": "DPs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "passenger disembarkation completion",
+      "code_column": "job_code",
+      "code_value": "DP",
+      "ed_id": "DPf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "started_at",
+      "label": "baggage unloading start",
+      "code_column": "job_code",
+      "code_value": "UL",
+      "ed_id": "ULs",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    },
+    {
+      "table": "handling_jobs",
+      "timestamp": "finished_at",
+      "label": "baggage unloading completion",
+      "code_column": "job_code",
+      "code_value": "UL",
+      "ed_id": "ULf",
+      "source_pk": "job_id",
+      "join_path": [
+        [
+          "turn_id",
+          "turnarounds",
+          "turn_id"
+        ]
+      ]
+    }
+  ],
+  "gold_rows": 600,
+  "case_count": 100,
+  "status": "TECHNICAL_PASS_EE_ADJUDICATED_EVALUATOR_PENDING"
+}

@@ -18,17 +18,17 @@ Different case perspectives reuse the same event definitions. Distinct source oc
 
 ## Thesis benchmark datasets
 
-The current preparation release is **`test_prep`** for all three datasets. It preserves the registered source snapshots and does not imply final evaluation approval.
+AirlineFlow dataset design is frozen in **`testdata`**. AutomotiveFlow and CommerceFlow remain under `test_prep` until individually approved. Dataset design approval is separate from production evaluator readiness.
 
 | Dataset | Domain | Tables | Columns | Rows | Requests | Access |
 |---|---|---:|---:|---:|---:|---|
-| [AirlineFlow L15](datasets/synthetic/airlineflow/test_prep/) | Airline operations | 15 | 125 | 80,077 | 50 | [Public SQLite](datasets/synthetic/airlineflow/test_prep/variants/l15/database.sqlite) and inputs |
+| [AirlineFlow L15](datasets/synthetic/airlineflow/testdata/) | Airline operations | 15 | 125 | 80,077 | 50 | [Public SQLite](datasets/synthetic/airlineflow/testdata/model_inputs/database.sqlite) and inputs |
 | [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/test_prep/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | [Public SQLite](datasets/synthetic/automotiveflow/test_prep/model_facing/database.sqlite), DD, schema and requests |
 | [CommerceFlow R23.9](datasets/synthetic/commerceflow/test_prep/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | [Public SQLite](datasets/synthetic/commerceflow/test_prep/databases/L23/database.sqlite), DD, schema and requests |
 
 ### Thesis Table 5.2 — Evaluation databases
 
-The table above records the current registered database sizes and request counts for Table 5.2 (AirlineFlow: 50, not the archived 57). AirlineFlow L15's intended final cohort is 50 EE requests across 36 reference scenarios; the dataset design is owner-approved as `testdata-50-v2` (50 EE requests, 36 scenarios). The final local package changes only four DD descriptions and retains three other descriptions containing `actual` verbatim. Its publication under `datasets/synthetic/airlineflow/testdata/` and frozen-evaluator integration remain pending; the currently published preparation snapshot is still `test_prep`. AutomotiveFlow and CommerceFlow figures refer to the currently registered snapshots and cohorts, pending their final release approval. Update this table if a subsequent frozen release changes these counts. Gold and reference artifacts must remain outside the model input directory and execution context, even when published for reproducibility.
+The table above records the current registered database sizes and request counts for Table 5.2 (AirlineFlow: 50, not the archived 57). AirlineFlow L15's intended final cohort is 50 EE requests across 36 reference scenarios; the dataset design is owner-approved as `testdata-50-v2` (50 EE requests, 36 scenarios). The final release changes only four DD descriptions and retains three other descriptions containing `actual` verbatim. The final release is published under `datasets/synthetic/airlineflow/testdata/` with separated model inputs and Gold. Frozen-evaluator integration remains pending. AutomotiveFlow and CommerceFlow figures refer to the currently registered snapshots and cohorts, pending their final release approval. Update this table if a subsequent frozen release changes these counts. Gold and reference artifacts must remain outside the model input directory and execution context, even when published for reproducibility.
 
 These are simulated operational snapshots. The [dataset catalog and ERDs](datasets/README.md) provide access and validation information. Verify each download against its release manifest. Obtain matching evaluator artifacts separately and follow the dataset’s evaluation requirements.
 
@@ -49,15 +49,15 @@ python -m examples.run runs/logistics
 The offline example uses scripted responses and requires no API credentials. For a live run, configure the provider and embedding model according to the package README.
 
 ```bash
-DB=../../datasets/synthetic/airlineflow/test_prep/variants/l15/database.sqlite
-DD=../../datasets/synthetic/airlineflow/test_prep/variants/l15/data_dictionary.json
+DB=../../datasets/synthetic/airlineflow/testdata/model_inputs/database.sqlite
+DD=../../datasets/synthetic/airlineflow/testdata/model_inputs/data_dictionary.json
 nl2eventlog build --database "$DB" --dictionary "$DD" --output runs/airline-eeg
 nl2eventlog extract --database "$DB" --dictionary "$DD" --eeg runs/airline-eeg \
   --question 'For each checked bag on each flight it travels on, extract its acceptance and loading into the aircraft hold as an event log. Preserve recorded partial traces; do not invent missing events.' \
   --output runs/airline-example
 ```
 
-The [official AirlineFlow evaluation cohort](datasets/synthetic/airlineflow/test_prep/main_questions.jsonl) contains 50 requests. The command above illustrates baggage tracking. For official experiments, follow [input preflight](AGENTS.md) and obtain matching evaluator artifacts first.
+The [official AirlineFlow evaluation cohort](datasets/synthetic/airlineflow/testdata/model_inputs/main_questions.jsonl) contains 50 requests. The command above illustrates baggage tracking. For official experiments, follow [input preflight](AGENTS.md) and obtain matching evaluator artifacts first.
 
 ## Evaluation
 
