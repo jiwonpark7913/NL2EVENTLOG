@@ -1,6 +1,7 @@
 """Schema-level entity representations, semantic types and executable identity populations."""
 
 from __future__ import annotations
+from nl2eventlog.common.sqlite_key_codec import decode_key_value
 from nl2eventlog.common.entity_identity import typed_entity_key
 from copy import deepcopy
 from contextlib import closing
@@ -120,7 +121,7 @@ def validate_entity_attribution(db_path, paths, entity_types):
                 sources = set()
                 for source_key, case_key in rows:
                     key = json.loads(case_key)
-                    instances.setdefault(source_key, set()).add(typed_entity_key(mapping, key))
+                    instances.setdefault(source_key, set()).add(typed_entity_key(mapping, map(decode_key_value, key)))
                     sources.add(source_key)
                 for source_key in sources:
                     hits[source_key] = hits.get(source_key, 0) + 1

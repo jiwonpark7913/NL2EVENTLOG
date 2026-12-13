@@ -190,3 +190,31 @@ def test_carrier_action_label_may_omit_grammar_but_keep_its_phase_and_polarity()
     assert not supported_value_citations('X5', 'Inspection complete', spans)
     negated = [{'evidence_id': 'c', 'quote': 'If an inspection is not completed, the system records X4.'}]
     assert not supported_value_citations('X4', 'Inspection completed', negated)
+
+
+def test_documented_prose_maps_elliptical_values_and_retained_transition():
+    """PURPOSE: Admit explicit code prose and a genuine lifecycle transaction only.
+    INPUT: Coordinated code list, append-only transaction metadata and scalar clock. OUTPUT: Distinct code and clock evidence.
+    """
+    from nl2eventlog.step1_understand.carrier_timestamp_binding import carrier_clock_relationship
+    from nl2eventlog.step1_understand.resolve_activity_meanings import deterministic_meanings, occurrence_evidence
+
+    report={'id':'C:journal.kind','definition':
+            'Output report category: U is an item report, P an interim batch report, F a final batch report. '
+            'reported_at is submission; posted_at is successful system posting.'}
+    assert deterministic_meanings(report,'P')['code_meaning']=='interim batch report'
+    assert deterministic_meanings(report,'X')['status']=='unresolved'
+    transition={'id':'C:journal.status','definition':'Local lifecycle transition status: CANCEL — Order cancelled.'}
+    meaning=deterministic_meanings(transition,'CANCEL')
+    assert meaning['code_meaning']=='Order cancelled'
+    unit={'columns':['occurred_at'],'semantic_role':'business_occurrence','role_status':'supported',
+          'confidence_basis':'explicit_dictionary'}
+    clock={'id':'C:journal.occurred_at','definition':'Actual business time of the recorded transition, not its planned time.'}
+    table={'row_grain':'One retained lifecycle transaction per order. The snapshot contains observed milestones.'}
+    alpha={'kind':'value','column':'status','value':'CANCEL'}
+    relation=carrier_clock_relationship(unit,clock,transition,alpha,meaning,{'support_count':1},table=table)
+    assert relation['reason']=='documented_transition_journal_clock'
+    assert occurrence_evidence({'alpha':alpha,'carrier_clock_relationship':relation},unit,table,transition)['status']=='supported'
+    current_state={'row_grain':'One snapshot of the current state per order.'}
+    relation=carrier_clock_relationship(unit,clock,transition,alpha,meaning,{'support_count':1},table=current_state)
+    assert relation['status']=='unresolved'

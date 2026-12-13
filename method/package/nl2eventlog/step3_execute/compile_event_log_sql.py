@@ -10,6 +10,7 @@ import sqlite3
 from contextlib import closing
 from nl2eventlog.common.graph_identifiers import normalize_event_definition_references
 from nl2eventlog.common.attribution_policy import path_issues, database_path_issues, POLICY
+from nl2eventlog.common.sqlite_key_codec import key_value_sql
 from nl2eventlog.common.carrier_values import carrier_equality, carrier_key, carrier_membership
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.schema_metadata import stable_id, timestamp_columns
@@ -30,6 +31,18 @@ OCCURRENCE_PROJECTION = ('source_occurrence_id', 'case_id', 'activity', 'timesta
 
 class ESValidationError(ValueError):
     pass
+
+
+class EventIdentityConflict(ESValidationError):
+    """Full collision evidence with a bounded display message."""
+
+    def __init__(self, conflicts):
+        """PURPOSE: Preserve each conflicting occurrence and its actual projecting EDs.
+        INPUT: Complete ordered conflict records. OUTPUT: Exception with a ten-occurrence display sample.
+        """
+        self.conflicts = conflicts
+        sample = [{key: row[key] for key in ('event_id', 'variants', 'case_count')} for row in conflicts[:10]]
+        super().__init__('Event identity conflicts: ' + json.dumps(sample))
 
 
 def selected_definition_contract(es):
@@ -113,7 +126,7 @@ def _json_key(alias, columns, *, typed=False):
     """
     if not columns:
         raise ESValidationError('identity/case key has no columns')
-    values = (f'{alias}.{qi(c)}' if typed else _text(alias, c) for c in columns)
+    values = (key_value_sql(f'{alias}.{qi(c)}') if typed else _text(alias, c) for c in columns)
     return 'json_array(' + ', '.join(values) + ')'
 
 
@@ -703,7 +716,8 @@ def _compile_v4_event_rule(rule, case, *, case_only=False):
     parts, alias = _from(rule, case)
     identity, activity = rule['event_identity'], rule['activity']
     key = _json_key('s0', identity['key_columns'], typed=identity.get('key_encoding') == 'sqlite_scalar')
-    case_id = case_expression(case, alias) or _json_key(alias, case['columns'])
+    case_id = case_expression(case, alias) or _json_key(
+        alias, case['columns'], typed=identity.get('key_encoding') == 'sqlite_scalar')
     conditions = [_condition(rule), *_missing(rule, case, alias)]
     if case_only:
         select = f'SELECT DISTINCT {case_id} AS case_id'
@@ -862,7 +876,8 @@ def _compile_json_event_source(source, rules, case, *, case_only=False):
     case_value = _json_field_expression(spec.get('case', {}))
     event_value = _json_field_expression(spec.get('event_id', {'array_index': True}))
     source_keys = source.get('event_identity', {}).get('key_columns', [])
-    base_key = _json_key('s0', source_keys)
+    base_key = _json_key('s0', source_keys,
+                         typed=source['event_identity'].get('key_encoding') == 'sqlite_scalar')
     identity_fields = spec.get('event_identity_fields')
     identity_values = ([_json_field_expression(item) for item in identity_fields]
                        if identity_fields else [base_key, event_value])
@@ -1098,6 +1113,13 @@ def _base(es, *, include_deduplication_diagnostics=False):
         columns = (*OUTPUT_COLUMNS, 'projection_source_id') if include_source_id else OUTPUT_COLUMNS
         branches.append('SELECT ' + ','.join('NULL AS ' + qi(column) for column in columns) + ' WHERE 0')
     branch_sql = '\nUNION ALL\n'.join(branches)
+    selection = normalized.get('case_selection')
+    population = population_cte(normalized['case'], selection)
+    select_by_activity = (selection or {}).get('kind') == 'exists_activity'
+    # Compute encoded Case keys once before a Case join. Inlining the typed-key
+    # expressions prevents SQLite from indexing the projected keys in some plans.
+    materialized = (' MATERIALIZED' if sqlite3.sqlite_version_info >= (3, 35)
+                    and (population or select_by_activity) else '')
     # Selected-PI SQL must present every variant to conflict validation.
     priority = normalized.get('source_priority') if not selected else None
     if priority:
@@ -1105,19 +1127,18 @@ def _base(es, *, include_deduplication_diagnostics=False):
             f'WHEN {sql_literal(table)} THEN {index}'
             for index, table in enumerate(priority, 1)) + ' ELSE 999999 END'
         ctes = [f'unranked_event_rows AS (\n{branch_sql}\n)',
-                ('raw_event_rows AS (SELECT ' + ','.join(OUTPUT_COLUMNS) +
+                (f'raw_event_rows AS{materialized} (SELECT ' + ','.join(OUTPUT_COLUMNS) +
                  ' FROM (SELECT u.*,ROW_NUMBER() OVER(PARTITION BY event_id ORDER BY ' +
                  rank + ',source_record_id) AS source_rank FROM unranked_event_rows u) '
                  'WHERE source_rank=1)')]
     else:
-        ctes = [f'raw_event_rows AS (\n{branch_sql}\n)']
-    population = population_cte(normalized['case'], normalized.get('case_selection'))
+        ctes = [f'raw_event_rows AS{materialized} (\n{branch_sql}\n)']
     if population:
         ctes.insert(0, population)
     source_clause = 'FROM raw_event_rows e'
     if population:
         source_clause += ' JOIN entity_cases ec USING (case_id)'
-    if normalized.get('case_selection', {}).get('kind') == 'exists_activity':
+    if select_by_activity:
         selection_groups = group_rules_by_source(normalized, 'selection_rules')
         selection_sql = '\nUNION\n'.join(
             compile_event_rule(source, rules, normalized['case'], case_only=True)
@@ -1156,10 +1177,10 @@ def compile_es(es, *, include_deduplication_diagnostics=False):
             '\nORDER BY case_id,timestamp,event_id;\n')
 
 
-def compile_conflict_diagnostics(es):
-    """PURPOSE: Detect conflicting activity, case, or timestamp values for one physical occurrence.
-    INPUT: Accepted ES with source bindings for the unconsolidated rows.
-    OUTPUT: SQL returning conflict IDs in the same transaction as log extraction.
+def compile_conflict_diagnostics(es, *, include_contributors=False):
+    """PURPOSE: Detect incompatible projections of the same physical occurrence.
+    INPUT: Accepted ESpec and whether to project all contributing EDs.
+    OUTPUT: Conflict SQL with an optional ED coordinate for each occurrence.
     """
     ctes, source, normalized = _base(es)
     ctes.append('variants AS (SELECT DISTINCT e.source_occurrence_id COLLATE BINARY AS event_id, '
@@ -1171,11 +1192,16 @@ def compile_conflict_diagnostics(es):
         item.get('case_attribution', {}).get('multiplicity_policy', {}).get('expected') == 'single'
         for item in normalized.get('event_sources', {}).values())
     case_clause = ' OR COUNT(DISTINCT case_id)>1' if enforce_single else ''
-    return ('WITH ' + ',\n'.join(ctes) +
-            '\nSELECT event_id,COUNT(*) AS variants,COUNT(DISTINCT case_id) AS case_count FROM variants '
-            'GROUP BY event_id HAVING COUNT(*)>1 AND '
-            '(COUNT(DISTINCT activity)>1 OR COUNT(DISTINCT timestamp)>1 OR '
-            'COUNT(DISTINCT timestamp_type)>1' + case_clause + ');\n')
+    conflicts = ('SELECT event_id,COUNT(*) AS variants,COUNT(DISTINCT case_id) AS case_count FROM variants '
+                 'GROUP BY event_id HAVING COUNT(*)>1 AND '
+                 '(COUNT(DISTINCT activity)>1 OR COUNT(DISTINCT timestamp)>1 OR '
+                 'COUNT(DISTINCT timestamp_type)>1' + case_clause + ')')
+    if include_contributors:
+        ctes.append(f'conflicts AS ({conflicts})')
+        conflicts = ('SELECT DISTINCT f.event_id,f.variants,f.case_count,e.source_event_definition_id '
+                     f'{source} JOIN conflicts f ON f.event_id=e.source_occurrence_id COLLATE BINARY '
+                     'ORDER BY f.event_id,e.source_event_definition_id')
+    return 'WITH ' + ',\n'.join(ctes) + '\n' + conflicts + ';\n'
 
 
 def compile_sql_package(es):
@@ -1233,9 +1259,16 @@ def extract_event_log(database, es):
             attribution_issues.extend(database_path_issues(conn, [selection['step']]))
         if attribution_issues:
             raise ESValidationError('; '.join(attribution_issues))
-        conflicts = [dict(row) for row in conn.execute(package['conflict_sql'])]
+        conflicts = {}
+        for event_id, variants, case_count, ed in conn.execute(
+                compile_conflict_diagnostics(normalized, include_contributors=True)):
+            record = conflicts.setdefault(event_id, {
+                'event_id': event_id, 'variants': variants, 'case_count': case_count,
+                'event_definition_ids': [],
+            })
+            record['event_definition_ids'].append(ed)
         if conflicts:
-            raise ESValidationError('Event identity conflicts: ' + json.dumps(conflicts[:10]))
+            raise EventIdentityConflict(list(conflicts.values()))
         selected = selected_definition_contract(normalized) is not None
         execution_sql = (compile_es(normalized, include_deduplication_diagnostics=True)
                          if selected else package['event_log_sql'])

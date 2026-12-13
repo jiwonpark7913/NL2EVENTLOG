@@ -2,15 +2,16 @@
 
 from collections import Counter, defaultdict
 from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timedelta
 from hashlib import sha256
 import re
 import sqlite3
 from time import monotonic, perf_counter
 
-from nl2eventlog.evaluation.occurrences import clock_value
 from nl2eventlog.evaluation.source_matching import source_key
-from nl2eventlog.evaluation.sqlite_evidence import direct_column
+from nl2eventlog.evaluation.sqlite_evidence import QUERY_PREFIX
+from nl2eventlog.evaluation.sqlite_output_lineage import has_row_limit
 from nl2eventlog.common.sql_identifiers import quote_identifier as qi
 
 CLOCK = re.compile(r'(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)?\Z')
@@ -100,10 +101,7 @@ def projected_instant(row, evaluator):
     """PURPOSE: Normalize a witness projection with the registered clock convention.
     INPUT: Replayed row and shared evaluator. OUTPUT: Comparable instant, or None for unsupported witness forms.
     """
-    source = row.get('source_table')
-    column = row.get('source_timestamp_column') or row.get('timestamp_raw_column')
-    clock = evaluator.clock_specs.get((source, column), {})
-    return clock_value(row.get('timestamp'), clock.get('timezone', evaluator.zone), clock.get('encoding'))
+    return evaluator.projected_timestamp(row)
 
 
 def witness_cell(source):
@@ -126,8 +124,8 @@ def witness_statements(evaluator, predictions):
         cell = witness_cell(source)
         if cell in cells:
             continue
-        table, primary, _ = evaluator.locators.tables[source.table.casefold()]
-        if source.column in primary:
+        table, primary, columns = evaluator.locators.tables[source.table.casefold()]
+        if source.column in primary or source.column.casefold() not in columns:
             continue
         predicate = ' AND '.join(f'typeof({qi(key)})=? AND {qi(key)} COLLATE BINARY IS ?'
                                  for key in primary)
@@ -155,12 +153,15 @@ def witnessed_projection(evaluator, sql, predictions, replays=None):
     """PURPOSE: Prove which row/column supplies each claimed output timestamp.
     INPUT: Saved SQL and its normalized rows. OUTPUT: Multiplicity of positively witnessed output identities.
     """
-    if not sql or not re.match(r'\s*(?:--[^\n]*\n\s*)*(?:SELECT|WITH)\b', sql, re.I):
+    if not sql or not QUERY_PREFIX.match(sql):
         return Counter()
     try:
         replay = projection_rows(evaluator.connection, sql, replays)
-        input_bag = Counter((output_id(row), event.timestamp) for row, event in predictions)
-        if input_bag != Counter((output_id(row), projected_instant(row, evaluator)) for row in replay):
+        input_bag = Counter((output_id(row), _typed_output_value(row.get('timestamp')), event.timestamp)
+                            for row, event in predictions)
+        replay_bag = Counter((output_id(row), _typed_output_value(row.get('timestamp')),
+                              projected_instant(row, evaluator)) for row in replay)
+        if input_bag != replay_bag:
             if replays:
                 replays[-1]['projection_disagrees'] = True
             return Counter()
@@ -245,20 +246,29 @@ def direct_witnesses(evaluator, sql, predictions, gold, reference_table, replays
         return Counter(), set(), False
 
     reads, binding = evaluator.lineage_plan(sql)
-    if binding:
-        table, alias, fields = binding
-        clock = direct_column(fields.get('timestamp'), alias)
-        if clock:
-            reads = {(table, clock, 'main')}
-        elif fields.get('timestamp', '').startswith("'"):
-            return Counter(), set(), True
-    if evaluator.direct_case_domain(sql, reference_table) is False:
+    clocks = evaluator.output_lineage(sql).get('timestamp', ())
+    if clocks and None not in clocks:
+        reads = {(part.table, part.name, 'main') for origin in clocks for part in origin.columns}
+    elif binding and binding[2].get('timestamp', '').startswith("'"):
+        return Counter(), set(), True
+    case_status, _ = evaluator.direct_case_evidence(sql, reference_table)
+    if False in case_status:
         replays[-1]['case_lineage_conflict'] = True
+    if case_status == {False}:
         return Counter(), set(), True
     candidates = [event for event in gold
                   if reads is None or (event.source.table.casefold(), event.source.column.casefold(), 'main') in reads]
     eligible = {event.source for event in candidates}
+    if case_status != {True}:
+        replays[-1]['case_lineage_unverified'] = True
+        return Counter(), eligible, True
+    if not clocks or None in clocks:
+        replays[-1]['clock_lineage_unverified'] = True
+        return Counter(), eligible, True
     if not candidates:
+        return Counter(), eligible, True
+    if has_row_limit(sql):
+        replays[-1]['clock_probe_row_selection_unverified'] = True
         return Counter(), eligible, True
     cells = witness_statements(evaluator, (({}, event) for event in candidates if not event.source.occurrence))
     if not cells:
@@ -268,6 +278,7 @@ def direct_witnesses(evaluator, sql, predictions, gold, reference_table, replays
     for row, event in predictions:
         if event.case is not None and event.timestamp is not None and event.activity:
             by_event[event.case, event.activity, event.timestamp][triple_id(row)] += 1
+    initial_bag = Counter(map(triple_id, replay))
     initial_identities = Counter(triple_id(row)[:2] for row in replay)
     cases = {key[0]: event.case for row, event in predictions if event.case is not None
              for key in (triple_id(row),)}
@@ -287,28 +298,34 @@ def direct_witnesses(evaluator, sql, predictions, gold, reference_table, replays
                     break
                 owners = defaultdict(list)
                 for cell, value in marks.items():
-                    instant = clock_value(value, evaluator.zone)
+                    instant = evaluator.direct_timestamp(value, sql)
                     if instant is not None:
                         owners[instant].append(cell)
-                supported = Counter()
+                supported, restored = Counter(), Counter()
                 remaining = {key: counts.copy() for key, counts in by_event.items()}
                 # Tied output spellings represent distinct bag entries; consume them deterministically.
                 for row in sorted(rows, key=lambda row: repr(triple_id(row))):
-                    instant = clock_value(row['timestamp'], evaluator.zone)
+                    instant = evaluator.direct_timestamp(row['timestamp'], sql)
                     choices = owners.get(instant, ())
-                    case = cases.get(triple_id(row)[0])
+                    raw = triple_id(row)
+                    case = cases.get(raw[0])
                     if len(choices) != 1 or case is None:
+                        restored[raw] += 1
                         continue
                     reference = by_cell[choices[0]]
                     label = row['activity']
                     bucket = remaining.get((case, label, reference.timestamp))
                     if not bucket:
+                        restored[raw] += 1
                         continue
                     original = next(iter(bucket))
                     bucket[original] -= 1
                     if not bucket[original]:
                         del bucket[original]
                     supported[(case, reference.source, reference.timestamp), label, original] += 1
+                    restored[original] += 1
+                if restored != initial_bag:
+                    break
                 intersection = supported if intersection is None else intersection & supported
         else:
             proven |= intersection or Counter()
@@ -342,7 +359,9 @@ def reviewed_direct_witnesses(evaluator, sql, predictions, table, records, autom
     original = Counter(triple_id(row) for row, _ in predictions)
     if projected - original:
         raise ValueError('Reviewed witness projects events not emitted by the original SQL')
-    pairs = [(row, evaluator.event(row, {'table': table}, table, sql)[0]) for row in rows]
+    pairs = [(row, replace(evaluator.event(row, None, table, auxiliary)[0],
+                           case=evaluator.direct_case(row.get('case_id'), auxiliary, table)))
+             for row in rows]
     witnessed = witnessed_projection(evaluator, auxiliary, pairs, replays)
     covered = Counter()
     for (coordinate, label, raw), count in automatic.items():

@@ -7,6 +7,7 @@ import re
 import sqlite3
 from time import monotonic
 
+from nl2eventlog.evaluation.sqlite_output_lineage import output_origins
 from nl2eventlog.evaluation.sqlite_provenance import SQLiteProvenance
 from nl2eventlog.common.sql_identifiers import quote_identifier
 
@@ -20,16 +21,7 @@ SIMPLE_FIELD = re.compile(
     rf'\s*(?P<value>(?:{IDENTIFIER}\s*\.\s*)?{IDENTIFIER}|\'(?:\'\'|[^\'])*\')'
     rf'\s+AS\s+(?P<name>{IDENTIFIER})\s*', re.I,
 )
-QUERY = re.compile(r'\s*(SELECT|WITH)\b', re.I)
-# Only this grammar proves a case column origin in an aliased join. All other
-# predicates or query shapes continue through the ordinary witness path.
-_JOIN_SOURCE = re.compile(
-    rf'(?:FROM|JOIN)\s+(?P<table>{IDENTIFIER})\s+(?:AS\s+)?(?P<alias>{IDENTIFIER})', re.I)
-_QUALIFIED = rf'{IDENTIFIER}\s*\.\s*{IDENTIFIER}'
-_JOIN_TAIL = re.compile(
-    rf'FROM\s+{IDENTIFIER}\s+(?:AS\s+)?{IDENTIFIER}'
-    rf'(?:\s+(?:INNER\s+)?JOIN\s+{IDENTIFIER}\s+(?:AS\s+)?{IDENTIFIER}'
-    rf'\s+ON\s+{_QUALIFIED}\s*=\s*{_QUALIFIED})+\s*;?\s*', re.I)
+QUERY_PREFIX = re.compile(r'\s*(?:(?:--[^\n]*\n|/\*(?>.*?\*/))\s*)*(?=(?:SELECT|WITH)\b)', re.I | re.S)
 REQUIRED_OUTPUT = frozenset(('case_id', 'activity', 'timestamp', 'source_table', 'source_record_id',
                              'source_timestamp_column', 'occurrence_key'))
 FORMAT_ALIASES = {'source_tile': 'source_table'}
@@ -71,28 +63,6 @@ def direct_column(expression, alias):
     return None
 
 
-def direct_join_case_binding(sql):
-    """PURPOSE: Resolve a direct Case column in a supported original aliased equijoin.
-    INPUT: Saved SQL. OUTPUT: Physical table and column, or None when lineage cannot be established.
-    """
-    match = re.fullmatch(r'\s*SELECT\s+(?P<fields>.+?)\s+(?P<tail>FROM\s+.+)', sql, re.I | re.S)
-    if not match or not _JOIN_TAIL.fullmatch(match['tail']):
-        return None
-    sources = [(unquote_identifier(m['alias']), unquote_identifier(m['table']))
-               for m in _JOIN_SOURCE.finditer(match['tail'])]
-    aliases = dict(sources)
-    if len(aliases) != len(sources):
-        return None
-    fields = [SIMPLE_FIELD.fullmatch(field) for field in match['fields'].split(',')]
-    if any(not field for field in fields):
-        return None
-    case = next((field['value'] for field in fields if unquote_identifier(field['name']) == 'case_id'), None)
-    if not case or not re.fullmatch(_QUALIFIED, case):
-        return None
-    alias, column = map(unquote_identifier, re.findall(IDENTIFIER, case))
-    return (aliases[alias], column) if alias in aliases else None
-
-
 class SQLiteEvaluation:
     """Validate declared locators and case IDs against an already read-only connection."""
 
@@ -109,7 +79,7 @@ class SQLiteEvaluation:
         """PURPOSE: Inspect SQLite statement read dependencies without execution.
         INPUT: Saved SELECT/WITH. OUTPUT: Read column set and optional directly parsed single-table bindings.
         """
-        if not sql or not QUERY.match(sql):
+        if not sql or not (prefix := QUERY_PREFIX.match(sql)):
             return None, None
         reads = set()
 
@@ -127,7 +97,25 @@ class SQLiteEvaluation:
             return None, None
         finally:
             self.connection.set_authorizer(None)
-        return reads, simple_bindings(sql)
+        return reads, simple_bindings(sql[prefix.end():])
+
+    @lru_cache(maxsize=1024)
+    def output_lineage(self, sql):
+        """PURPOSE: Prove each physical candidate behind an actual output field.
+        INPUT: Original SQL. OUTPUT: Projection origins cross-checked against SQLite's read dependencies.
+        """
+        reads, _ = self.lineage_plan(sql)
+        if reads is None or any(column and database != 'main' for _, column, database in reads):
+            return {}
+        schema = {table: names for table, (_, _, names) in self.locators.tables.items()}
+        return {
+            field: frozenset(
+                origin if origin is not None and all((part.table, part.name, 'main') in reads
+                                                     for part in origin.columns) else None
+                for origin in origins
+            )
+            for field, origins in output_origins(sql, schema).items()
+        }
 
     def lineage(self, sql, source):
         """PURPOSE: Separate proven, contradicted and unresolved projection lineage.

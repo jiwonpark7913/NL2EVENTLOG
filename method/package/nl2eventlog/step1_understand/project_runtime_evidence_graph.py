@@ -85,6 +85,7 @@ def project_event_definitions(data):
                              "extraction_status", "extraction_checks", "unresolved_reasons", "validation_axes", "candidate_kind", "activity_name_hypothesis",
                              "candidate_tier", "entity_reviews", "unresolved_axis", "review_dictionary", "carrier_clock_relationship",
                              "semantic_decision", "execution_issue", "pending_partition_broad_ids", "partition_reviews", "partition_conflict",
+                             "canonical_ownership_status", "canonical_source_ids",
                              "source_row_key", "row_selection", "occurrence_identity_status", "occurrence_time_source") if key in item},
                          "interpretation_status":item.get("interpretation_status", "unresolved"),
                          "validation_status":item.get("validation_status"),
@@ -117,7 +118,7 @@ def project_event_definitions(data):
                          "timestamp_candidates":[_timestamp_candidate(scoped_event_clock(
                              item, timestamps[item['ts_id']]))],
                          "timestamp_columns":list(timestamps[item["ts_id"]]["columns"]),
-                         "alternative_labels":[],"label_origin":item["provenance"],
+                         "alternative_labels":deepcopy(item.get("alternative_labels", [])),"label_origin":item["provenance"],
                          "documented_source_conditions":deepcopy(item.get("documented_source_conditions", [])), "eventness":"unknown",
                          "history_completeness":"unknown",
                          "paths":item.get("paths",[]),
@@ -306,12 +307,23 @@ def to_runtime_graph(native: Any, database: Path) -> dict[str, Any]:
         definition['canonical_activity_id'] = definition['activity_identity']
     from nl2eventlog.step1_understand.scope_attribution import add_attribution_applicability
     graph = add_attribution_applicability(graph, data['bindings'], database)
-    from nl2eventlog.step1_understand.carrier_event_families import apply_carrier_policy
-    graph = apply_carrier_policy(graph, database)
+    if receipt := data.get('native_canonical_construction'):
+        from nl2eventlog.step1_understand.native_canonical_validation import validate_final_canonical_graph
+        for field in ('event_families','event_definition_migration','retired_event_definitions'):
+            graph[field] = receipt[field]
+        graph['occurrence_ownership'] = validate_final_canonical_graph(graph, database, receipt)
+    else:
+        # Legacy graph inputs are retained for historical replay and frozen fixtures.
+        from nl2eventlog.step1_understand.carrier_event_families import apply_carrier_policy
+        graph = apply_carrier_policy(graph, database)
     if 'candidate_ledger' in data:
         graph['candidate_ledger'] = audit_ledger(data['candidate_ledger'], graph)
     if 'source_coverage_claims' in data:
         from nl2eventlog.step1_understand.source_coverage import source_coverage
         graph['source_coverage'] = source_coverage(data['source_coverage_claims'], data, graph)
         graph['source_coverage']['rechecks'] = data.get('source_coverage_rechecks', [])
+    # Presentation changes are applied only after role heuristics and frozen physical proofs.
+    if naming := data.get('canonical_naming_receipt'):
+        from nl2eventlog.step1_understand.canonical_activity_naming import apply_canonical_names
+        apply_canonical_names(graph,naming)
     return graph

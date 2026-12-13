@@ -1,11 +1,14 @@
 """Regress typed witness compatibility and frozen evaluation denominators."""
 
+import json
+import math
 import sqlite3
 from contextlib import closing
 
+from nl2eventlog.common.artifacts import digest
 from nl2eventlog.evaluation.activity_metrics import adjudicated, partition
 from nl2eventlog.evaluation.occurrences import OccurrenceNormalizer
-from nl2eventlog.evaluation.scoring import score_log, summarize
+from nl2eventlog.evaluation.scoring import evaluate, score_log, summarize
 from nl2eventlog.evaluation.witness import output_id, projection_rows
 
 
@@ -162,7 +165,7 @@ def test_direct_three_columns_reconstruct_ties_and_reject_wrong_clock():
         db.executescript("""
             CREATE TABLE cases(id TEXT PRIMARY KEY);
             CREATE TABLE unrelated(id TEXT PRIMARY KEY, stamp TEXT);
-            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT, stamp TEXT, planned TEXT);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT REFERENCES cases(id), stamp TEXT, planned TEXT);
             INSERT INTO cases VALUES('C');
             INSERT INTO unrelated VALUES('C','2026-01-01 00:00:00');
             INSERT INTO observations VALUES
@@ -184,12 +187,37 @@ def test_direct_three_columns_reconstruct_ties_and_reject_wrong_clock():
         assert exact['activity_partition']['exact']
         wrong = grade(sql.replace('stamp AS timestamp', 'planned AS timestamp'))
         assert wrong['extraction_exact'] == 'confirmed_non_exact' and wrong['extraction_upper']['f1'] == 0
+        prefix = ' /* archived SELECT */\n-- retained original SQL\n /* second comment */ '
+        assert grade(prefix + sql)['extraction_exact'] == 'confirmed_exact'
+        assert grade(prefix + sql.replace('stamp AS timestamp', 'planned AS timestamp'))[
+            'extraction_exact'] == 'confirmed_non_exact'
+        assert evaluator.lineage_plan('/* first */ PRAGMA table_info(cases); /* second */ ' + sql) == (None, None)
         missing = grade(sql + ' WHERE id=1')
         assert missing['extraction']['f1'] == 2 / 3 and missing['extraction']['true_positive'] == 1
         duplicate = grade(sql + ' WHERE id=1 UNION ALL ' + sql + ' WHERE id=1')
         assert duplicate['extraction']['true_positive'] == 1 and duplicate['extraction_upper']['true_positive'] == 1
         wrong_case = grade("SELECT id AS case_id, 'Observed' AS activity, stamp AS timestamp FROM unrelated")
         assert wrong_case['extraction_upper']['true_positive'] == 0
+
+
+def test_evaluate_preserves_ordered_reviewed_case_key_from_json(tmp_path):
+    """PURPOSE: Exercise JSON composite Case keys through public evaluate.
+    INPUT: Two typed key components and a reviewed bijection. OUTPUT: Not-run result with verified key input.
+    """
+    database = tmp_path / 'database.sqlite'
+    with closing(sqlite3.connect(database)) as db:
+        db.executescript("""
+            CREATE TABLE cases(id TEXT PRIMARY KEY, region TEXT, sequence INTEGER);
+            INSERT INTO cases VALUES ('C','west',2),('D','east',1);
+        """)
+    manifest = tmp_path / 'reference.json'
+    manifest.write_text(json.dumps({'timezone': 'UTC', 'database_sha256': digest(database), 'queries': [{
+        'qid': 'fixture', 'case_table': 'cases', 'rows': [], 'allow_empty': True, 'reviewed_keys': [{
+            'table': 'cases', 'columns': ['region', 'sequence'], 'sql': 'SELECT region, sequence, id FROM cases',
+        }],
+    }]}))
+    result = evaluate(database, manifest, {})
+    assert result['queries'][0]['status'] == 'not_run'
 
 
 def test_unverified_bounds_keep_known_matches_and_exclude_wrong_rows():
@@ -199,7 +227,7 @@ def test_unverified_bounds_keep_known_matches_and_exclude_wrong_rows():
     with closing(sqlite3.connect(':memory:')) as db:
         db.executescript("""
             CREATE TABLE cases(id TEXT PRIMARY KEY);
-            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT, stamp TEXT, planned TEXT);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT REFERENCES cases(id), stamp TEXT, planned TEXT);
             INSERT INTO cases VALUES('C');
             INSERT INTO observations VALUES
                 (1,'C','2026-01-01 00:00:00','2026-01-01 00:00:00'),
@@ -348,10 +376,14 @@ def test_direct_foreign_identity_is_not_the_case_even_when_output_values_match()
         assert rejected['extraction_upper']['true_positive'] == 0
         compound = wrong + ' WHERE id = 1 UNION ALL ' + wrong + ' WHERE id = 2'
         assert projection_rows(db, compound, triples=True) == rows
-        uncertain = grade(compound)
-        assert uncertain['extraction_exact'] == 'unresolved'
-        assert uncertain['extraction']['true_positive'] == 0
-        assert uncertain['extraction_upper']['true_positive'] == 1
+        wrong_compound = grade(compound)
+        assert wrong_compound['extraction_exact'] == 'confirmed_non_exact'
+        assert wrong_compound['extraction']['true_positive'] == 0
+        assert wrong_compound['extraction_upper']['true_positive'] == 0
+        mixed = grade(wrong + ' WHERE id = 1 UNION ALL ' + sql + ' WHERE id = 2')
+        assert mixed['extraction_exact'] == 'unresolved'
+        assert mixed['extraction']['true_positive'] == 0
+        assert mixed['replays'][0]['case_lineage_conflict']
         join = (' FROM observations AS o JOIN tickets AS t ON t.ticket_id = o.ticket_id')
         for field, expected in (('o.asset_id', 'confirmed_non_exact'), ('t.ticket_id', 'confirmed_exact')):
             joined = f"SELECT {field} AS case_id, 'Observed' AS activity, o.stamp AS timestamp" + join
@@ -382,3 +414,178 @@ def test_direct_shared_primary_key_can_explicitly_reference_the_case():
                              OccurrenceNormalizer(db, 'UTC'), {'case_table': 'tickets', 'sql': gold_sql},
                              projection_rows(db, gold_sql))
         assert resolved['extraction_exact'] == 'confirmed_exact'
+
+
+def test_direct_case_clock_lineage_through_ctes_and_derived_tables():
+    """PURPOSE: Require projection evidence even when an unrelated identity or clock has an equal value.
+    INPUT: Named CTEs, aliased joins and saved Direct rows. OUTPUT: Verified and contradicted receipts.
+    """
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE tickets(id INTEGER PRIMARY KEY, public_number TEXT UNIQUE);
+            CREATE TABLE assets(id INTEGER PRIMARY KEY);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, ticket INTEGER REFERENCES tickets(id),
+                asset INTEGER REFERENCES assets(id), stamp TEXT, scheduled TEXT);
+            INSERT INTO tickets VALUES (10, 'T10');
+            INSERT INTO assets VALUES (10);
+            INSERT INTO observations VALUES (1,10,10,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+        """)
+        gold_sql = """SELECT ticket AS case_id, 'Observed' AS activity, stamp AS timestamp,
+            'observations' AS source_table, id AS source_record_id, 'stamp' AS source_timestamp_column
+            FROM observations"""
+        gold = projection_rows(db, gold_sql)
+        ref = {'case_table': 'tickets', 'sql': gold_sql}
+        evaluator = OccurrenceNormalizer(db, 'UTC', alternate_keys=[('tickets', ('public_number',))])
+        template = """WITH stored(k, label, instant) AS (
+            SELECT {case}, 'Observed', {clock}
+            FROM observations o JOIN tickets t ON t.id=o.ticket JOIN assets a ON a.id=o.asset
+            WHERE o.stamp IS NOT NULL
+        )
+        SELECT k AS case_id, label AS activity, instant AS timestamp FROM (SELECT * FROM stored)"""
+        def grade(case, clock='o.stamp'):
+            """PURPOSE: Compare original triple outputs. INPUT: Case and clock projections. OUTPUT: Physical result."""
+            sql = template.format(case=case, clock=clock)
+            result = score_log({'status': 'accepted', 'source_format': 'direct_triples', 'sql': sql,
+                                'case': {'table': 'tickets'},
+                                'rows': projection_rows(db, sql, triples=True, strict_triples=True)},
+                               evaluator, ref, gold)
+            return result['extraction_exact']
+        assert grade('t.id') == 'confirmed_exact'
+        assert grade('t.public_number') == 'confirmed_exact'
+        assert grade('a.id') == 'confirmed_non_exact'
+        assert grade('CAST(a.id AS INTEGER)') == 'unresolved'
+        assert grade('t.id', 'o.scheduled') == 'confirmed_non_exact'
+        assert grade('t.id', "CASE WHEN o.stamp='2026-01-01T00:00:00Z' THEN o.scheduled ELSE o.stamp END") == 'unresolved'
+
+
+def test_direct_probe_never_promotes_a_previously_excluded_tied_occurrence():
+    """PURPOSE: Guard against real row-selection changes under a timestamp perturbation.
+    INPUT: Two physical records with identical triples and a filter/limit that selects the wrong original row.
+    OUTPUT: Zero proven matches despite the same raw triples as Gold.
+    """
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE cases(id INTEGER PRIMARY KEY);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id INTEGER REFERENCES cases(id), stamp TEXT);
+            INSERT INTO cases VALUES (7);
+            INSERT INTO observations VALUES
+                (1,7,'2026-01-01T00:00:00Z'), (2,7,'2026-01-01T00:00:00Z');
+        """)
+        base = "SELECT case_id, 'Observed' AS activity, stamp AS timestamp"
+        gold_sql = base + """, 'observations' AS source_table, id AS source_record_id,
+            'stamp' AS source_timestamp_column FROM observations WHERE id=1"""
+        sql = base + """ FROM observations
+            WHERE id=2 OR stamp<>'2026-01-01T00:00:00Z' ORDER BY id LIMIT 1"""
+        gold = projection_rows(db, gold_sql)
+        result = score_log({'status': 'accepted', 'source_format': 'direct_triples', 'sql': sql,
+                            'rows': projection_rows(db, sql, triples=True, strict_triples=True)},
+                           OccurrenceNormalizer(db, 'UTC'), {'case_table': 'cases', 'sql': gold_sql}, gold)
+        assert result['extraction_exact'] == 'unresolved'
+        assert result['extraction']['true_positive'] == 0
+        assert result['replays'][0]['clock_probe_row_selection_unverified']
+
+
+def test_clock_replay_keeps_scalar_proof_when_a_split_clock_is_also_projected():
+    """PURPOSE: Use one clock decoder for source verification and SQL replay.
+    INPUT: Same Case with scalar and fractional split-clock occurrences. OUTPUT: Scalar TP and separate split uncertainty.
+    """
+    from nl2eventlog.evaluation.occurrences import clock_locator
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE cases(id TEXT PRIMARY KEY);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT, stamp TEXT, day INTEGER, elapsed REAL);
+            INSERT INTO cases VALUES ('C');
+            INSERT INTO observations VALUES (1,'C','2026-01-01T00:00:01.123456789Z',NULL,NULL);
+            INSERT INTO observations VALUES (2,'C',NULL,20260101,1.25);
+        """)
+        sql = """SELECT case_id, 'Observed' AS activity, stamp AS timestamp,
+                        'observations' AS source_table, id AS source_record_id,
+                        'stamp' AS source_timestamp_column,
+                        NULL AS timestamp_day_column, NULL AS timestamp_clock_column
+                 FROM observations WHERE stamp IS NOT NULL
+                 UNION ALL
+                 SELECT case_id, 'Observed', json_array(day,elapsed), 'observations', id,
+                        NULL, 'day', 'elapsed'
+                 FROM observations WHERE elapsed IS NOT NULL"""
+        rows = projection_rows(db, sql)
+        _, unit, _ = clock_locator(rows[1])
+        evaluator = OccurrenceNormalizer(db, 'UTC', clock_specs={
+            ('observations', unit): {'encoding': 'seconds_since_midnight'},
+        })
+        score = score_log({'status': 'accepted', 'sql': sql, 'rows': rows, 'case': {'table': 'cases'}},
+                          evaluator, {'case_table': 'cases', 'sql': sql}, rows)
+    assert score['extraction']['true_positive'] == 1
+    assert score['extraction_upper']['true_positive'] == 2
+    assert not any(replay.get('projection_disagrees') for replay in score['replays'])
+
+
+def test_raw_sql_replay_does_not_accept_substituted_timestamp_spelling():
+    """PURPOSE: Separate instant equality from reproduction of the saved SQL projection.
+    INPUT: Equivalent formatted instants with one substituted in the saved Method row. OUTPUT: Replay contradiction.
+    """
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE cases(id TEXT PRIMARY KEY);
+            CREATE TABLE observations(id INTEGER PRIMARY KEY, case_id TEXT, stamp TEXT);
+            INSERT INTO cases VALUES ('C');
+            INSERT INTO observations VALUES (1,'C','2026-01-01T00:00:00.123456789Z');
+        """)
+        sql = """SELECT case_id, 'Observed' AS activity, stamp AS timestamp,
+                        'observations' AS source_table, id AS source_record_id,
+                        'stamp' AS source_timestamp_column FROM observations"""
+        gold = projection_rows(db, sql)
+        replaced = {**gold[0], 'timestamp': '2026-01-01T09:00:00.123456789+09:00'}
+        evaluator = OccurrenceNormalizer(db, 'UTC')
+        assert evaluator.projected_timestamp(replaced) == evaluator.projected_timestamp(gold[0])
+        score = score_log({'status': 'accepted', 'sql': sql, 'rows': [replaced], 'case': {'table': 'cases'}},
+                          evaluator, {'case_table': 'cases', 'sql': sql}, gold)
+    assert score['replays'][0]['projection_disagrees']
+    assert score['extraction_upper']['true_positive'] == 0
+
+
+def test_direct_and_source_aware_clocks_use_the_same_registered_convention():
+    """PURPOSE: Apply the registered source encoding and exact precision to all prediction formats.
+    INPUT: Numeric epoch and offset text fixtures. OUTPUT: Equal comparison keys for proven equivalent clocks.
+    """
+    from nl2eventlog.evaluation.occurrences import clock_value
+
+    instant = '2026-01-01T00:00:00.000000001Z'
+    offset = '2026-01-01T01:00:00.500000001+01:00:00.5'
+    assert clock_value(instant, 'UTC') == clock_value(offset, 'UTC')
+    assert clock_value('2026-01-01', 'UTC') != clock_value('2026-01-01T00:00:00Z', 'UTC')
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.execute('CREATE TABLE observations(id INTEGER PRIMARY KEY, stamp INTEGER)')
+        evaluator = OccurrenceNormalizer(db, 'UTC', clock_specs={
+            ('observations', 'stamp'): {'encoding': 'epoch_ns'},
+        })
+        value = 1767225600000000001
+        sql = "SELECT id AS case_id,'Observed' AS activity,stamp AS timestamp FROM observations"
+        aware = {'source_table': 'observations', 'source_timestamp_column': 'stamp', 'timestamp': value}
+        assert evaluator.direct_timestamp(value, sql) == evaluator.projected_timestamp(aware)
+        assert evaluator.projected_timestamp(aware) == clock_value(instant, 'UTC')
+
+def test_lossless_compiler_key_is_verified_against_registered_sqlite_storage():
+    """PURPOSE: Reopen extended compiler keys without changing type or value.
+    INPUT: Adjacent REALs and a BLOB selected by the source locator.
+    OUTPUT: Only the exactly named source record is witnessed.
+    """
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE cases(id TEXT PRIMARY KEY);
+            CREATE TABLE observations(id PRIMARY KEY, case_id TEXT, stamp TEXT);
+            INSERT INTO cases VALUES ('C');
+        """)
+        values = [1.0, math.nextafter(1.0, math.inf), b'1']
+        db.executemany("INSERT INTO observations VALUES (?,'C','2026-01-01T00:00:00Z')",
+                       [(value,) for value in values])
+        evaluator = OccurrenceNormalizer(db, 'UTC')
+        keys = [{'sqlite_real': [2**52, -52]}, {'sqlite_real': [2**52 + 1, -52]}, {'sqlite_blob': '31'}]
+        for value, encoded in zip(values, keys, strict=True):
+            row = {'case_id': 'C', 'activity': 'Observed', 'timestamp': '2026-01-01T00:00:00Z',
+                   'source_table': 'observations', 'source_timestamp_column': 'stamp',
+                   'source_record_id': json.dumps([encoded]),
+                   'source_occurrence_id': json.dumps(['observations', [encoded], 'row:stamp'])}
+            event, _ = evaluator.event(row, {'table': 'cases'}, 'cases',
+                                       source_key_encoding='sqlite_scalar')
+            assert event.source.record[0][1] == value
+            assert type(event.source.record[0][1]) is type(value)

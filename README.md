@@ -6,7 +6,7 @@ This repository publishes benchmark databases, questions, reference extractions 
 
 ## Official method
 
-[NL2EventLog 1.2.2](method/) is the default method for EEG construction, process interpretation, and deterministic event log extraction. The release uses the approved B + S0(V3) + Partial Execution method and the [timestamp execution contract](method/package/EXECUTION_SPEC.md).
+[NL2EventLog 1.2.4](method/) is the default Native method for EEG construction, process interpretation, and deterministic event log extraction. It supports EEG-based revision and validated Partial Execution under the [execution contract](method/package/EXECUTION_SPEC.md).
 
 ## Start with a dataset
 

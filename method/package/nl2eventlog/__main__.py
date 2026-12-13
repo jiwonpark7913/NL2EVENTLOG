@@ -7,7 +7,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from nl2eventlog.models import open_client
-from nl2eventlog.runtime import HAIKU, prepare_eeg, release_public_path, run, save_eeg, save_release
+from nl2eventlog.runtime import HAIKU, prepare_eeg, release_public_path, run, save_eeg
 from nl2eventlog.step1_understand.eeg_configuration import DbuConfig, load_config
 from nl2eventlog.step3_execute.compile_event_log_sql import OUTPUT_COLUMNS
 
@@ -20,7 +20,7 @@ def write_event_artifacts(directory, execution, csv_name):
     (directory / 'extraction.sql').write_text(execution['sql'] + '\n', encoding='utf-8')
     rows = execution['event_log']
     with (directory / csv_name).open('w', newline='', encoding='utf-8') as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]) if rows else list(OUTPUT_COLUMNS))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]) if rows else list(execution.get('columns', OUTPUT_COLUMNS)))
         writer.writeheader()
         writer.writerows(rows)
 
@@ -67,10 +67,10 @@ def main(argv=None):
             eeg = prepare_eeg(args.database, args.dictionary, snapshot=args.eeg)
             client = stack.enter_context(open_client(model, args.provider))
             result = run(args.database, question, eeg=eeg, client=client, model=model,
-                         partial_execution=not args.all_or_nothing)
-            save_release(result, args.output, eeg)
+                         partial_execution=not args.all_or_nothing, directory=args.output)
             status = result['outcome']['status']
-    print(json.dumps({'status': status, 'output': str(args.output)}))
+    summary = {'status': status, 'output': str(args.output)}
+    print(json.dumps(summary))
     return {'built': 0, 'accepted': 0, 'partial': 3}.get(status, 2)
 
 

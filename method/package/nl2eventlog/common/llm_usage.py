@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 import time
 from contextvars import ContextVar
+from threading import Lock
 
 PI_NATIVE_RETRY_BUDGET = ContextVar("pi_native_retry_budget", default=None)
 DEFAULT_MODEL = "gpt-5-mini-2025-08-07"
@@ -41,6 +42,7 @@ class MeteredClient:
         self.stop_after_failure=stop_after_failure
         self.failed=False
         self.requests=[]
+        self._admission=Lock()
         self.chat=SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
     def create(self, **kwargs):
@@ -48,10 +50,6 @@ class MeteredClient:
         INPUT: Unmodified SDK arguments. OUTPUT: Original response; sanitized failure on provider error.
         Raises before calling SDK if the bounded request budget or failure circuit is reached.
         """
-        if len(self.requests)>=self.max_requests:
-            raise RuntimeError('model_request_budget_exhausted')
-        if self.failed and self.stop_after_failure:
-            raise RuntimeError('model_provider_failure_circuit_open')
         role=kwargs.get('response_format',{}).get('json_schema',{}).get('name','json_object')
         model = kwargs.get('model')
         settings = experiment_settings(model)
@@ -62,7 +60,12 @@ class MeteredClient:
         kwargs.update(settings)
         record={'role':role,'model':model,'requested_model':model,'response_model':None,
                 'settings':settings,'status':'started'}
-        self.requests.append(record)
+        with self._admission:
+            if len(self.requests)>=self.max_requests:
+                raise RuntimeError('model_request_budget_exhausted')
+            if self.failed and self.stop_after_failure:
+                raise RuntimeError('model_provider_failure_circuit_open')
+            self.requests.append(record)
         started=time.perf_counter()
         budget = getattr(self, 'pi_request_budget', None) if getattr(self, 'pi_active', False) else None
         token = PI_NATIVE_RETRY_BUDGET.set(budget)
@@ -76,7 +79,8 @@ class MeteredClient:
                           output_tokens=getattr(usage,'completion_tokens',0) or 0)
             return response
         except Exception as error:
-            self.failed=True
+            with self._admission:
+                self.failed=True
             record.update(status='failed',error_type=type(error).__name__)
             raise RuntimeError('model_provider_error:'+type(error).__name__) from None
         finally:

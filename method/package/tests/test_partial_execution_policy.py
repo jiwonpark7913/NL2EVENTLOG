@@ -68,8 +68,8 @@ def test_conflict_isolation_uses_existing_identity_and_never_selects_a_winner(ca
     rules = [{'source_event_definition_id': ed, 'source_id': 'source', 'physical_occurrence_discriminator': clock}
              for ed, clock in [('ed:summary', 'record_clock'), ('ed:typed', 'record_clock'),
                                ('ed:independent', 'other_clock')]]
-    report = {'failure_codes': ['sql_execution_failed'], 'execution': {'issues': [{
-        'evidence': {'error': 'Event identity conflicts: ' + json.dumps([conflict])}}]}}
+    conflict['event_definition_ids'] = ['ed:summary', 'ed:typed']
+    report = {'failure_codes': ['sql_execution_failed'], 'execution': {'identity_conflicts': [conflict]}}
     outcome = {'es': {'event_rules': rules, 'event_sources': {'source': {'table': 'records'}}},
                'execution_review': {'report': report}}
     assert localized_failures(outcome) == expected

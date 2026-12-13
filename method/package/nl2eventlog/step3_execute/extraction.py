@@ -56,7 +56,9 @@ def execute_stage3(database, graph, view, es):
     violations = [item for item in findings if item['severity'] == 'violation']
     accepted = current and report['hard_passed'] and execution['passed'] and not violations
     reason = ('not_needed' if accepted else 'database_snapshot_changed' if not current else
-              'needs_step2_revision' if report['next_action'] == 'needs_step2_revision' else 'fixed_pi_validation_failed')
+              'needs_step2_revision' if report['next_action'] == 'needs_step2_revision' else
+              'validation_budget_exhausted' if report['probe_budget_exhausted'] and not report['failure_codes'] else
+              'fixed_pi_validation_failed')
     review = compact_repair_result({'report': report, 'findings': findings,
                                    'status': 'validated' if accepted else 'validation_failed',
                                    'terminal_status': 'accepted' if accepted else 'failed',

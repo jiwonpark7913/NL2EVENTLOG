@@ -203,6 +203,26 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
         concept["rollups"] = sorted(
             [item["id"] for member in concept.get("members", [])
              for item in rollups_by_parent.get(str(member), [])])
+    from nl2eventlog.step1_understand.native_canonical_construction import SEMANTIC_VERSION, construct_native
+    from nl2eventlog.step1_understand.validate_event_semantics import finalize_extraction_contracts
+    matrix = [row for trace in activity_traces.values() for row in trace.get('carrier_timestamp_matrix', ())]
+    finalize_extraction_contracts({'bindings': bindings, 'timestamps': timestamps, 'objects': table_keys,'tables': []},
+                                  key_profiles, db_path=Path(db_path))
+    original_bindings = [*bindings, *unresolved_candidates]
+    bindings, canonical_receipt = measured('canonical_occurrence_construction', construct_native,
+        Path(db_path), bindings, timestamps, table_keys, key_profiles, dd, matrix)
+    naming = None
+    if config.canonical_naming:
+        from nl2eventlog.step1_understand.canonical_activity_naming import review_canonical_names
+        naming, naming_audits = measured('canonical_activity_naming', review_canonical_names,
+            bindings, original_bindings, timestamps, dd, [asdict(table) for table in tables],
+            references, config, llm=llm, cache=cache)
+        calls.extend(naming_audits)
+    occurrence_identity_rules = measured(
+        "occurrence_identity", build_occurrence_identity_rules, bindings, table_keys)
+    event_definition_pair_relationships = measured(
+        'event_definition_pair_relationships', build_binding_pair_relationships,
+        bindings, timestamps, occurrence_rules=occurrence_identity_rules)
     attribution_paths = measured(
         "attribution", enumerate_attribution_paths, Path(db_path), bindings, table_keys,
         concepts, references, bridges, rollups, max_hops=config.max_hops, dictionary=dd)
@@ -215,11 +235,6 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
         bindings, table_keys, concepts, references)
     attach_activity_object_links(bindings, event_entity_links)
     entity_extension['entity_build_stages'].append('link_events_to_identification_rules')
-    occurrence_identity_rules = measured(
-        "occurrence_identity", build_occurrence_identity_rules, bindings, table_keys)
-    event_definition_pair_relationships = measured(
-        'event_definition_pair_relationships', build_binding_pair_relationships,
-        bindings, timestamps, occurrence_rules=occurrence_identity_rules)
     event_entity_associations = measured(
         'event_entity_associations', build_binding_object_associations,
         bindings, concepts, timestamps, table_keys, dd)
@@ -251,6 +266,8 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
                  'event_entity_links': event_entity_links,
                  "occurrence_identity_rules": occurrence_identity_rules,
                  'event_definition_pair_relationships': event_definition_pair_relationships,
+                 'native_canonical_construction': canonical_receipt,
+                 'canonical_naming_receipt': naming,
                  'event_entity_associations': event_entity_associations,
                  "event_semantics_diagnostics": event_semantics_diagnostics,
                  "event_binding_schema_version": "event-binding-v2",
@@ -262,7 +279,6 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
     graph = measured("assemble", assemble_graph, dataset, config.digest(), tables, dd, timestamps,
                      classifications, sorted(bindings,key=lambda item:item["id"]), relations,
                      config.max_hops, extension=extension, key_profiles=key_profiles)
-    from nl2eventlog.step1_understand.validate_event_semantics import finalize_extraction_contracts
     finalize_extraction_contracts(graph.data, key_profiles, db_path=Path(db_path))
     from nl2eventlog.step1_understand.classify_definition_validation_axes import attach_validation_axes
     measured('independent_validation_axes',attach_validation_axes,graph.data,key_profiles,Path(db_path))
@@ -286,19 +302,18 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
     graph.data['source_coverage_rechecks'] = coverage_rechecks
     graph.data["physical_schema"] = [asdict(table) for table in tables]
     graph.data["event_interpretation_candidates"] = candidate_inventory
-    graph.data["unresolved_occurrence_candidates"] = unresolved_candidates
+    graph.data["unresolved_occurrence_candidates"] = [*unresolved_candidates, *canonical_receipt["unresolved_candidates"]]
     graph.data['state_history_discovery'] = [
         {'table': name, 'status': trace['state_history_status']} for name, trace in activity_traces.items()
         if trace.get('state_history_status')]
     graph.data["activity_semantics_version"] = ACTIVITY_SEMANTICS_VERSION
     graph.data["runtime_input_policy"] = POLICY_VERSION
     graph.data["input_contract_audit"] = dd.get("input_contract_audit", {})
-    graph.data['carrier_timestamp_matrix'] = [
-        row for trace in activity_traces.values() for row in trace.get('carrier_timestamp_matrix', [])]
+    graph.data['carrier_timestamp_matrix'] = matrix
     graph.data['candidate_ledger'] = build_ledger(activity_traces, ts_traces, bindings, timestamps, config.ts_scan_limit,
                                                    native=graph.data, reviews=calls)
     graph.data["build_configuration"] = asdict(config)
-    graph.data["semantic_policy_version"] = "entity-scoped-event-inventory-v6-carrier-identification"
+    graph.data["semantic_policy_version"] = SEMANTIC_VERSION
     bound_times = {item.get("ts_id") for item in bindings}
     graph.data["unresolved_temporal_units"] = [
         {"ts_id": item["ts_id"], "table": item["table"],

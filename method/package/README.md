@@ -109,6 +109,8 @@ python -m nl2eventlog.evaluation --database runs/logistics/source.sqlite \
   --output runs/logistics/scores.json
 ```
 
+The included evaluator is `nl2eventlog-physical-evaluator-v2` and records `registered-clock-v2` in its scores. Apply the same release to all arms in a cohort. The scorer compares documented clock values at source precision and verifies saved SQL against the raw projected values.
+
 **Gold.** The JSON manifest supplies `database_sha256`, the time zone used for naive timestamps (`timezone`), and a `queries` list with unique `qid` values. Each query specifies `case_table` and `rows` with scalar or composite Case ID, Activity, Timestamp, source table, source record key, timestamp column or clock unit, and occurrence discriminator where applicable. Reference rows are authored independently. Set `allow_empty` for a registered empty answer and `answerable: false` for an unanswerable request. Reference options may pin same-entity alternative keys and timestamp encodings.
 
 **Predictions.** Provide a JSON object with a `receipts` map from Gold QID to the saved `receipt.json` path relative to this manifest. A prediction can also be a terminal result with `status`, `rows`, `sql`, and relevant Case and source metadata. Supply saved projection SQL so the evaluator can reproduce and perturb its timestamps. The evaluator retains registered requests with missing predictions as `not_run`.

@@ -7,8 +7,8 @@ from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.schema_metadata import stable_id
 from nl2eventlog.common.attribution_policy import PARTIAL_REVERSE_POLICY, optional_reverse_path
 from nl2eventlog.step3_execute.compile_event_log_sql import downgrade_es_v5_to_v4, upgrade_es_v4_to_v5, event_to_case_loss
-from nl2eventlog.step3_execute.retrieve_extraction_bindings import _identity, _rule_probe
-VALIDATOR_VERSION = 'frozen-pi-validator-v2'
+from nl2eventlog.step3_execute.retrieve_extraction_bindings import ProbeBudgetExceeded, _identity, _rule_probe
+VALIDATOR_VERSION = 'frozen-pi-validator-v3'
 
 
 def freeze_pi_contract(process_view, es, graph=None):
@@ -107,8 +107,12 @@ def probe_es(database, es, *, graph=None):
                 scope = {'activity': rule['activity'], 'nullable_reference': nullable_reference,
                          'optional_reverse_child': partial_reverse,
                          'case_selection': es.get('case_selection', {})}
-                probe = _rule_probe(conn, {'source_table': table}, case, joins, identity, rule['timestamp'],
-                                    source_condition=rule['source_condition'], execution_scope=scope)
+                try:
+                    probe = _rule_probe(conn, {'source_table': table}, case, joins, identity, rule['timestamp'],
+                                        source_condition=rule['source_condition'], execution_scope=scope)
+                except ProbeBudgetExceeded as error:
+                    results[rule['id']] = {'identity': identity, 'budget_exhausted': error.resource}
+                    continue
                 # The live probe reports 0/0 as coverage 1.0; carry the materialization-time empty-result
                 # approval so an empty live result is judged against confirmed rules, not that default.
                 approval = rule.get('data_validation', {}).get('connection', {}).get('empty_result_approval')
@@ -269,23 +273,27 @@ def validate_unified(es, *, process_view=None, graph=None, database=None,
         draft = None
         structural = {'passed': False, 'issues': []}
         checks.append(check_record('structure', 'fail', code='draft_incomplete', details=str(error)))
-    probes = {}
+    probes, budgets = {}, {}
     # Run live probes even for a stale data certificate; they are useful repair diagnostics.
     if phase == 'full' and database is not None and draft is not None and invariant:
         try:
             probes = probe_es(database, draft, graph=graph)
             unavailable = [r for r, p in probes.items() if p.get('error') not in (None, 'event_key_invalid')]
+            budgets = {r: p['budget_exhausted'] for r, p in probes.items() if p.get('budget_exhausted')}
             key_errors = [r for r, p in probes.items() if p.get('error') == 'event_key_invalid' or
                           (not p.get('error') and not p.get('identity', {}).get('unique'))]
-            path_errors = [r for r, p in probes.items() if not p.get('error') and (
+            path_errors = [r for r, p in probes.items() if not p.get('error') and r not in budgets and (
                            event_to_case_loss(p.get('connection', {})) is not None or
                            p.get('connection', {}).get('max_cases_per_event', 2) > 1)]
-            for name, errors, code in [('live_keys', key_errors, 'event_key_invalid'),
-                                       ('live_attribution', path_errors, 'attribution_invalid')]:
-                checks.append(check_record(name, 'fail' if errors else 'unknown' if unavailable or (name == 'live_attribution' and key_errors) else 'pass',
-                                           code=code if errors else None, evidence_ids=errors, details=probes))
-            checks.append(check_record('timestamp_population_and_predicates', 'unknown' if key_errors or unavailable else 'pass',
-                                       details=probes, evidence_ids=probes))
+            checks.append(check_record('live_keys', 'fail' if key_errors else 'unknown' if unavailable else 'pass',
+                                       code='event_key_invalid' if key_errors else None,
+                                       evidence_ids=key_errors, details=probes))
+            path_unknown = bool(unavailable or key_errors or budgets)
+            checks.append(check_record('live_attribution', 'fail' if path_errors else 'unknown' if path_unknown else 'pass',
+                                       code='attribution_invalid' if path_errors else 'probe_budget_exhausted' if budgets else None,
+                                       evidence_ids=path_errors or budgets, details=probes))
+            checks.append(check_record('timestamp_population_and_predicates', 'unknown' if path_unknown else 'pass',
+                                       code='probe_budget_exhausted' if budgets else None, details=probes, evidence_ids=probes))
         except Exception as error:
             checks.append(check_record('live_keys', 'unknown', code='probe_unavailable', details=str(error)))
             checks.append(check_record('live_attribution', 'unknown', code='probe_unavailable'))
@@ -296,7 +304,8 @@ def validate_unified(es, *, process_view=None, graph=None, database=None,
     # Semantics are not inferred from successful SQL or a plausible event count.
     checks.append(check_record('timestamp_semantics', 'unknown',
                                details='Initial meaning is inherited from frozen PI; replacements require EG evidence.'))
-    if phase == 'full' and database is not None and draft is not None and binding_guard['status'] not in {'fail', 'unknown'} and not any(c['status'] == 'fail' for c in checks):
+    if (phase == 'full' and database is not None and draft is not None and not budgets
+            and binding_guard['status'] not in {'fail', 'unknown'} and not any(c['status'] == 'fail' for c in checks)):
         execution = reusable_execution(database, es, baseline_execution) or execution_validation(database, draft)
         if execution['passed']:
             extraction = extraction_diagnostics(draft, execution['event_log'], execution['diagnostics'], thresholds=thresholds)
@@ -328,7 +337,8 @@ def validate_unified(es, *, process_view=None, graph=None, database=None,
             'next_action': next_action, 'frozen_pi_contract': expected,
             'process_view_fingerprint': process_view.get('fingerprint'),
             'structural': structural, 'execution': execution, 'extraction': extraction,
-            'live_probes': probes, 'repair': localize_repair(structural, execution, extraction, retrieval),
+            'live_probes': probes, 'probe_budget_exhausted': budgets,
+            'repair': localize_repair(structural, execution, extraction, retrieval),
             'validated_attribution_replacements': {},
             'contract': 'frozen_pi_physical_repair_only',
             'semantic_correctness': 'not_established_by_validation'}

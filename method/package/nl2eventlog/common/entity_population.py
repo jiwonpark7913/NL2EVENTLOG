@@ -3,6 +3,7 @@
 from __future__ import annotations
 from copy import deepcopy
 from contextlib import closing
+from nl2eventlog.common.sqlite_key_codec import key_value_sql
 from nl2eventlog.common.entity_identity import identity_scope_id
 import sqlite3
 from nl2eventlog.common.database_io import connect_readonly
@@ -37,7 +38,7 @@ def case_expression(case, alias):
         raise ValueError('Physical case member is not in the frozen entity population')
     literal = lambda v: "'" + str(v).replace("'", "''") + "'"
     keys = [f'{alias}.{quote_identifier(c)}' for c in mapping['key_columns']]
-    typed = 'json_array(' + ','.join(f'json_array(typeof({key}),{key})' for key in keys) + ')'
+    typed = 'json_array(' + ','.join(f'json_array(typeof({key}),{key_value_sql(key)})' for key in keys) + ')'
     return f'json_array({literal(population["entity_type_id"])},{literal(identity_scope_id(mapping))},{typed})'
 
 

@@ -353,7 +353,14 @@ def _join_parts(binding, case, path, left=False):
 
 
 class ProbeBudgetExceeded(TemporalProbeUnavailable):
-    pass
+    """The probe stopped at an operational limit before verifying the data."""
+
+    def __init__(self, resource):
+        """PURPOSE: Carry a typed reason for incomplete validation.
+        INPUT: The exhausted row or VM-step budget. OUTPUT: Exception with a stable resource code.
+        """
+        super().__init__(resource)
+        self.resource = resource
 
 
 def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=100000,
@@ -365,9 +372,9 @@ def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=1000
     OUTPUT: Coverage/multiplicity/digest; optional distinct observations. Budget overflow raises ProbeBudgetExceeded.
     """
     parts, alias = _join_parts(binding, case, path, left=True)
-    key = _json_key('s0', identity['key_columns'])
+    key = _json_key('s0', identity['key_columns'], typed=True)
     from nl2eventlog.common.entity_population import case_expression
-    case_key = case_expression(case, alias) or _json_key(alias, case['columns'])
+    case_key = case_expression(case, alias) or _json_key(alias, case['columns'], typed=True)
     nn_key = ' AND '.join(f's0.{qi(c)} IS NOT NULL' for c in identity['key_columns'])
     nn_case = ' AND '.join(f'{alias}.{qi(c)} IS NOT NULL' for c in case['columns'])
     pred = (compile_source_condition({'source_condition': source_condition})
@@ -425,7 +432,7 @@ def _rule_probe(conn, binding, case, path, identity, timestamp, *, max_rows=1000
                 raw_links += 1
                 variants.add((event, case_value, time))
     except sqlite3.OperationalError as error:
-        if 'interrupted' in str(error).lower():
+        if steps > max_vm_steps and error.sqlite_errorcode == sqlite3.SQLITE_INTERRUPT:
             raise ProbeBudgetExceeded('vm_step_budget') from error
         raise
     finally:

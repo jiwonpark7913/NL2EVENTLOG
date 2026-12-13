@@ -2,6 +2,7 @@
 
 from contextlib import closing
 import json
+import math
 import sqlite3
 
 import pytest
@@ -277,3 +278,143 @@ def test_legacy_timezone_prose_cannot_block_publication(occurrence_spec):
     assert receipt["report"]["execution"]["diagnostics"]["timestamp_order"] == {
         "source_value_cases": 1, "comparison_key_cases": 0, "wall_clock_only_cases": 1, "incomparable_cases": 0,
     }
+
+
+def test_partial_failure_keeps_all_conflicts_and_the_independent_definition(occurrence_spec):
+    """PURPOSE: Exercise complete conflict provenance beyond the human display limit.
+    INPUT: Two disjoint collision groups and one independent ED with the same physical discriminator.
+    OUTPUT: All conflicting contributors identified and the independent ED retained.
+    """
+    from copy import deepcopy
+    from nl2eventlog.step3_execute.execute_interpretation import localized_failures
+
+    database, spec, _ = occurrence_spec
+    primary = spec['event_rules'][0]
+    prototype = spec['event_sources'][primary['source_id']]
+    spec['event_sources'] = {}
+    spec['event_rules'] = []
+    keys = [f'K{i:02}' for i in range(13)]
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute('DELETE FROM events')
+        db.executemany(
+            "INSERT INTO events (id,kind,other_kind,stamp,owner) VALUES (?,'D','D','2026-03-01','C1')",
+            [(key,) for key in keys],
+        )
+    selections = [
+        ('left:a', 'kind', keys[:11], 'First'),
+        ('left:b', 'other_kind', keys[:11], 'Second'),
+        ('right:a', 'kind', keys[11:12], 'Third'),
+        ('right:b', 'other_kind', keys[11:12], 'Fourth'),
+        ('independent', 'kind', keys[12:], 'Fifth'),
+    ]
+    for identifier, activity_column, values, label in selections:
+        source = {**prototype, 'activity_column': activity_column,
+                  'row_condition': {'kind': 'in', 'column': 'id', 'values': values}}
+        source_id = event_source_id(source)
+        spec['event_sources'][source_id] = source
+        spec['event_rules'].append({
+            **primary, 'id': identifier, 'source_event_definition_id': identifier, 'source_id': source_id,
+            'label': label, 'physical_occurrence_discriminator': 'one_source_clock',
+        })
+    contract = spec['pi_materialization_contract']
+    contract['selected_event_definition_ids'] = [selection[0] for selection in selections]
+    failed = execution_validation(database, spec)
+    assert not failed['passed']
+    error = failed['issues'][0]['evidence']['error']
+    assert len(json.loads(error.removeprefix('Event identity conflicts: '))) == 10
+    assert len(failed['identity_conflicts']) == 12
+    report = {'failure_codes': ['sql_execution_failed'], 'execution': failed}
+    affected = localized_failures({'es': spec, 'execution_review': {'report': report}})
+    assert set(affected) == {'left:a', 'left:b', 'right:a', 'right:b'}
+    partial = deepcopy(spec)
+    partial['event_rules'] = [rule for rule in partial['event_rules'] if rule['id'] not in affected]
+    partial['event_sources'] = {rule['source_id']: partial['event_sources'][rule['source_id']]
+                                for rule in partial['event_rules']}
+    partial['pi_materialization_contract']['selected_event_definition_ids'] = ['independent']
+    _, rows, _ = extract_event_log(database, partial)
+    assert [row['source_event_definition_id'] for row in rows] == ['independent']
+
+
+def test_probe_preserves_typed_keys_and_database_collation():
+    """PURPOSE: Preserve distinct source IDs and the schema's FK equality during live validation.
+    INPUT: Typeless PK values INTEGER 1 and TEXT '1' with NOCASE FK values.
+    OUTPUT: Two valid source keys with a maximum of one Case per physical occurrence.
+    """
+    from nl2eventlog.step3_execute.retrieve_extraction_bindings import _identity, _rule_probe
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript("""
+            CREATE TABLE cases(id TEXT COLLATE NOCASE PRIMARY KEY);
+            CREATE TABLE events(id PRIMARY KEY, owner TEXT COLLATE NOCASE REFERENCES cases(id), stamp TEXT);
+            INSERT INTO cases VALUES ('A'),('B');
+            INSERT INTO events VALUES (1,'a','2026-01-01'),('1','b','2026-01-01');
+        """)
+        identity = _identity(db, {'name': 'events', 'key_candidates': [{'columns': ['id']}]}, {}, 'reject')
+        path = attribution_adjacency([{'id': 'owner', 'kind': 'declared', 'child_table': 'events',
+            'parent_table': 'cases', 'columns': [('owner', 'id')]}])['events']
+        proof = _rule_probe(db, {'source_table': 'events'}, {'table': 'cases', 'columns': ['id']}, path,
+                            identity, {'kind': 'direct', 'column': 'stamp'},
+                            source_condition={'kind': 'not_null', 'column': 'stamp'})
+    assert proof['event_rows'] == proof['linked_events'] == proof['event_case_pairs'] == 2
+    assert proof['max_cases_per_event'] == 1
+
+
+def test_compiler_preserves_binary64_and_blob_keys(occurrence_spec):
+    """PURPOSE: Preserve each real and BLOB identity across probing, SQL and publication.
+    INPUT: Distinct adjacent REALs, BLOBs and other SQLite scalar keys without column affinity.
+    OUTPUT: Every exact source key with the matching emitted Event ID.
+    """
+    from nl2eventlog.common.sqlite_key_codec import decode_key_value
+    from nl2eventlog.step3_execute.retrieve_extraction_bindings import _rule_probe
+
+    database, spec, paths = occurrence_spec
+    values = [1, '1', '01', 2.0, math.nextafter(2.0, math.inf), 5e-324,
+              1.7976931348623157e308, -9.958300178777251e265, b'01', b'\x0001']
+    with closing(sqlite3.connect(database)) as conn, conn:
+        conn.executescript("""
+            DROP TABLE events;
+            CREATE TABLE events (id PRIMARY KEY, kind TEXT, stamp TEXT, owner TEXT REFERENCES cases(id));
+        """)
+        conn.executemany("INSERT INTO events VALUES (?,'D','2026-01-01','C1')", [(item,) for item in values])
+        rule = spec['event_rules'][0]
+        old_source = spec['event_sources'].pop(rule['source_id'])
+        source = {**old_source, 'event_identity': {**old_source['event_identity'], 'key_encoding': 'sqlite_scalar'},
+                  'row_condition': {'kind': 'not_null', 'column': 'id'}}
+        rule['source_id'] = event_source_id(source)
+        spec['event_sources'][rule['source_id']] = source
+        proof = _rule_probe(conn, {'source_table': 'events'}, {'table': 'cases', 'columns': ['id']},
+                            paths['owner'], source['event_identity'], rule['timestamp'],
+                            source_condition=source['row_condition'])
+    assert proof['event_rows'] == proof['event_case_pairs'] == len(values)
+    _, rows, _ = extract_event_log(database, spec)
+    assert len(rows) == len(values)
+    decoded = set()
+    for row in rows:
+        raw, = json.loads(row['source_record_id'])
+        value = decode_key_value(raw)
+        decoded.add((type(value), value))
+        assert json.loads(row['event_id'])[1] == [raw]
+    assert decoded == {(type(value), value) for value in values}
+
+
+@pytest.mark.skipif(sqlite3.sqlite_version_info < (3, 35), reason='SQLite materialization hint availability')
+def test_case_key_materialization_preserves_projection_and_conflicts(occurrence_spec):
+    """PURPOSE: Keep materialized Case joins equivalent for standard and conflicted outputs.
+    INPUT: Typed Case ESpec and a secondary path to a different Case. OUTPUT: Same rows as the nonmaterialized plan.
+    """
+    from nl2eventlog.step3_execute.compile_event_log_sql import compile_conflict_diagnostics, compile_es
+
+    database, spec, paths = occurrence_spec
+    primary=spec['event_sources'][spec['event_rules'][0]['source_id']]
+    for different_case in (False, True):
+        if different_case:
+            add_projection(spec,source_changes={'case_attribution':{
+                **primary['case_attribution'],'relationship_path':paths['other_owner']}},
+                rule_changes={'source_event_definition_id':'E:events:alternate'})
+        queries=(compile_es(spec),compile_conflict_diagnostics(spec,include_contributors=True))
+        with closing(sqlite3.connect(database)) as con:
+            for query in queries:
+                assert 'raw_event_rows AS MATERIALIZED' in query
+                materialized=list(con.execute(query))
+                previous=list(con.execute(query.replace('raw_event_rows AS MATERIALIZED','raw_event_rows AS',1)))
+                assert materialized==previous
+            assert bool(list(con.execute(queries[1])))==different_case

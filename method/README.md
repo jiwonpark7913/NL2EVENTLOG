@@ -1,8 +1,8 @@
 # Official NL2EventLog method
 
-**NL2EventLog 1.2.2** is the default source release. Use the [package and CLI](package/README.md), [execution specification](package/EXECUTION_SPEC.md), and [release manifest](package/freeze.json). It publishes the approved B + S0(V3) + Partial Execution freeze and applies the source-timestamp execution contract throughout EEG construction, PI verification and extraction.
+**NL2EventLog 1.2.4** is the default Native source release. Use the [package and CLI](package/README.md), [execution specification](package/EXECUTION_SPEC.md), and [release manifest](package/freeze.json). It retains EEG-based revision and validated Partial Execution. A terminal Native failure ends the request with diagnostics.
 
-Install and test from `method/package` using the dependency locks in that directory. Configure the locally available sentence embedding model before running `nl2eventlog extract`. The [1.2.0 tag](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/nl2eventlog-v1.2.0/method/package) preserves the previous public package.
+Install and test from `method/package` using the dependency locks in that directory. Configure the locally available sentence embedding model before running `nl2eventlog extract`. The [1.2.2 tag](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/nl2eventlog-v1.2.2/method/package) preserves the previous public package.
 
 ## Historical Refreshed S0 release
 

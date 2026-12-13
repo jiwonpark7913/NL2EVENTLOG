@@ -6,6 +6,7 @@ from contextlib import closing
 import hashlib
 import json
 from jsonschema import validate
+from nl2eventlog.common.sqlite_key_codec import decode_key_value
 from nl2eventlog.common.entity_identity import typed_entity_key
 from nl2eventlog.common.entity_event_review_wire import SCHEMA, compact_inventory, expand_decisions, focused_inventory
 from nl2eventlog.common.event_clock import NON_OCCURRENCE_ROLES, scoped_event_clock
@@ -169,7 +170,7 @@ def occurrence_counts(connection, event, unit, paths, maps):
         for source, instance, value in connection.execute(sql, case.get('map_parameters', [])):
             if value is None:
                 return Counter()
-            pair = (typed_entity_key(mapping, json.loads(instance)), value)
+            pair = (typed_entity_key(mapping, map(decode_key_value, json.loads(instance))), value)
             if source in by_source and by_source[source] != pair:
                 return Counter()
             by_source[source] = pair

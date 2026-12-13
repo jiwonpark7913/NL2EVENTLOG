@@ -97,7 +97,7 @@ def _explicit_prose(text: str, raw_value: Any) -> list[str]:
     INPUT: Column-local DD text and exact code. OUTPUT: Documented meanings for explicit code mappings.
     """
     code = re.escape(str(raw_value))
-    pattern = (r"(?<![\w])['\"]?" + code + r"['\"]?\s*(?:=|:|(?i:\bmeans\b|\bdenotes\b|\bstands for\b))"
+    pattern = (r"(?<![\w])['\"]?" + code + r"['\"]?\s*(?:=|:|[–—]|(?i:\bmeans\b|\bdenotes\b|\bstands for\b))"
                r"\s*['\"]?([^,;\n.\"']+)")
     meanings = []
     for match in re.finditer(pattern, text):
@@ -105,6 +105,13 @@ def _explicit_prose(text: str, raw_value: Any) -> list[str]:
         if (value and len(value.split()) <= 8 and not re.match(r"(?:that|when|if|the code)\b", value, re.I)
                 and not re.search(r"\b(?:means|denotes)\b|[=:]", value)):
             meanings.append(value)
+    # A coordinated code list may elide the copula after its first item.
+    for sentence in re.split(r'[.;\n]', text):
+        entries = list(re.finditer(
+            r'(?:^|[:,])\s*([A-Z][A-Z0-9_-]{0,19})\s+(?:(is)\s+)?(?:an?|the)\s+([^,]+)', sentence))
+        if len(entries) > 1 and entries[0][2]:
+            meanings.extend(m[3].strip() for m in entries if m[1] == str(raw_value)
+                            and len(m[3].split()) <= 8)
     # A complete affirmative occurrence clause can document a code in a plain dictionary.
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import past_action_verbs
 
@@ -278,6 +285,12 @@ def occurrence_evidence(binding, timestamp, table_dd, column_dd, *, review_suppo
         if occurrence_time_policy(timestamp)["eligible"]:
             return {"status": "supported", "semantic_type": "occurrence",
                     "reason": "verified_documented_relational_occurrence"}
+    relationship = binding.get('carrier_clock_relationship', {})
+    if (relationship.get('status') == 'supported' and
+            relationship.get('reason') == 'documented_transition_journal_clock'
+            and occurrence_time_policy(timestamp)['eligible']):
+        return {'status':'supported', 'semantic_type':'occurrence',
+                'reason':'documented_transition_journal_clock'}
     if re.search(r"\bsnapshot\b|\bcurrent(?:\s+\w+){0,4}\s+(?:state|status)\b|"
                  r"\b(static attribute|not an event)\b",
                  " ".join((table_text, column_text, occurrence_context)), re.I):

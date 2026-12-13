@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 import json
 import sqlite3
+from nl2eventlog.common.sqlite_key_codec import key_value_sql
 from nl2eventlog.common.carrier_values import carrier_equality
 from nl2eventlog.common.attribution_policy import attribution_adjacency, database_path_issues, POLICY, reference_path_row_states, documented_reference_roles, role_source_scope_sql
 from nl2eventlog.common.graph_identifiers import path_id, rollup_id
@@ -118,7 +119,7 @@ def _json_key(alias: str, columns: list[str], *, type_tag: str | None = None) ->
     INPUT: SQL alias, ordered physical columns and optional type tag.
     OUTPUT: SQLite json_array expression.
     """
-    values = [f"{alias}.{quote_identifier(column)}" for column in columns]
+    values = [key_value_sql(f"{alias}.{quote_identifier(column)}") for column in columns]
     if type_tag is not None:
         values.insert(0, json.dumps(type_tag))
     return "json_array(" + ",".join(values) + ")"

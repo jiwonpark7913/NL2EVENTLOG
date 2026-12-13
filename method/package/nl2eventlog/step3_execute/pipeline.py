@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 from nl2eventlog.common.database_io import SQL_COUNTER
 from collections import Counter, defaultdict
-from nl2eventlog.step3_execute.compile_event_log_sql import ESValidationError, downgrade_es_v5_to_v4, extract_event_log, compile_es, upgrade_es_v4_to_v5, validate_es as compiler_validate, selected_definition_issues
+from nl2eventlog.step3_execute.compile_event_log_sql import ESValidationError, EventIdentityConflict, downgrade_es_v5_to_v4, extract_event_log, compile_es, upgrade_es_v4_to_v5, validate_es as compiler_validate, selected_definition_issues
 from nl2eventlog.common.schema_metadata import stable_id, database_fingerprint
 REQUIRED_RULE_SLOTS = ('source', 'event_identity', 'activity', 'timestamp', 'case_attribution')
 
@@ -154,7 +154,10 @@ def execution_validation(database, es):
         issue = _issue('sql_execution_failed', 'hard', 'physical_binding',
                        'Deterministic SQL execution failed; repair ES, not generated SQL.',
                        error_type=type(error).__name__, error=str(error))
-        return {'passed': False, 'issues': [issue], 'sql': compile_es(es), 'event_log': None, 'diagnostics': None}
+        result = {'passed': False, 'issues': [issue], 'sql': compile_es(es), 'event_log': None, 'diagnostics': None}
+        if isinstance(error, EventIdentityConflict):
+            result['identity_conflicts'] = error.conflicts
+        return result
     except Exception as error:
         issue = _issue('database_execution_failed', 'hard', 'physical_binding',
                        'Database rejected deterministic SQL.', error_type=type(error).__name__, error=str(error))

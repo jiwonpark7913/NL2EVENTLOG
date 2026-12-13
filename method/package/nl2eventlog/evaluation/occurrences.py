@@ -2,18 +2,21 @@
 
 from collections import Counter, defaultdict
 from dataclasses import replace
+from datetime import date
 from functools import lru_cache
 import json
 import sqlite3
 
+from nl2eventlog.common.sqlite_key_codec import decode_key_value
 from nl2eventlog.evaluation.source_matching import Event, Source
-from nl2eventlog.evaluation.sqlite_evidence import SQLiteEvaluation, direct_column, direct_join_case_binding
+from nl2eventlog.evaluation.sqlite_evidence import SQLiteEvaluation
 from nl2eventlog.common.attribution_policy import declared_foreign_key_groups, has_unique_key
 from nl2eventlog.common.sql_identifiers import quote_identifier as qi
-from nl2eventlog.common.timestamp_policy import timestamp_order
+from nl2eventlog.common.timestamp_policy import EPOCH_UNITS, timestamp_order
 
 SQLITE_TYPES = {str: 'text', int: 'integer', float: 'real', bytes: 'blob'}
 OUTPUT_FIELDS = frozenset(('case_id', 'activity', 'timestamp'))
+TIMESTAMP_POLICY_VERSION = 'registered-clock-v2'
 
 
 def typed_key(values):
@@ -44,7 +47,7 @@ def key_options(raw):
     """
     decoded = decoded_id(raw)
     if isinstance(decoded, (list, tuple)):
-        options = [tuple(decoded)]
+        options = [tuple(map(decode_key_value, decoded))]
         if isinstance(raw, str):
             options.insert(0, (raw,))
         return [value for value in options if typed_key(value) is not None]
@@ -52,12 +55,45 @@ def key_options(raw):
 
 
 def clock_value(value, zone, encoding=None, *, day=None, clock=None):
-    """PURPOSE: Compare actual clock values without truncating fractional seconds.
-    INPUT: Timestamp and pinned timezone/encoding, with optional date and time components.
-    OUTPUT: Exact comparable-time key, or None for invalid or ambiguous clocks.
+    """PURPOSE: Compare the evidenced clock at its recorded resolution.
+    INPUT: Raw timestamp, independently registered timezone/encoding and optional split components.
+    OUTPUT: Exact instant, local-time or calendar-day key, or None for uncomparable values.
     """
-    instant = timestamp_order(value, zone, encoding, day=day, clock=clock)
-    return instant if instant[0] in {0, 1} else None
+    if day is None and clock is None and encoding not in EPOCH_UNITS and (
+            isinstance(value, str) or (encoding == 'compact' and type(value) is int)):
+        try:
+            return ('calendar_day', date.fromisoformat(str(value).strip()).toordinal())
+        except ValueError:
+            pass
+    instant = timestamp_order(value, zone, encoding, day=day, clock=clock, source_precision=True)
+    if instant[0] == 1:
+        return (1, zone or '', instant[2])
+    return instant if instant[0] == 0 else None
+
+
+def clock_locator(row):
+    """PURPOSE: Resolve the clock coordinate shared by scoring and replay.
+    INPUT: Saved, replayed or reference source fields.
+    OUTPUT: Physical columns, registry unit and optional JSON path.
+    """
+    column = row.get('source_timestamp_column') or row.get('timestamp_raw_column')
+    day, time = row.get('timestamp_day_column'), row.get('timestamp_clock_column')
+    path = row.get('timestamp_json_path')
+    columns = (day, time) if day or time else (column,)
+    unit = columns[0] if len(columns) == 1 and not path else json.dumps([columns, path], separators=(',', ':'))
+    return columns, unit, path
+
+
+def projected_clock(value, zone, encoding, *, split=False):
+    """PURPOSE: Normalize the emitted value, including a packed date and time.
+    INPUT: SQLite output value and registered clock convention. OUTPUT: Comparable clock key or None.
+    """
+    if split:
+        parts = decoded_id(value)
+        if not isinstance(parts, (list, tuple)) or len(parts) != 2 or None in parts:
+            return None
+        return clock_value(value, zone, encoding, day=parts[0], clock=parts[1])
+    return clock_value(value, zone, encoding)
 
 
 class OccurrenceNormalizer(SQLiteEvaluation):
@@ -78,6 +114,7 @@ class OccurrenceNormalizer(SQLiteEvaluation):
             table, columns, values = self.verify_derived_key(spec)
             self.derived_keys.setdefault(table, {})[columns] = values
         for table, columns, sql in reviewed_keys:
+            columns = tuple(columns)
             self.derived_keys.setdefault(table, {})[columns] = self.reviewed_key(table, columns, sql)
 
     def reviewed_key(self, table, columns, sql):
@@ -145,40 +182,135 @@ class OccurrenceNormalizer(SQLiteEvaluation):
         return tuple(map(tuple, self.connection.execute(sql, parameters)))
 
     @lru_cache(maxsize=1024)
-    def direct_case_domain(self, sql, reference_table):
-        """PURPOSE: Establish a simple Case projection's declared business domain.
-        INPUT: Original SQL and independently registered Case table.
-        OUTPUT: True for an explicit Case key, False for a different declared object, or None if unresolved.
+    def direct_case_evidence(self, sql, reference_table):
+        """PURPOSE: Classify every projected Case origin without assigning a domain from its value.
+        INPUT: Saved SQL and target Case entity used for comparison. OUTPUT: Branch classifications and usable keys.
         """
-        _, binding = self.lineage_plan(sql)
-        if binding:
-            table, alias, fields = binding
-            column = direct_column(fields.get('case_id'), alias)
-        elif sql and (joined := direct_join_case_binding(sql)):
-            table, column = joined
-        else:
-            return None
-        if not column or table not in self.locators.tables:
-            return None
-        physical_table, primary, _ = self.locators.tables[table]
         domain = reference_table.casefold()
-        own_key = tuple(key.casefold() for key in primary) == (column,)
-        accepted_columns = {tuple(key.casefold() for key in self.locators.tables[domain][1])}
-        accepted_columns.update(cols for name, cols in self.alternate_keys if name == domain)
-        if table == domain and ((column,) in accepted_columns
-                                or (column,) in self.derived_keys.get(physical_table, {})):
-            return True
-        parents = [
-            (group['parent_table'].casefold(),
-             tuple(parent.casefold() if parent else None for _, parent in group['columns']))
-            for group in declared_foreign_key_groups(self.connection, physical_table)
-            if tuple(child.casefold() for child, _ in group['columns']) == (column,)
-        ]
-        if any(parent == domain and cols in accepted_columns for parent, cols in parents):
-            return True
-        if (own_key or parents) and all(parent != domain for parent, _ in parents):
-            return False
-        return None
+        target = self.locators.tables.get(domain)
+        origins = self.output_lineage(sql).get('case_id', (None,))
+        if not target or not target[1]:
+            return frozenset({None}), frozenset()
+        table, primary, names = target
+        accepted = {tuple(c.casefold() for c in primary): primary}
+        for name, cols in self.alternate_keys:
+            if name == domain and all(col in names for col in cols):
+                actual = tuple(names[col] for col in cols)
+                if self.is_unique_key(table, actual):
+                    accepted[cols] = actual
+
+        statuses, keys = set(), set()
+        for origin in origins:
+            if origin is None or origin.transformed:
+                statuses.add(None)
+                continue
+            first = origin.columns[0]
+            source, source_primary, source_names = self.locators.tables[first.table]
+            columns = tuple(column.name for column in origin.columns)
+            parent_keys = set()
+            other_identity = False
+            for group in declared_foreign_key_groups(self.connection, source):
+                if tuple(child.casefold() for child, _ in group['columns']) != columns:
+                    continue
+                parent = group['parent_table'].casefold()
+                remote = tuple(col.casefold() if col else None for _, col in group['columns'])
+                if parent == domain and remote in accepted:
+                    parent_keys.add((accepted[remote], origin.packed, False))
+                elif parent != domain:
+                    other_identity = True
+            if first.table == domain and columns in accepted:
+                parent_keys.add((accepted[columns], origin.packed, False))
+            if first.table == domain:
+                actual = tuple(names[col] for col in columns)
+                if actual in self.derived_keys.get(table, {}):
+                    parent_keys.add((actual, origin.packed, True))
+            if parent_keys:
+                statuses.add(True)
+                keys.update(parent_keys)
+            elif other_identity or (first.table != domain and (
+                columns == tuple(col.casefold() for col in source_primary)
+                or self.is_unique_key(source, tuple(source_names[col] for col in columns))
+            )):
+                statuses.add(False)
+            else:
+                statuses.add(None)
+        return frozenset(statuses), frozenset(keys)
+
+    def direct_case_domain(self, sql, reference_table):
+        """PURPOSE: Require agreement across projected Case origins.
+        INPUT: Saved SQL and target Case entity. OUTPUT: True, False, or unresolved.
+        """
+        statuses, _ = self.direct_case_evidence(sql, reference_table)
+        return next(iter(statuses)) if len(statuses) == 1 else None
+
+    def direct_case(self, raw, sql, reference_table):
+        """PURPOSE: Resolve an actual Case value using only its projection's proven key bases.
+        INPUT: Original SQL scalar and output projection. OUTPUT: Unique canonical typed Case or None.
+        """
+        statuses, keys = self.direct_case_evidence(sql, reference_table)
+        if statuses != {True}:
+            return None
+        table, primary, _ = self.locators.tables[reference_table.casefold()]
+        candidates = set()
+        for columns, packed, derived in keys:
+            decoded = decoded_id(raw) if packed else (raw,)
+            if not isinstance(decoded, (list, tuple)) or len(decoded) != len(columns):
+                continue
+            key = typed_key(decoded)
+            if key is None:
+                continue
+            if derived:
+                match = self.derived_keys[table][columns].get(key)
+                if match is not None:
+                    candidates.add(match)
+            else:
+                rows = self.bound_rows(table, columns, key, primary)
+                candidates.update(typed_key(row) for row in rows)
+        return (table, next(iter(candidates))) if len(candidates) == 1 else None
+
+    @lru_cache(maxsize=1024)
+    def direct_clock_conventions(self, sql):
+        """PURPOSE: Bind Direct projected clocks to the source-aware registry.
+        INPUT: Saved SQL with scalar or packed clock lineage.
+        OUTPUT: All evidenced combinations of zone, encoding and clock shape.
+        """
+        origins = self.output_lineage(sql).get('timestamp', ())
+        if not origins or None in origins:
+            return ((self.zone, None, False),)
+        conventions = set()
+        for origin in origins:
+            first = origin.columns[0]
+            table, _, names = self.locators.tables[first.table]
+            columns = tuple(names[col.name] for col in origin.columns)
+            split = origin.packed and len(columns) == 2
+            unit = json.dumps([columns, None], separators=(',', ':')) if split else columns[0]
+            spec = self.clock_specs.get((table, unit), {})
+            conventions.add((spec.get('timezone', self.zone), spec.get('encoding'), split))
+        return tuple(conventions)
+
+    def direct_timestamp(self, value, sql):
+        """PURPOSE: Apply the shared comparison contract to a Direct timestamp.
+        INPUT: Original SQLite timestamp and saved SQL. OUTPUT: Comparable key or None.
+        """
+        keys = {projected_clock(value, zone, encoding, split=split)
+                for zone, encoding, split in self.direct_clock_conventions(sql)}
+        return next(iter(keys)) if len(keys) == 1 else None
+
+    def projected_timestamp(self, row):
+        """PURPOSE: Compare source-aware output or replay with one registered clock convention.
+        INPUT: Projected timestamp and its source locator. OUTPUT: Comparable key or None.
+        """
+        columns, unit, _ = clock_locator(row)
+        spec = self.clock_specs.get((row.get('source_table'), unit), {})
+        return projected_clock(row.get('timestamp'), spec.get('timezone', self.zone),
+                               spec.get('encoding'), split=len(columns) == 2)
+
+    def direct_event(self, row, sql, reference_table):
+        """PURPOSE: Normalize only the three columns actually emitted by original Direct SQL.
+        INPUT: Saved row, original SELECT and reference entity. OUTPUT: Event without an asserted source.
+        """
+        case = self.direct_case(row.get('case_id'), sql, reference_table)
+        return Event(case, str(row.get('activity') or ''), self.direct_timestamp(row.get('timestamp'), sql), None)
 
     @lru_cache(maxsize=1024)
     def competing_case_keys(self, sql, reference_table):
@@ -237,7 +369,7 @@ class OccurrenceNormalizer(SQLiteEvaluation):
                 return None, 'case_domain_unverified'
             if not all(isinstance(item, list) and len(item) == 2 for item in fields):
                 return None, 'case_key_invalid'
-            key = typed_key(item[1] for item in fields)
+            key = typed_key(decode_key_value(item[1]) for item in fields)
             if key is None or [kind for kind, _ in key] != [item[0] for item in fields]:
                 return None, 'case_key_invalid'
             registered_columns = tuple(maps[0].get('key_columns', primary))
@@ -296,20 +428,11 @@ class OccurrenceNormalizer(SQLiteEvaluation):
         case, domain = self.case(row.get('case_id'), metadata, reference_table, reference=reference, source_sql=sql)
         table_name = row.get('source_table')
         schema = self.locators.tables.get(table_name.casefold()) if isinstance(table_name, str) else None
-        raw_column = row.get('source_timestamp_column') or row.get('timestamp_raw_column')
-        day_column, time_column = row.get('timestamp_day_column'), row.get('timestamp_clock_column')
-        path = row.get('timestamp_json_path')
-        columns = (day_column, time_column) if day_column or time_column else (raw_column,)
-        unit = raw_column if not (day_column or time_column or path) else json.dumps([columns, path], separators=(',', ':'))
+        columns, unit, path = clock_locator(row)
         spec = self.clock_specs.get((table_name, unit), {})
         zone = spec.get('timezone', self.zone)
         encoding = spec.get('encoding')
-        # Decode the emitted clock components from its actual timestamp value.
-        # Additional descriptive fields can help locate a source but do not override that value.
-        value = row.get('timestamp')
-        pair = decoded_id(value) if day_column or time_column else None
-        clock_parts = dict(zip(('day', 'clock'), pair, strict=True)) if isinstance(pair, list) and len(pair) == 2 else {}
-        timestamp = clock_value(value, zone, encoding, **clock_parts)
+        timestamp = self.projected_timestamp(row)
         issue, source, lineage = 'missing_source_fields', None, 'lineage_unverified'
         if schema and all(isinstance(col, str) for col in columns) and timestamp is not None:
             source, issue, lineage = self.verified_source(row, schema, columns, unit, path, timestamp,
@@ -337,11 +460,11 @@ class OccurrenceNormalizer(SQLiteEvaluation):
                 matching = self.compiler_source_rows(table, primary, tuple(decoded), normalized) if all(
                     isinstance(value, str) for value in decoded) else ()
             else:
-                key = typed_key(decoded)
+                key = typed_key(map(decode_key_value, decoded))
                 occurrence_id = decoded_id(row.get('source_occurrence_id'))
                 if (key is None or not isinstance(occurrence_id, list) or len(occurrence_id) != 3
                         or occurrence_id[0] != table or not isinstance(occurrence_id[1], list)
-                        or typed_key(occurrence_id[1]) != key
+                        or typed_key(map(decode_key_value, occurrence_id[1])) != key
                         or not isinstance(occurrence_id[2], str) or not occurrence_id[2]):
                     return None, 'invalid_compiled_occurrence_id', 'lineage_unverified'
                 matching = self.bound_rows(table, primary, key, (*primary, *normalized))

@@ -478,7 +478,7 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             scoped = scoped_event_clock(probe, unit, dd_column, clock_doc, resolution=resolution)
                             relationship = carrier_clock_relationship(
                                 scoped, clock_doc, dd_column, alpha, resolution, statistic,
-                                work_endpoints=work_endpoints)
+                                work_endpoints=work_endpoints, table=table_doc)
                             identifier = event_definition_id(table_name, alpha, unit["ts_id"])
                             pair = (identifier, alpha, scoped, statistic, relationship, probe)
                             pairs.append((resolution, pair))

@@ -1,13 +1,9 @@
 """Keep independently validated event relations after a localized execution failure."""
 
-from collections import defaultdict
 from copy import deepcopy
-import json
 
 from nl2eventlog.step2_retrieve_and_interpret.partial_execution import publish_partial, shared_blocker
 from nl2eventlog.step3_execute.extraction import extract, prepare_extraction
-
-_IDENTITY_CONFLICT = 'Event identity conflicts: '
 
 
 def localized_failures(outcome):
@@ -21,6 +17,8 @@ def localized_failures(outcome):
     es = outcome.get('es') or {}
     report = outcome.get('execution_review', {}).get('report', {})
     rules = es.get('event_rules', [])
+    if report.get('probe_budget_exhausted'):
+        return {}
     checks = [check for check in report.get('checks', []) if check['status'] == 'fail']
     if checks and all(check['check'] in {'live_keys', 'live_attribution'} for check in checks):
         rule_events = {rule['id']: rule['source_event_definition_id'] for rule in rules}
@@ -33,30 +31,14 @@ def localized_failures(outcome):
         return affected
     if report.get('failure_codes') != ['sql_execution_failed']:
         return {}
-    issues = report.get('execution', {}).get('issues', [])
-    if len(issues) != 1:
-        return {}
-    error = issues[0].get('evidence', {}).get('error', '')
-    if not error.startswith(_IDENTITY_CONFLICT):
-        return {}
-    groups = defaultdict(set)
-    for rule in rules:
-        source = es['event_sources'][rule['source_id']]
-        if discriminator := rule.get('physical_occurrence_discriminator'):
-            groups[source['table'], discriminator].add(rule['source_event_definition_id'])
+    conflicts = report.get('execution', {}).get('identity_conflicts') or ()
+    selected = {rule.get('source_event_definition_id') for rule in rules} - {None}
     affected = set()
-    try:
-        conflicts = json.loads(error.removeprefix(_IDENTITY_CONFLICT))
-        for conflict in conflicts:
-            if conflict['case_count'] != 1:
-                return {}
-            table, _, discriminator = json.loads(conflict['event_id'])
-            group = groups[table, discriminator]
-            if len(group) < 2:
-                return {}
-            affected.update(group)
-    except (KeyError, TypeError, ValueError):
-        return {}
+    for conflict in conflicts:
+        contributors = set(conflict.get('event_definition_ids') or ())
+        if conflict.get('case_count') != 1 or len(contributors) < 2 or not contributors <= selected:
+            return {}
+        affected.update(contributors)
     return dict.fromkeys(affected, 'same_case_event_identity_conflict')
 
 
@@ -89,6 +71,8 @@ def complete_interpretation(database, index, interpretation, *, partial_executio
             kept.append(pair)
     diagnostic['retained_pairs'] = kept
     diagnostic['initial_execution_failure'] = first['reason']
+    if conflicts := first.get('execution_review', {}).get('report', {}).get('execution', {}).get('identity_conflicts'):
+        diagnostic['identity_conflicts'] = conflicts
     diagnostic['blocker'] = shared_blocker(context['question'], selection)
     if not kept or len(kept) == len(selection['events']) or diagnostic['blocker']:
         diagnostic['blocker'] = diagnostic['blocker'] or 'no_independent_verified_events'

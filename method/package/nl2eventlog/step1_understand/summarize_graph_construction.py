@@ -14,10 +14,14 @@ def build_report(graph: dict[str, Any], timestamp_traces: dict[str, Any], activi
     """
     bindings_by_table=Counter(item["table"] for item in graph["bindings"])
     # Identity review audits: current task name plus the pre-v4 name found in stored audits.
+    naming_audits = [audit for audit in repair_audits if audit.get("task")=="canonical_activity_naming"]
+    naming_usage = Counter()
+    for audit in naming_audits:
+        naming_usage.update(audit.get('usage',{}))
     identity_tasks = {"representative_key_identity", 'entity_type_identity'}
     inventory_reviews = [a for a in repair_audits if a.get("task") == "entity_event_review"]
     repair_calls = [item for item in repair_audits
-                    if item.get("task") not in identity_tasks | {"entity_event_review", "global", "targeted", "naming", "entity_type_naming", "identification", "classification", "representation"}]
+                    if item.get("task") not in identity_tasks | {"canonical_activity_naming", "entity_event_review", "global", "targeted", "naming", "entity_type_naming", "identification", "classification", "representation"}]
     identity_calls = [item for item in repair_audits
                       if item.get("task") in identity_tasks]
     global_ot_calls = [item for item in repair_audits
@@ -83,7 +87,13 @@ def build_report(graph: dict[str, Any], timestamp_traces: dict[str, Any], activi
             "keyless_tables": keyless_tables, "orphan_bindings": orphan_bindings,
             "untimed_events": untimed,
             "uncovered_timestamps": uncovered_timestamps,
-            "load_warnings":load_warnings,"summary":{
+            "load_warnings":load_warnings,
+            "canonical_activity_naming":{"batches":len(naming_audits),
+                "review_targets":sum(a['event_count'] for a in naming_audits),
+                "cache_hits":sum(a['cache_hit'] for a in naming_audits),
+                "client_attempts":sum(len(a.get('attempts',[])) for a in naming_audits),
+                "usage":dict(naming_usage),"wall_seconds":timings.get('canonical_activity_naming',0)},
+            "summary":{
                 "table_status":dict(sorted(Counter(item["status"] for item in graph["tables"]).items())),
                 "timestamp_formats":dict(sorted(Counter(
                     item.get("detected_format") or "unknown" for item in graph["timestamps"]

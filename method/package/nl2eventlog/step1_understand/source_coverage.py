@@ -77,7 +77,7 @@ def source_claims(database, tables, dictionary, units, key_profiles):
                         scoped = scoped_event_clock({'table': table.name, 'alpha': alpha},
                                                    unit, document, clock, resolution=meaning)
                         verdict = carrier_clock_relationship(scoped, clock, document, alpha, meaning, stats,
-                                                             work_endpoints=work_endpoints)
+                                                             work_endpoints=work_endpoints, table=table_doc)
                         # Documented history/context acts on a stricter occurrence scope.
                         if (verdict['status'] != 'supported' or not occurrence_time_policy(scoped)['eligible']
                                 or table_doc.get('state_history') or table_doc.get('related_occurrence')):

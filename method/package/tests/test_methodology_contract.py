@@ -184,29 +184,20 @@ def test_affinity_collation_and_codebook_evidence(tmp_path):
 
 
 def test_physical_identity_survives_canonical_binding(typed_work):
-    """PURPOSE: Follow confirmed carrier and non-carrier alternatives through Stage 3.
-    INPUT: Canonical alternatives with different labels and independent equal-valued clocks.
-    OUTPUT: One identity per shared occurrence, conflicts, and separate events for distinct clocks.
+    """PURPOSE: Follow exclusive ownership through Stage 3 on equal-valued distinct clocks.
+    INPUT: Typed carrier occurrences and a retired generic alias.
+    OUTPUT: No duplicate selectable owner and two physically independent events.
     """
     database, eeg = typed_work
     definitions = eeg.graph['event_definitions']
     carrier = [d for d in definitions if d['source_kind'] == 'row_activity' and
                len(d['raw_values']) == 1 and carrier_key(d['raw_values'][0]) == ('integer', 1)]
     start, = [d for d in carrier if d['ts_id'].endswith('started_at')]
-    broad, = [d for d in definitions if d['source_kind'] == 'column_event' and d['ts_id'] == start['ts_id']]
-    assert any(pair['relationship'] == 'alternative' and pair['status'] == 'supported'
-               and set(pair['binding_pair']) == {start['id'], broad['id']}
-               for pair in eeg.graph['event_definition_pair_relationships'])
-    individual_ids = []
-    for definition in (start, broad):
-        closure = bind_existing_definitions(database, eeg, {definition['id']})
-        result = extract(database, closure)
-        individual_ids.append(next(row['source_occurrence_id'] for row in result['rows']
-                                   if json.loads(row['source_record_id']) == [1]))
-    assert individual_ids[0] == individual_ids[1]
-    conflict = extract(database, bind_existing_definitions(database, eeg, {start['id'], broad['id']}))
-    assert conflict['status'] == 'failed'
-    assert 'Event identity conflicts' in json.dumps(conflict)
+    broad, = [d for d in eeg.graph['retired_event_definitions']
+              if d['source_kind'] == 'column_event' and d['ts_id'] == start['ts_id']]
+    assert broad['id'] not in {d['id'] for d in definitions}
+    assert start['id'] in eeg.graph['event_definition_migration'][broad['id']]['replacement_ids']
+    assert not any(path['event_definition_id']==broad['id'] for path in eeg.graph['attribution_paths'])
     separate = extract(database, bind_existing_definitions(database, eeg, {d['id'] for d in carrier}))
     assert separate['status'] == 'accepted'
     assert len({r['timestamp'] for r in separate['rows']}) == 1

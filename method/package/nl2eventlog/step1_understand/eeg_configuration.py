@@ -50,6 +50,11 @@ class DbuConfig:
     entity_types: bool = True
     pairwise_identity_llm: bool = True
     semantic_signature_batch_size: int = 20
+    canonical_naming: bool = True
+    canonical_naming_workers: int = 3
+    canonical_naming_input_budget: int = 56_000
+    canonical_naming_output_budget: int = 10_000
+    canonical_naming_context_window: int = 96_000
     dd_time_type_keywords: tuple[str, ...] = (
         "date", "datetime", "time", "timestamp", "instant", "yyyy-mm-dd", "yyyymmdd", "epoch")
     dd_time_words: tuple[str, ...] = (
@@ -77,6 +82,9 @@ class DbuConfig:
             raise ValueError("activity_semantic_review_budget must be nonnegative")
         if not 0 <= self.review_validation_retries <= 2:
             raise ValueError("review_validation_retries must be between zero and two")
+        if min(self.canonical_naming_workers,self.canonical_naming_input_budget,
+               self.canonical_naming_output_budget,self.canonical_naming_context_window)<1:
+            raise ValueError("Canonical naming worker and token budgets must be positive")
         if self.semantic_signature_batch_size < 1:
             raise ValueError("semantic_signature_batch_size must be positive")
         ratio_fields = (
@@ -94,8 +102,9 @@ class DbuConfig:
         """
         values = asdict(self)
         values["eeg_contract_version"] = "step1-four-stage-v1"
-        values["construction_revision"] = "step1-scoped-semantic-decisions-v1"
-        values["semantic_policy_version"] = "entity-scoped-event-inventory-v5"
+        values["construction_revision"] = "step1-batch-canonical-naming-v1"
+        from nl2eventlog.step1_understand.native_canonical_construction import SEMANTIC_VERSION
+        values["semantic_policy_version"] = SEMANTIC_VERSION
         from nl2eventlog.step1_understand.carrier_event_families import POLICY_VERSION
         values["carrier_event_policy_version"] = POLICY_VERSION
         raw = json.dumps(values, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

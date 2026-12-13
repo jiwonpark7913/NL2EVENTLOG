@@ -1,4 +1,4 @@
-# NL2EventLog 1.2.2 execution specification
+# NL2EventLog 1.2.4 execution specification
 
 The source release uses B for EEG Construction, S0(V3) for Process Interpretation, and the approved Partial Execution policy. The runtime accepts public database, dictionary and request inputs. It binds one Case and validated attribution paths, then compiles and validates read-only SQL on one SQLite snapshot. The [release manifest](freeze.json) pins the runtime and its predecessor.
 
@@ -13,15 +13,25 @@ The source release uses B for EEG Construction, S0(V3) for Process Interpretatio
 
 The execution receipt records `source_value_cases`, `comparison_key_cases`, `wall_clock_only_cases` and `incomparable_cases` under `timestamp_order`. These counts describe the available ordering basis. They do not change event membership or timestamp values.
 
+## Event keys and validation limits
+
+SQLite checks physical key uniqueness and evaluates attribution joins with the existing column affinity and collation. Key comparison preserves storage type and value. Current ESpecs retain INTEGER and TEXT in the same JSON array format. REAL values that need lossless representation and BLOBs use reversible typed JSON components. Predecessor scalar and legacy text encodings remain readable. Physical occurrence discriminators retain their existing meaning.
+
+The live attribution probe reports a verified data issue when one is observed. A probe stopped by the existing row or SQLite VM step limit records the exhausted resource and leaves that check unverified. A budget-only stop has terminal reason `validation_budget_exhausted`. A required check must complete before a log from that selection can be accepted.
+
+## Native recovery
+
+Native execution can revise the PI using EEG evidence and publish a validated subset under Partial Execution. A terminal Native failure ends the request with diagnostics. The runtime rejects enabled legacy Direct fallback options and unknown Native recovery routes.
+
 ## Partial Execution
 
-A provisional Case stops with `unresolved_case_candidate`. Event-local Partial Execution requires a bound Case and scope. The preexisting identity, Activity collision, multiplicity, deduplication, common constraint and retained-event validation rules apply in full. Any published subset has status `partial` and carries the existing omission diagnostics.
+A provisional Case stops with `unresolved_case_candidate`. Event-local Partial Execution requires a bound Case and scope. The preexisting identity, Activity collision, multiplicity, deduplication, common constraint and retained-event validation rules apply in full. Any published subset has status `partial` and carries the existing omission diagnostics. The error message shows up to ten conflicting occurrences. Structured diagnostics retain all conflicts and the EDs that actually projected each occurrence. For a localized same-Case conflict, the runtime omits implicated EDs and revalidates the retained selection. Cross-Case conflicts and incomplete required validation remain request-level blockers.
 
 ## Reusing frozen artifacts
 
 - Reuse an existing EEG and index as a verified `--eeg` with matching DB, raw DD, graph/index hashes and graph schema. The snapshot retains its original builder identity, decisions and coverage. A new build under 1.2.2 can recover candidates omitted by the earlier calendar-conversion checks. The source-code digest separates construction caches across releases.
 - Use prior model replies in offline reproduction only after each effective role request, model configuration and schema matches its saved request. Build a new interpretation when any such input differs.
 - A saved bound PI or ESpec can serve as deterministic extraction input when its Case, Event Definition, dependency and snapshot contracts verify. Compile SQL and revalidate under the new runtime. Prior SQL, rows, scores, error diagnostics and execution-cache keys remain historical receipts under their recorded versions.
-- Benchmark registries and evaluator freezes have their own version and provenance. Bind them independently when grading any future execution.
+- Bind the same evaluator version across all saved predictions for a cohort. `nl2eventlog-physical-evaluator-v2` uses the same registered-clock comparison for Gold, source-aware predictions, and triples. Replay also checks the original SQL output values and storage types. Keep historical campaign pins with their original scores.
 
 The release gate uses unit tests and the existing offline Method regression suite.

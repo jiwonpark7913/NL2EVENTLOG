@@ -285,3 +285,58 @@ def test_local_client_accepts_empty_optional_key(monkeypatch):
     monkeypatch.setenv('NL2EVENTLOG_LOCAL_BASE_URL', 'http://127.0.0.1:8011/v1')
     with open_client('fixture-local', 'local') as client:
         assert str(client.base_url) == 'http://127.0.0.1:8011/v1/'
+
+
+@pytest.mark.parametrize('resource', ['row_budget', 'vm_step_budget'])
+def test_validation_budget_is_an_incomplete_proof(example, monkeypatch, resource):
+    """PURPOSE: Report an exhausted live probe without classifying the data as invalid.
+    INPUT: An otherwise valid saved EEG and a simulated row or VM-step boundary.
+    OUTPUT: Unpublished extraction with a typed budget reason and preserved key validation.
+    """
+    from nl2eventlog.common import validate_extraction_contract as validation
+    from nl2eventlog.step3_execute.retrieve_extraction_bindings import ProbeBudgetExceeded
+
+    def limited(*_args, **_kwargs):
+        """PURPOSE: Simulate an operational cap. INPUT: Live probe parameters. OUTPUT: Typed incomplete proof."""
+        raise ProbeBudgetExceeded(resource)
+
+    database = example/'source.sqlite'
+    eeg = prepare_eeg(database, example/'dictionary.json', snapshot=example/'eeg')
+    interpretation = interpret(database, IMPLICIT, index=eeg.index, client=ExampleClient(),
+                               model=HAIKU, encoder=ExampleEncoder())['outcome']
+    closure = prepare_extraction(database, eeg.index, interpretation)
+    monkeypatch.setattr(validation, '_rule_probe', limited)
+    outcome = extract(database, closure)
+    assert outcome['status'] == 'failed' and outcome['reason'] == 'validation_budget_exhausted'
+    assert not outcome['rows']
+    report = outcome['execution_review']['report']
+    assert set(report['probe_budget_exhausted'].values()) == {resource}
+    assert not report['failure_codes']
+    checks = {check['check']: check for check in report['checks']}
+    assert checks['live_keys']['status'] == 'pass'
+    assert checks['live_attribution']['status'] == 'unknown'
+    assert checks['sql_execution']['status'] == 'not_run'
+
+
+def test_native_publication_does_not_expose_incomplete_directory(example, tmp_path, monkeypatch):
+    """PURPOSE: Reproduce and guard against a half-written native release.
+    INPUT: A normal native result and an injected EEG snapshot write error.
+    OUTPUT: Exception without publishing any target directory or incomplete files.
+    """
+    from nl2eventlog import runtime
+    db = example / 'source.sqlite'
+    eeg = prepare_eeg(db, example / 'dictionary.json', snapshot=example / 'eeg')
+    destination = tmp_path / 'broken-publication'
+
+    def write_then_fail(eeg, directory):
+        """PURPOSE: Inject a failure after initial filesystem writes.
+        INPUT: Prepared EEG and scratch artifact directory. OUTPUT: Raised I/O error.
+        """
+        directory.mkdir()
+        (directory / 'incomplete').touch()
+        raise OSError('synthetic failure after opening the output')
+
+    monkeypatch.setattr(runtime, 'save_eeg', write_then_fail)
+    with pytest.raises(OSError, match='synthetic failure'):
+        runtime.save_release(read(example / 'explicit/receipt.json'), destination, eeg)
+    assert not destination.exists()

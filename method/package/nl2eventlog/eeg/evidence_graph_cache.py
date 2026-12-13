@@ -164,8 +164,15 @@ def load_or_build(database,dictionary,*,client,config,response_cache=None,direct
                 with tempfile.TemporaryDirectory(prefix='nl2el-public-dd-') as temporary:
                     path=Path(temporary)/'dictionary.json';path.write_bytes(json_bytes(dictionary))
                     native=build_evidence_graph(Path(database),path,config,build_client,cache=response_cache)
-            completed = sum(request['status']=='completed' for request in build_client.requests)
-            if not completed:
+            core_requests = [request for request in build_client.requests
+                             if request['role']!='canonical_activity_naming']
+            completed = sum(request['status']=='completed' for request in core_requests)
+            # An entirely cited deterministic construction can legitimately have no review work.
+            proof = native.data.get('native_canonical_construction') or {}
+            deterministic = (not core_requests and any(
+                domain.get('decision')=='canonical_partition' and domain['status']=='Exhaustively Verified'
+                for domain in proof.get('domains', ())))
+            if not completed and not deterministic:
                 raise RuntimeError('EEG construction did not complete any LLM requests')
             runtime=to_runtime_graph(native,database)
             validate_runtime_graph(runtime)

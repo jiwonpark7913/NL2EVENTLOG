@@ -124,7 +124,37 @@ def endpoint_label(action, phase):
     return f"{base} {phase_word}"
 
 
-def carrier_clock_relationship(unit, clock, carrier, alpha, resolution, statistic, *, work_endpoints=()):
+def _documented_carrier_action(unit, clock, carrier, meaning, table):
+    """PURPOSE: Bind two explicit forms of public row-action evidence to an already recognized actual clock.
+    INPUT: Scalar clock, carrier documentation, supported code meaning and table grain.
+    OUTPUT: Grounded activity and reason, or None when the physical relationship is not stated.
+    """
+    if (unit.get('json_path') or len(unit['columns']) != 1
+            or unit.get('confidence_basis') != 'explicit_dictionary'):
+        return None
+    clock_text = clock_assertion(clock.get('definition', ''))
+    carrier_text = carrier.get('definition', '')
+    grain = table.get('row_grain', '')
+    if (re.match(r'(?i)^actual business time of the recorded transition\b', clock_text)
+            and re.search(r'(?i)\blifecycle transition\b',carrier_text)
+            and re.search(r'(?i)\bone (?:retained )?lifecycle transaction\b',grain)):
+        return meaning, 'documented_transition_journal_clock'
+    if (re.search(r'(?i)\bone (?:[\w-]+ ){0,4}report\b',grain)
+            and re.search(r'(?i)\breport category\b',carrier_text)
+            and re.search(r'(?i)\breport\b',meaning)):
+        col = re.escape(unit['columns'][0])
+        pair = re.search(rf'(?i)(?:^|[.;])\s*{col}\s+is\s+([^.;,]+)',carrier_text)
+        if pair:
+            phases = {'submission':'submitted','posting':'posted'}
+            for phase, verb in phases.items():
+                if (re.search(rf'(?i)\b{phase}\b',pair[1])
+                        and re.match(rf'(?i)^actual (?:[\w-]+ ){{0,3}}{phase}\b',clock_text)):
+                    subject = re.split(r'\bwith\b', meaning,maxsplit=1,flags=re.I)[0].strip()
+                    return subject[:1].upper()+subject[1:]+' '+verb, 'documented_report_clock_scope'
+    return None
+
+
+def carrier_clock_relationship(unit, clock, carrier, alpha, resolution, statistic, *, work_endpoints=(), table=None):
     """PURPOSE: Independently validate one value/clock relationship.
     INPUT: Clock evidence, carrier selector, observed support and documented same-row work endpoints.
     OUTPUT: Auditable status, occurrence phase, optional canonical label and cited clock basis.
@@ -162,6 +192,12 @@ def carrier_clock_relationship(unit, clock, carrier, alpha, resolution, statisti
         if action:
             return {**result, 'status':'supported', 'phase':phase, 'label':endpoint_label(action, phase),
                     'reason':'documented_actual_action_endpoint'}
+    if (resolution.get('candidates') or resolution.get('citations')) and (
+            explicit := _documented_carrier_action(unit, clock, carrier, meaning, table or {})):
+        label, reason = explicit
+        return {**result, 'status':'supported', 'label':label, 'reason':reason,
+                'citations':[{'evidence_id':carrier['id'], 'quote':carrier['definition']},
+                             {'evidence_id':clock['id'], 'quote':clock['definition']}]}
     action_clock = documented_action_clock(clock_assertion(clock.get('definition', '')))
     activity_evidence = resolution['status'] == 'supported' and bool(resolution.get('candidates') or resolution.get('citations'))
     if action_clock and (activity_evidence or re.search(

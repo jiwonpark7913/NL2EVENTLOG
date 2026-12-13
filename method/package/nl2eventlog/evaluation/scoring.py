@@ -14,7 +14,7 @@ from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.evaluation.activity_metrics import adjudicated, event_metrics, partition
 from nl2eventlog.evaluation.airlineflow_references import AirlineFlowReferences
 from nl2eventlog.evaluation.components import PI_FACETS, ComponentScorer, ratio
-from nl2eventlog.evaluation.occurrences import OccurrenceNormalizer
+from nl2eventlog.evaluation.occurrences import TIMESTAMP_POLICY_VERSION, OccurrenceNormalizer
 from nl2eventlog.evaluation.source_matching import metrics, source_key
 from nl2eventlog.evaluation.witness import (
     direct_witnesses, output_id, projection_rows, reviewed_direct_witnesses, triple_id, witnessed_projection,
@@ -24,6 +24,7 @@ RUBRIC = Path(__file__).with_name('activity_rubric.json')
 ABSTENTION = frozenset(('unsupported', 'rejected', 'selection_required', 'abstained',
                         'unresolved_grounding', 'insufficient_evidence', 'coverage_incomplete', 'unresolved'))
 REVIEW_FIELDS = ('gold', 'predicted', 'source_table', 'clock', 'occurrence')
+EVALUATOR_VERSION = 'nl2eventlog-physical-evaluator-v2'
 OPERATIONS = ('input_tokens', 'output_tokens', 'construction_cost', 'request_cost', 'latency_seconds')
 
 
@@ -109,7 +110,8 @@ def score_log(outcome, evaluator, reference, gold_rows):
     answerable = reference.get('answerable', True)
     if (answerable and not gold and not reference.get('allow_empty', False)) or (not answerable and gold):
         raise ValueError('Gold cardinality is inconsistent with the registered answerability contract')
-    result = {'status': outcome['status'], 'accepted': accepted, 'answerable': answerable}
+    result = {'status': outcome['status'], 'accepted': accepted, 'answerable': answerable,
+              'evaluation_version': EVALUATOR_VERSION, 'timestamp_policy': TIMESTAMP_POLICY_VERSION}
     if not answerable:
         result['abstention'] = ('false_acceptance' if accepted else 'correct_abstention'
                                 if outcome['status'] in ABSTENTION and str(outcome.get('reason', '')).strip()
@@ -117,12 +119,15 @@ def score_log(outcome, evaluator, reference, gold_rows):
         return result
 
     sql = outcome.get('sql')
-    codecs = source_key_encodings(outcome)
-    predicted = [(row, evaluator.event(row, outcome.get('case'), table, sql,
-                  source_key_encoding=codecs.get(row.get('source_table')))[0])
-                 for row in outcome.get('rows', ())] if accepted else []
-    replays = []
     is_direct = outcome.get('source_format') == 'direct_triples'
+    rows = outcome.get('rows', ()) if accepted else ()
+    if is_direct:
+        predicted = [(row, evaluator.direct_event(row, sql, table)) for row in rows]
+    else:
+        codecs = source_key_encodings(outcome)
+        predicted = [(row, evaluator.event(row, outcome.get('case'), table, sql,
+                      source_key_encoding=codecs.get(row.get('source_table')))[0]) for row in rows]
+    replays = []
     expected, observed = defaultdict(Counter), defaultdict(Counter)
     for event in gold:
         expected[source_key(event)][event.activity] += 1
@@ -131,7 +136,8 @@ def score_log(outcome, evaluator, reference, gold_rows):
     eligible_sources = None
     if is_direct and predicted:
         rebuilt, eligible_sources, replay_integrity = direct_witnesses(evaluator, sql, predicted, gold, table, replays)
-        if replay_integrity and reference.get('witness_reviews'):
+        if (replay_integrity and reference.get('witness_reviews')
+                and False not in evaluator.direct_case_evidence(sql, table)[0]):
             rebuilt.update(reviewed_direct_witnesses(evaluator, sql, predicted, table, reference['witness_reviews'],
                                                      rebuilt, eligible_sources, replays))
         for (coordinate, label, identity), count in rebuilt.items():
@@ -160,6 +166,7 @@ def score_log(outcome, evaluator, reference, gold_rows):
         if is_direct:
             case = event.case
             if case is None:
+                # Value overlap can contribute only to the optimistic bound.
                 case = evaluator.case(row.get('case_id'), {'table': table}, table)[0]
             if case is not None:
                 remainder[(case, event.timestamp)] += 1
@@ -414,5 +421,6 @@ def evaluate(database, gold_manifest, predictions, *, graph=None, construction=N
     metrics_out['construction_usage'] = build or None
     metrics_out['eeg_correctness'] = {k: v['correctness'] for k, v in graph_metrics.items()} if graph_metrics else None
     metrics_out['eeg_coverage'] = {k: v['coverage'] for k, v in graph_metrics.items()} if graph_metrics else None
-    return {'rubric_sha256': digest(RUBRIC), 'database_sha256': database_hash,
+    return {'evaluation_version': EVALUATOR_VERSION, 'timestamp_policy': TIMESTAMP_POLICY_VERSION,
+            'rubric_sha256': digest(RUBRIC), 'database_sha256': database_hash,
             'metrics': metrics_out, 'eeg': graph_metrics, 'queries': rows}
