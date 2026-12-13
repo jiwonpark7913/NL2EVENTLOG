@@ -102,6 +102,20 @@
     "native_method_commit": "6870810ce6a0d10a70ea1f227f4b9449469e3180",
     "scorer_commit": "4da5f7a5c5ffb1271c21d5812729ea3116ae4275",
     "experiment_ready": false,
-    "notes": "Native path support limitations and public-only smoke context overflow are method/runtime outcomes, not dataset defects. No method or scorer modifications. Keep the full cohort and report build failures separately from executed request outcomes."
+    "notes": "Retain the full cohort. Score executed request failures under the frozen evaluator. Record upstream build failures and unexecuted requests separately.",
+    "native_path_support_limit_scenarios": [
+      "CF008",
+      "CF097",
+      "CF103"
+    ],
+    "native_scalability_limit": {
+      "stage": "Public-only EEG construction",
+      "backbone": "gpt-4o-mini-2024-07-18",
+      "call_index": 47,
+      "call_role": "database_understanding_repair",
+      "provider_reported_input_tokens": 168424,
+      "context_limit_tokens": 128000,
+      "provider_error": "context_length_exceeded"
+    }
   }
 }

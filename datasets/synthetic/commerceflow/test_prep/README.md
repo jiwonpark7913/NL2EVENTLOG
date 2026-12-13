@@ -30,7 +30,7 @@ Verify the model-facing files against [SHA256SUMS.txt](SHA256SUMS.txt) with `sha
 
 Independent semantic review and adjudication are complete. The matching private evaluator passed all 70 scenario and 120 request reference replays and physical/joint self-matches. The private evaluator remains separately distributed.
 
-Offline Native 1.2.5.dev9 controls matched 115 of 120 requests. The public-only smoke test encountered a context-length limit during EEG construction. These are method/runtime limitations, not dataset defects. Dataset freeze is independent of experiment readiness; the full cohort is retained. The method and scorer remain unchanged. Build failures and unexecuted requests must be recorded separately from executed request outcomes.
+Offline Native 1.2.5.dev9 controls matched 115 of 120 requests. CF008, CF097 and CF103 exercise join paths outside the frozen method’s support. The public-only EEG build hit a Native scalability limit with `gpt-4o-mini-2024-07-18`. The provider rejected repair call 47 (`database_understanding_repair`) at 168,424 input tokens against a 128,000-token context limit. The dataset freeze retains all 120 requests and 70 scenarios. Full-experiment readiness remains pending. Apply the frozen scoring rules to executed request failures and record upstream build failures and unexecuted requests separately.
 
 ## Public Gold for evaluation
 
