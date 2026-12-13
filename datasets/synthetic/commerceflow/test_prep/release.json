@@ -1,9 +1,9 @@
 {
-  "dataset": "CommerceFlow R23.9 Attribution Candidate",
+  "dataset": "CommerceFlow R23.9 L23 (DD-neutral-v1; final dataset)",
   "base": "R23.8",
   "base_commit": "6728597de700372b1d03e6c9e30be652e778eb97",
   "level": "L23",
-  "status": "CANDIDATE_TECHNICAL_PASS_PENDING_INDEPENDENT_SEMANTIC_AND_NATIVE_INTEGRATION",
+  "status": "DATASET_FROZEN",
   "production_ready": false,
   "tables": 23,
   "columns": 201,
@@ -11,19 +11,21 @@
   "primary_requests": 120,
   "primary_scenarios": 70,
   "query_modes": {
-    "EE": 75,
-    "EI": 25,
+    "EE": 77,
+    "EI": 23,
     "IE": 20
   },
   "legacy_mode_ids": [
     "CF020-IE",
     "CF022-IE",
+    "CF051-EI",
     "CF103-IE",
     "CF307-IE",
+    "CF308-EI",
     "CF312-IE"
   ],
   "publication": {
-    "status": "PUBLIC_SQLITE_AND_MODEL_INPUTS_DD_NEUTRAL_V1",
+    "status": "FROZEN_PUBLIC_MODEL_INPUTS_DD_NEUTRAL_V1",
     "public_archive_present": false,
     "public_database_present": true
   },
@@ -40,21 +42,20 @@
     "data_dictionary_structural_agreement": "PASS"
   },
   "model_archive": {
-    "name": "CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip",
-    "bytes": 3374305,
-    "sha256": "7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356",
-    "role": "original R23.9 transport archive only; verify original archive and its original member hashes, then replace DD with current GitHub DD and verify current model_files_sha256",
-    "original_dd_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb"
+    "name": "CommerceFlow_R23_9_L23_Gold_Staged_Model_Inputs.zip",
+    "bytes": 3374072,
+    "sha256": "b7dab213a644e4f0f8df16193e86b78422cace34f0c88dd9176d4c421f3b99fe",
+    "role": "Verified final model-input transport archive; externally stored, not committed as a ZIP."
   },
   "model_files_sha256": {
-    "CommerceFlow_R23_Queries_Only.csv": "0d670f4a24e8f8506630089c4493d7c6f5f9e17f8b83d2b1a5f12dc4511e853e",
+    "CommerceFlow_R23_Queries_Only.csv": "9787564f09c59cdfb5583ed6f33792edc98a094bd4dae12270f3ca0b605646ae",
     "databases/L23/data_dictionary.json": "2c34dfe22bde3e7d8190921e0759fd06607244c0d3e41fa0d710ccefefa12767",
     "databases/L23/database.sqlite": "2fdba9630bca9c166a53b7e47028a94cdf454538b7f62e220028fd23914170e2",
     "databases/L23/schema.sql": "35b0e22f7a093f38007588e4f3bea12d03029b4f54874e9f52971b2fe18e141e",
     "databases/L23/schema_constraints.json": "15cb2622724a9153cda1eac1125cfc4ec08af7367e9aa5a80cf64acae592ee50"
   },
-  "independent_semantic_review": "PENDING",
-  "native_integration": "PENDING",
+  "independent_semantic_review": "COMPLETE_ADJUDICATED",
+  "native_integration": "OFFLINE_CONTROL_115_OF_120; PUBLIC_SMOKE_FAILED_CONTEXT_LIMIT; EXPERIMENT_READINESS_PENDING",
   "evaluator_distribution": "external private only",
   "method_and_scorer_changed": false,
   "dd_revision": {
@@ -64,10 +65,28 @@
     "original_dd_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb",
     "description_changes": 8,
     "change_log": "DD_CHANGES.json",
-    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; DATABASE_AND_GOLD_REPLAY_NOT_RUN"
+    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; FINAL_DATASET_REFERENCE_REPLAY_PASS"
   },
   "preparation_version": "test_prep",
   "preparation_source_commit": "7b08066d02452e832f0aabac6b2f5798ffa0d295",
-  "preparation_status": "PENDING_FINAL_SEMANTIC_AND_EVALUATOR_VALIDATION",
-  "preparation_original_release": "CommerceFlow R23.9 Attribution Candidate"
+  "preparation_status": "FINAL_DATASET_FROZEN",
+  "preparation_original_release": "CommerceFlow R23.9 Attribution Candidate",
+  "historical_model_archive": {
+    "name": "CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip",
+    "bytes": 3374305,
+    "sha256": "7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356",
+    "role": "Historical R23.9 transport archive; not the final input bundle.",
+    "original_dd_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb"
+  },
+  "freeze": {
+    "date": "2026-12-14",
+    "scope": "dataset and matching private evaluator only",
+    "previous_public_commit": "a4863763450c85800d1423bb28812d306d74a8df",
+    "reference_replay": "70/70 scenarios; 120/120 requests",
+    "evaluator_self_match": "PASS (physical and joint)",
+    "native_method_commit": "6870810ce6a0d10a70ea1f227f4b9449469e3180",
+    "scorer_commit": "4da5f7a5c5ffb1271c21d5812729ea3116ae4275",
+    "experiment_ready": false,
+    "notes": "Native path support limitations and public-only smoke context overflow are method/runtime outcomes, not dataset defects. No method or scorer modifications. Keep the full cohort and report build failures separately from executed request outcomes."
+  }
 }

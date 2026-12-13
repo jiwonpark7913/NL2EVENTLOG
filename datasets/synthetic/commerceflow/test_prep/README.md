@@ -1,6 +1,6 @@
-# CommerceFlow R23.9 — L23 (DD-neutral-v1) — test_prep
+# CommerceFlow R23.9 — L23 (DD-neutral-v1)
 
-**Preparation version: `test_prep`.** The original dataset release and dictionary edition remain recorded in `release.json`. Final semantic and evaluator approval is separate.
+**Final dataset frozen (2026-12-14).** This freezes the dataset and its matching private evaluator, not experiment execution readiness. The existing `test_prep` path is retained for stable references.
 
 Synthetic e-commerce order-to-fulfillment operations: customer and seller onboarding, product listing review, orders, payment attempts, inventory allocation and movements, split shipments, returns, refunds and settlement.
 
@@ -19,25 +19,21 @@ Synthetic e-commerce order-to-fulfillment operations: customer and seller onboar
 | File | Description |
 |---|---|
 | [database.sqlite](databases/L23/database.sqlite) | Public read-only L23 snapshot |
-| [data_dictionary.json](databases/L23/data_dictionary.json) | Current neutral DD |
+| [data_dictionary.json](databases/L23/data_dictionary.json) | Frozen neutral DD |
 | [schema.sql](databases/L23/schema.sql) | SQLite DDL |
 | [schema_constraints.json](databases/L23/schema_constraints.json) | Physical constraints |
 | [CommerceFlow_R23_Queries_Only.csv](CommerceFlow_R23_Queries_Only.csv) | 120 requests; send only query text |
-| [release.json](release.json) | Registered snapshot and archive fingerprints |
-| [SHA256SUMS.txt](SHA256SUMS.txt) | Current input hashes |
+| [release.json](release.json) | Frozen input identity and validation status |
+| [SHA256SUMS.txt](SHA256SUMS.txt) | Frozen model input hashes |
 
-## Release and evaluator access
+Run `sha256sum --check SHA256SUMS.txt` from this directory. The DB, schema, constraints and DD are unchanged from the preceding public candidate. Two request texts and two request-type labels were revised following independent semantic review. The final cohort is 77 EE, 23 EI, 20 IE. Use the CSV `query_type` field, not stable ID suffixes, for mode analysis.
 
-**Technical dataset validation passed; independent semantic review and Native integration remain pending. Not production-ready.**
+## Validation and experiment readiness
 
-Additive candidate based on [R23.8](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/e0e6d78b86ed851538285aa9d8d6dc002597d3d6/datasets/synthetic/commerceflow/r23_8). Five requests were revised to align with the supported single-case-per-occurrence scope. DB, DDL and constraints are byte-identical to R23.8. The current DD is revision R23.9-DD-neutral-v1 (eight description-only changes). The cohort remains 120 requests / 70 scenarios (75 EE, 25 EI, 20 IE). Use the CSV `query_type` column rather than ID suffixes for mode analysis.
+Independent semantic review and adjudication are complete. The matching private evaluator passed all 70 scenario and 120 request reference replays and physical/joint self-matches. The evaluator remains separately distributed; no reference extraction knowledge or Gold is included here.
 
-The public SQLite snapshot and R23.9-DD-neutral-v1 are available from the same commit. Run `sha256sum --check SHA256SUMS.txt` from this directory to verify the inputs.
-
-For archival transport, the original model-only ZIP `CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip` (3,374,305 bytes, SHA-256 `7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356`) remains external. Verify its hash and member hashes against the historical manifest before replacing its DD with the current GitHub JSON and checking the current checksums.
-
-Obtain the matching private evaluator separately and complete independent semantic and Native integration checks before official evaluation. Keep evaluator artifacts outside model inputs.
+Offline Native 1.2.5.dev9 controls matched 115 of 120 requests. The public-only smoke test encountered a context-length limit during EEG construction. These are method/runtime limitations, not dataset defects. Dataset freeze is independent of experiment readiness; the full cohort is retained. The method and scorer remain unchanged. Build failures and unexecuted requests must be recorded separately from executed request outcomes.
 
 ## Dictionary revision
 
-[Eight exact description changes](DD_CHANGES.json) remove explicit extraction guidance while retaining code meanings and schema declarations. The DB, requests and reference specification are unchanged by this edit. Structural JSON comparison passed; independent semantic review, database/reference replay, and Native integration have not been rerun. Rebuild DD-dependent EEGs before new evaluation.
+[Eight exact description changes](DD_CHANGES.json) remove explicit extraction guidance while retaining code meanings and schema declarations. DD-neutral-v1 is preserved byte-for-byte. Use only the public model inputs for model execution; keep private evaluator assets outside model inputs.
