@@ -16,7 +16,7 @@
       },
       "status": {
         "declaration": "TEXT NOT NULL",
-        "description": "Current lifecycle state, not an event code or occurrence record. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: verified but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+        "description": "Current account lifecycle state. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: verified but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
       }
     }
   },
@@ -37,7 +37,7 @@
       },
       "status": {
         "declaration": "TEXT NOT NULL",
-        "description": "Current lifecycle state, not an event code or occurrence record. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: approved but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+        "description": "Current merchant lifecycle state. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: approved but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
       },
       "storefront_name": {
         "declaration": "TEXT NOT NULL",
@@ -70,7 +70,7 @@
       },
       "status": {
         "declaration": "TEXT NOT NULL",
-        "description": "Current lifecycle state, not an event code or occurrence record. PUBLISHED: available for sale. APPROVED_PENDING_PUBLICATION: approved but not yet published. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+        "description": "Current listing lifecycle state. PUBLISHED: available for sale. APPROVED_PENDING_PUBLICATION: approved but not yet published. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
       },
       "listing_title": {
         "declaration": "TEXT NOT NULL",
@@ -283,7 +283,7 @@
       },
       "snapshot_at": {
         "declaration": "TEXT NOT NULL",
-        "description": "Time the warehouse balance represents. This is a stock balance snapshot, not an operational event occurrence."
+        "description": "Time as of which the warehouse stock balance is reported."
       }
     }
   },
@@ -529,11 +529,11 @@
       },
       "recorded_at": {
         "declaration": "TEXT NOT NULL",
-        "description": "When the work outcome was written to the system. This is system recording time, not the work occurrence time."
+        "description": "When the work outcome was written to the system."
       },
       "status": {
         "declaration": "TEXT NOT NULL",
-        "description": "Task disposition. COMPLETED: Task succeeded. FAILED: Task failed and requires rework. This is the stored final disposition, not an additional activity code; actual outcome times are completed_at and failed_at."
+        "description": "Final task disposition. COMPLETED: Task succeeded. FAILED: Task failed and requires rework."
       }
     }
   },
@@ -701,7 +701,7 @@
       },
       "reason": {
         "declaration": "TEXT NOT NULL",
-        "description": "Business reason for refund. RETURN: Customer return. UNDELIVERED: Undelivered parcel. This is the sole reason code distinguishing refund subtypes; the occurrence stage and outcome are determined by the corresponding actual timestamp column."
+        "description": "Business reason for refund. RETURN: Customer return. UNDELIVERED: Undelivered parcel."
       },
       "quantity": {
         "declaration": "INTEGER NOT NULL CHECK(quantity>0)",
@@ -725,7 +725,7 @@
       },
       "recorded_at": {
         "declaration": "TEXT NOT NULL",
-        "description": "System recording time of the attempt outcome, not the actual refund occurrence time."
+        "description": "Time at which the refund service recorded the attempt outcome in its system."
       }
     }
   },

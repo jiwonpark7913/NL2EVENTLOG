@@ -23,17 +23,19 @@
     "CF312-IE"
   ],
   "publication": {
-    "status": "PUBLIC_TEXT_PUBLISHED_BINARY_ARCHIVE_EXTERNAL",
+    "status": "PUBLIC_TEXT_PUBLISHED_DD_NEUTRAL_V1_ORIGINAL_BINARY_ARCHIVE_EXTERNAL",
     "public_archive_present": false
   },
   "model_archive": {
     "name": "CommerceFlow_R23_9_Attribution_Candidate_Model_Inputs.zip",
     "bytes": 3374305,
-    "sha256": "7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356"
+    "sha256": "7055c4cbbfac2593fc1c398a729a65aa44fcd4f2f75a3d4cd47f7b411c8d3356",
+    "role": "original R23.9 transport archive only; verify original archive and its original member hashes, then replace DD with current GitHub DD and verify current model_files_sha256",
+    "original_dd_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb"
   },
   "model_files_sha256": {
     "CommerceFlow_R23_Queries_Only.csv": "0d670f4a24e8f8506630089c4493d7c6f5f9e17f8b83d2b1a5f12dc4511e853e",
-    "databases/L23/data_dictionary.json": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb",
+    "databases/L23/data_dictionary.json": "2c34dfe22bde3e7d8190921e0759fd06607244c0d3e41fa0d710ccefefa12767",
     "databases/L23/database.sqlite": "2fdba9630bca9c166a53b7e47028a94cdf454538b7f62e220028fd23914170e2",
     "databases/L23/schema.sql": "35b0e22f7a093f38007588e4f3bea12d03029b4f54874e9f52971b2fe18e141e",
     "databases/L23/schema_constraints.json": "15cb2622724a9153cda1eac1125cfc4ec08af7367e9aa5a80cf64acae592ee50"
@@ -41,5 +43,14 @@
   "independent_semantic_review": "PENDING",
   "native_integration": "PENDING",
   "evaluator_distribution": "external private only",
-  "method_and_scorer_changed": false
+  "method_and_scorer_changed": false,
+  "dd_revision": {
+    "id": "R23.9-DD-neutral-v1",
+    "date": "2026-12-13",
+    "source_commit": "e0e6d78b86ed851538285aa9d8d6dc002597d3d6",
+    "original_dd_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb",
+    "description_changes": 8,
+    "change_log": "DD_CHANGES.json",
+    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; DATABASE_AND_GOLD_REPLAY_NOT_RUN"
+  }
 }

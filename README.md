@@ -13,7 +13,7 @@ This repository publishes benchmark databases, questions, reference extractions 
 | If you want to… | Start here |
 |---|---|
 | Follow one request all the way from tables to Gold SQL, an event log and a directly-follows graph (DFG) | [HospitalFlow walkthrough](datasets/synthetic/hospitalflow/) |
-| Choose among all 11 datasets by source, domain and available evaluation material | [Dataset catalog](datasets/) |
+| Choose among the datasets by source, domain and available evaluation material | [Dataset catalog](datasets/) |
 | Inspect a runtime EEG for a supported dataset | [Local EEG reviewer and export instructions](tools/review_gui/) |
 
 ## Repository layout

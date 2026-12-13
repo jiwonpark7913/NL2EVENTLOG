@@ -1,0 +1,47 @@
+{
+  "revision": "R23.9-DD-neutral-v1",
+  "original_sha256": "d088f178b958b5d16ac8240d0baf692ce485f1661bfde94ff671907c7cb84dcb",
+  "current_sha256": "2c34dfe22bde3e7d8190921e0759fd06607244c0d3e41fa0d710ccefefa12767",
+  "changes": [
+    {
+      "field": "wh_task.status",
+      "before": "Task disposition. COMPLETED: Task succeeded. FAILED: Task failed and requires rework. This is the stored final disposition, not an additional activity code; actual outcome times are completed_at and failed_at.",
+      "after": "Final task disposition. COMPLETED: Task succeeded. FAILED: Task failed and requires rework."
+    },
+    {
+      "field": "refund.reason",
+      "before": "Business reason for refund. RETURN: Customer return. UNDELIVERED: Undelivered parcel. This is the sole reason code distinguishing refund subtypes; the occurrence stage and outcome are determined by the corresponding actual timestamp column.",
+      "after": "Business reason for refund. RETURN: Customer return. UNDELIVERED: Undelivered parcel."
+    },
+    {
+      "field": "customer.status",
+      "before": "Current lifecycle state, not an event code or occurrence record. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: verified but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress.",
+      "after": "Current account lifecycle state. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: verified but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+    },
+    {
+      "field": "seller.status",
+      "before": "Current lifecycle state, not an event code or occurrence record. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: approved but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress.",
+      "after": "Current merchant lifecycle state. ACTIVE: activated. APPROVED_PENDING_ACTIVATION: approved but not yet activated. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+    },
+    {
+      "field": "product.status",
+      "before": "Current lifecycle state, not an event code or occurrence record. PUBLISHED: available for sale. APPROVED_PENDING_PUBLICATION: approved but not yet published. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress.",
+      "after": "Current listing lifecycle state. PUBLISHED: available for sale. APPROVED_PENDING_PUBLICATION: approved but not yet published. REJECTED: final rejection. WITHDRAWN: applicant withdrew. PENDING_REVIEW: awaiting review. IN_REVIEW: review in progress."
+    },
+    {
+      "field": "inventory.snapshot_at",
+      "before": "Time the warehouse balance represents. This is a stock balance snapshot, not an operational event occurrence.",
+      "after": "Time as of which the warehouse stock balance is reported."
+    },
+    {
+      "field": "wh_task.recorded_at",
+      "before": "When the work outcome was written to the system. This is system recording time, not the work occurrence time.",
+      "after": "When the work outcome was written to the system."
+    },
+    {
+      "field": "refund.recorded_at",
+      "before": "System recording time of the attempt outcome, not the actual refund occurrence time.",
+      "after": "Time at which the refund service recorded the attempt outcome in its system."
+    }
+  ]
+}
