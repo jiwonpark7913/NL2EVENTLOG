@@ -1,29 +1,72 @@
 # NL2EventLog
 
-NL2EventLog studies how to extract a process-mining event log from a relational database and a natural-language request. A request specifies what to follow (for example, each hospital admission) and which events to include. The result groups activity occurrences and their timestamps by case.
+**Understand the Database Once, Extract on Demand**
 
-This repository publishes benchmark databases, questions, reference extractions and human review tools. The [method specification](docs/system/EEG_ENTITY_MODEL.md) describes how an Event Extraction Graph (EEG) connects database evidence to events and entities. The Step 1 runtime runs separately.
+NL2EventLog extracts case-centric event logs from a relational database and a natural-language process-analysis request. It accompanies the POSTECH master's thesis of the same title by Jiwon Park (2026).
 
-## Official method
+## Method
 
-[NL2EventLog 1.2.4](method/) is the default Native method for EEG construction, process interpretation, and deterministic event log extraction. It supports EEG-based revision and validated Partial Execution under the [execution contract](method/package/EXECUTION_SPEC.md).
+Given a read-only SQLite database, a general-purpose data dictionary (DD), and one request, the method produces Case ID, Activity and Timestamp with source-occurrence provenance.
 
-## Start with a dataset
+| Stage | Purpose | Output |
+|---|---|---|
+| Understand (once per DB/DD) | Profile the database; identify entity types, event definitions and validated event–entity links | Event Extraction Graph (EEG) |
+| Interpret (per request) | Select the intended case, events and links | Process Interpretation (PI) |
+| Execute (per request) | Retrieve extraction rules and generate deterministic SQL | Extraction Specification, SQL and event log |
 
-| If you want to… | Start here |
-|---|---|
-| Follow one request all the way from tables to Gold SQL, an event log and a directly-follows graph (DFG) | [HospitalFlow walkthrough](datasets/synthetic/hospitalflow/) |
-| Choose among the datasets by source, domain and available evaluation material | [Dataset catalog](datasets/) |
-| Inspect a runtime EEG for a supported dataset | [Local EEG reviewer and export instructions](tools/review_gui/) |
+Different case perspectives reuse the same event definitions. Distinct source occurrences are preserved even when their visible case, activity and timestamp coincide.
+
+## Thesis benchmark datasets
+
+| Dataset | Domain | Tables | Columns | Rows | Requests | Access |
+|---|---|---:|---:|---:|---:|---|
+| [AirlineFlow L15](datasets/synthetic/airlineflow/r20261205_rc/) | Airline operations | 15 | 125 | 80,077 | 57 | Public SQLite and inputs |
+| [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/Automotive_vf/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | Public DD, common schema and requests; SQLite external |
+| [CommerceFlow R23.9](datasets/synthetic/commerceflow/r23_9/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | Public DD, schema and requests; SQLite external |
+
+These are simulated operational snapshots. [Dataset catalog and ERDs](datasets/README.md) provides access and validation information. Obtain exact external archives from the dataset maintainer and verify their hashes. Publication does not establish final independent semantic or operational evaluation approval.
+
+## Quick start
+
+**Native 1.2.4** is the active release. See [installation and provider setup](method/package/README.md), [execution contract](method/package/EXECUTION_SPEC.md), and [freeze manifest](method/package/freeze.json).
+
+```bash
+git clone https://github.com/jiwonpark7913/NL2EVENTLOG.git
+cd NL2EVENTLOG/method/package
+python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements.lock
+python -m pip install .
+python -m examples.run runs/logistics
+```
+
+The offline example uses scripted responses and requires no API credentials. For a live run, configure the provider and embedding model according to the package README.
+
+```bash
+DB=../../datasets/synthetic/airlineflow/r20261205_rc/variants/l15/database.sqlite
+DD=../../datasets/synthetic/airlineflow/r20261205_rc/variants/l15/data_dictionary.json
+nl2eventlog build --database "$DB" --dictionary "$DD" --output runs/airline-eeg
+nl2eventlog extract --database "$DB" --dictionary "$DD" --eeg runs/airline-eeg \
+  --question 'For each checked bag on each flight it travels on, extract its acceptance and loading into the aircraft hold as an event log. Preserve recorded partial traces; do not invent missing events.' \
+  --output runs/airline-example
+```
+
+This is Q13 from the published main cohort. For official experiments, follow [input preflight](AGENTS.md) and obtain matching evaluator artifacts first.
+
+## Evaluation
+
+The thesis examines end-to-end extraction and online cost (EQ1), knowledge acquisition and utilization (EQ2-A/B), and error diagnosis and conditional execution fidelity (EQ3). Physical F1 compares source occurrence identity, canonical case identity and occurrence time as multisets; activity label wording does not affect that metric. Failed requests remain in the denominator; partial logs are scored as returned. AutomotiveFlow supports EQ1, EQ2-A and EQ3; the shared-EEG comparison in EQ2-B covers all three databases.
+
+Keep reference SQL, occurrence ledgers, Gold and evaluator metadata outside model inputs. Use the same DB/DD snapshot across compared methods. Historical AirlineFlow answers were public; moving them into old/ does not erase that exposure.
 
 ## Repository layout
 
 | Directory | Contents |
 |---|---|
-| [datasets/](datasets/) | Database inputs, dataset-specific construction notes and evaluation artifacts, grouped by how the database was produced |
-| [docs/](docs/) | Method contracts, dictionary specification and benchmark audits |
-| [tools/](tools/) | Shared converters, inspection and review generators, question utilities and validation scripts |
-| [tests/](tests/) | Checks for converters, dictionary handling, review tools and question processing |
-| [.github/workflows/](.github/workflows/) | Reproducible builds, audits and artifact publication |
+| [method/](method/) | Current Native package, prompts, tests and offline example |
+| [datasets/](datasets/) | Current thesis datasets, schemas, DDs, requests, ERDs and manifests |
+| [old/](old/) | Archived datasets, previous method runtime, tools and workflows |
 
-For an extraction run, supply the selected SQLite database, its data dictionary and one request text. Keep reference SQL, reference events, author mappings and review pages on the evaluator side. The catalog identifies datasets that require decompression or a separate build.
+## Citation
+
+Cite Jiwon Park, *NL2EventLog: Understand the Database Once, Extract on Demand*, master's thesis, POSTECH (2026), and record the exact repository commit and dataset/DD edition. No DOI is asserted here.

@@ -1,0 +1,82 @@
+{
+  "dataset": "CommerceFlow R23.3",
+  "status": "release_candidate",
+  "integration_status": "NOT_VERIFIED",
+  "production_ready": false,
+  "level": "L23",
+  "L23": {
+    "tables": 23,
+    "columns": 211,
+    "rows": 94896
+  },
+  "primary_requests": 120,
+  "primary_scenarios": 70,
+  "query_modes": {
+    "EE": 70,
+    "EI": 25,
+    "IE": 25
+  },
+  "method_tree_oid": "da2b7996cca3b5802c0ba4f5085147da6653842e",
+  "reference_method_base_commit": "6a5481c9d06ce7513f8826b82de0ab23b933d4b9",
+  "database_sha256": "170d3aa70dd73993fc1f1e73b1ce745c5f886ebb2e02d9e547f87fcb6283aa39",
+  "dictionary_sha256": "02e58662ae358a06a3a29edc74ea8bc76f26af29e1dbe992a2dd259406093074",
+  "questions_sha256": "758c914cd0e3f4d9bbd7127bd94e1c959f86a401756315c60ad2b8dca55ce558",
+  "model_archive": {
+    "name": "CommerceFlow_R23_3_Model_Inputs.zip",
+    "bytes": 3391812,
+    "sha256": "f307c3674cdcca9876021d6171380211dbb554ccf8a49ca48965cb7e8047c6b6"
+  },
+  "model_files_sha256": {
+    "CommerceFlow_R23_Queries_Only.csv": "758c914cd0e3f4d9bbd7127bd94e1c959f86a401756315c60ad2b8dca55ce558",
+    "databases/L23/data_dictionary.json": "02e58662ae358a06a3a29edc74ea8bc76f26af29e1dbe992a2dd259406093074",
+    "databases/L23/database.sqlite": "170d3aa70dd73993fc1f1e73b1ce745c5f886ebb2e02d9e547f87fcb6283aa39",
+    "databases/L23/schema.sql": "3abe52798fd3c1ff9dbad284e2cafd967b9beea8ea5352e434ef50e4235d6681",
+    "databases/L23/schema_constraints.json": "1507461129d80978d920c95fde72ae2dffe561d806dc65f3442456e3096a7034"
+  },
+  "evaluator_archive": {
+    "name": "CommerceFlow_R23_3_Evaluator_Candidate.zip",
+    "bytes": 21204639,
+    "sha256": "6dd06c580f6c28a65d9b14113a1aad7bf1d36217dab5a21629a3d21ec0c67020",
+    "role": "evaluator_only",
+    "distribution": "external_user_supplied",
+    "model_input": false
+  },
+  "evaluator_handoff_archive": {
+    "name": "CommerceFlow_R23_3_Evaluator_Only.zip",
+    "bytes": 21496376,
+    "sha256": "5ca200b25f36bb8679a523cb7f648b0c3bee7c40c5f1dd2e7317bb4d8e190cb3",
+    "role": "evaluator_only",
+    "distribution": "external_user_supplied",
+    "model_input": false,
+    "contains_original_evaluator_archive": true
+  },
+  "execution_addendum": {
+    "name": "CommerceFlow_R23_3_Execution_Addendum_PRIVATE.zip",
+    "bytes": 263465,
+    "sha256": "eb79aae585ab1dd656923ed4a297fc1a3b26428e47b6032827139f73ab44bb3e",
+    "role": "evaluator_only",
+    "model_input": false
+  },
+  "independent_validation": {
+    "reference_scenarios_replayed": 70,
+    "reference_events": 834860,
+    "shared_model_files_identical": 5,
+    "original_model_checksum_files": 5,
+    "original_evaluator_checksum_files": 693,
+    "original_addendum_checksum_files": 152
+  },
+  "native_validation": {
+    "oracle_executed": 0,
+    "oracle_total": 70,
+    "scorer_controls_executed": 0,
+    "scorer_controls_total": 13,
+    "component_integration": "NOT_VERIFIED"
+  },
+  "actual_model_eeg_built": false,
+  "publication": {
+    "status": "PUBLIC_TEXT_AND_METADATA_ONLY_BINARY_TRANSFER_PENDING",
+    "public_archive_present": false,
+    "public_files": "DD, English questions, DDL, schema constraints and checksum list; exact binary archive supplied externally pending transfer",
+    "production_ready": false
+  }
+}

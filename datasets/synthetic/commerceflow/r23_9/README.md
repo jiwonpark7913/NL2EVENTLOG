@@ -1,4 +1,29 @@
-# CommerceFlow R23.9 — Attribution candidate (L23)
+# CommerceFlow R23.9 — L23 (DD-neutral-v1)
+
+Synthetic e-commerce order-to-fulfillment operations: customer and seller onboarding, product listing review, orders, payment attempts, inventory allocation and movements, split shipments, returns, refunds and settlement.
+
+| Tables | Columns | Rows | Requests | Scenarios |
+|---:|---:|---:|---:|---:|
+| 23 | 201 | 94,896 | 120 | 70 |
+
+## Entity–relationship diagram
+
+![CommerceFlow L23 physical schema](erd/ERD_L23.svg)
+
+[Exact column-level FK mappings](erd/README.md).
+
+## Model-facing inputs
+
+| File | Description |
+|---|---|
+| [data_dictionary.json](databases/L23/data_dictionary.json) | Current neutral DD |
+| [schema.sql](databases/L23/schema.sql) | SQLite DDL |
+| [schema_constraints.json](databases/L23/schema_constraints.json) | Physical constraints |
+| [CommerceFlow_R23_Queries_Only.csv](CommerceFlow_R23_Queries_Only.csv) | 120 requests; send only query text |
+| [release.json](release.json) | Registered snapshot and archive fingerprints |
+| [SHA256SUMS.txt](SHA256SUMS.txt) | Current input hashes |
+
+## Release and evaluator access
 
 **Technical dataset validation passed; independent semantic review and Native integration remain pending. Not production-ready.**
 

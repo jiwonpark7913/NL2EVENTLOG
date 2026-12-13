@@ -1,0 +1,86 @@
+{
+  "status": "core migration schema",
+  "base": "CommerceFlow R20",
+  "schema": [
+    {
+      "table": "customer",
+      "ddl": "CREATE TABLE customer (\n  \"customer_key\" TEXT NOT NULL PRIMARY KEY,\n  customer_no TEXT NOT NULL UNIQUE,\n  region TEXT NOT NULL,\n  registered_at TEXT NOT NULL,\n  verified_at TEXT,\n  activated_at TEXT,\n  status TEXT NOT NULL\n)"
+    },
+    {
+      "table": "seller",
+      "ddl": "CREATE TABLE seller (\n  \"merchant_key\" INTEGER PRIMARY KEY,\n  seller_no TEXT NOT NULL UNIQUE,\n  region TEXT NOT NULL,\n  applied_at TEXT NOT NULL,\n  approved_at TEXT,\n  activated_at TEXT,\n  status TEXT NOT NULL\n)"
+    },
+    {
+      "table": "product",
+      "ddl": "CREATE TABLE product (\n  \"item_key\" TEXT NOT NULL PRIMARY KEY,\n  \"merchant_ref\" INTEGER NOT NULL REFERENCES seller(\"merchant_key\"),\n  sku TEXT NOT NULL,\n  category TEXT NOT NULL,\n  current_price_minor INTEGER NOT NULL CHECK(current_price_minor>0),\n  listed_at TEXT NOT NULL,\n  reviewed_at TEXT,\n  published_at TEXT,\n  status TEXT NOT NULL,\n  UNIQUE(\"merchant_ref\",sku)\n)"
+    },
+    {
+      "table": "orders",
+      "ddl": "CREATE TABLE orders (\n  order_id TEXT NOT NULL PRIMARY KEY,\n  order_no TEXT NOT NULL UNIQUE,\n  \"buyer_ref\" TEXT NOT NULL REFERENCES customer(\"customer_key\"),\n  \"prior_checkout\" TEXT UNIQUE REFERENCES orders(order_id) DEFERRABLE INITIALLY DEFERRED,\n  shipping_region TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  submitted_at TEXT,\n  confirmed_at TEXT,\n  cancelled_at TEXT,\n  closed_at TEXT,\n  updated_at TEXT NOT NULL,\n  status TEXT NOT NULL\n)"
+    },
+    {
+      "table": "order_item",
+      "ddl": "CREATE TABLE order_item (\n  \"line_key\" INTEGER PRIMARY KEY,\n  \"order_ref\" TEXT NOT NULL REFERENCES orders(order_id),\n  line_no INTEGER NOT NULL CHECK(line_no>0),\n  \"item_ref\" TEXT NOT NULL REFERENCES product(\"item_key\"),\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  unit_price_minor INTEGER NOT NULL CHECK(unit_price_minor>0),\n  added_at TEXT NOT NULL,\n  accepted_at TEXT,\n  cancelled_at TEXT,\n  closed_at TEXT,\n  status TEXT NOT NULL,\n  UNIQUE(\"order_ref\",line_no)\n)"
+    },
+    {
+      "table": "payment",
+      "ddl": "CREATE TABLE payment (\n  \"attempt_ref\" TEXT NOT NULL PRIMARY KEY,\n  \"checkout_no\" TEXT NOT NULL REFERENCES \"orders\"(\"order_no\"),\n  attempt_no INTEGER NOT NULL CHECK(attempt_no>0),\n  method TEXT NOT NULL,\n  amount_minor INTEGER NOT NULL CHECK(amount_minor>0),\n  requested_at TEXT NOT NULL,\n  authorized_at TEXT,\n  captured_at TEXT,\n  failed_at TEXT,\n  recorded_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  UNIQUE(\"checkout_no\",attempt_no),\n  CHECK((captured_at IS NULL)!=(failed_at IS NULL))\n)"
+    },
+    {
+      "table": "warehouse",
+      "ddl": "CREATE TABLE warehouse (\n  warehouse_id INTEGER PRIMARY KEY,\n  warehouse_code TEXT NOT NULL UNIQUE,\n  region TEXT NOT NULL,\n  opened_at TEXT NOT NULL\n)"
+    },
+    {
+      "table": "inventory",
+      "ddl": "CREATE TABLE inventory (\n  warehouse_id INTEGER NOT NULL REFERENCES warehouse(warehouse_id),\n  product_id TEXT NOT NULL REFERENCES product(\"item_key\"),\n  on_hand_qty INTEGER NOT NULL CHECK(on_hand_qty>=0),\n  reserved_qty INTEGER NOT NULL CHECK(reserved_qty>=0),\n  damaged_qty INTEGER NOT NULL CHECK(damaged_qty>=0),\n  snapshot_at TEXT NOT NULL,\n  PRIMARY KEY(warehouse_id,product_id),\n  CHECK(reserved_qty<=on_hand_qty)\n)"
+    },
+    {
+      "table": "inventory_allocation",
+      "ddl": "CREATE TABLE inventory_allocation (\n  \"reservation_no\" INTEGER PRIMARY KEY,\n  \"sales_line_ref\" INTEGER NOT NULL REFERENCES order_item(\"line_key\"),\n  \"stock_site\" INTEGER NOT NULL,\n  \"stock_item\" TEXT NOT NULL,\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  reserved_at TEXT NOT NULL,\n  released_at TEXT,\n  consumed_at TEXT,\n  status TEXT NOT NULL,\n  FOREIGN KEY(\"stock_site\",\"stock_item\") REFERENCES inventory(warehouse_id,product_id),\n  CHECK(released_at IS NULL OR consumed_at IS NULL)\n)"
+    },
+    {
+      "table": "inventory_transaction",
+      "ddl": "CREATE TABLE inventory_transaction (\n  \"movement_ref\" TEXT NOT NULL PRIMARY KEY,\n  \"site_ref\" INTEGER NOT NULL,\n  \"item_ref\" TEXT NOT NULL,\n  \"reservation_ref\" INTEGER REFERENCES inventory_allocation(\"reservation_no\"),\n  transfer_ref TEXT,\n  \"from_site\" INTEGER REFERENCES warehouse(warehouse_id),\n  \"to_site\" INTEGER REFERENCES warehouse(warehouse_id),\n  movement_type TEXT NOT NULL,\n  on_hand_delta INTEGER NOT NULL,\n  damaged_delta INTEGER NOT NULL,\n  occurred_at TEXT NOT NULL,\n  recorded_at TEXT NOT NULL,\n  FOREIGN KEY(\"site_ref\",\"item_ref\") REFERENCES inventory(warehouse_id,product_id),\n  CHECK(on_hand_delta!=0 OR damaged_delta!=0),\n  CHECK((transfer_ref IS NULL AND \"from_site\" IS NULL AND \"to_site\" IS NULL AND movement_type NOT IN ('T31','T32')) OR (transfer_ref IS NOT NULL AND \"from_site\" IS NOT NULL AND \"to_site\" IS NOT NULL AND \"from_site\"!=\"to_site\" AND movement_type IN ('T31','T32')))\n)"
+    },
+    {
+      "table": "delivery_carrier",
+      "ddl": "CREATE TABLE delivery_carrier (\n  carrier_id INTEGER PRIMARY KEY,\n  carrier_code TEXT NOT NULL UNIQUE,\n  service_class TEXT NOT NULL,\n  contracted_at TEXT NOT NULL\n)"
+    },
+    {
+      "table": "shipment",
+      "ddl": "CREATE TABLE shipment (\n  \"shipment_ref\" TEXT NOT NULL PRIMARY KEY,\n  shipment_no TEXT NOT NULL UNIQUE,\n  \"order_ref\" TEXT NOT NULL REFERENCES orders(order_id),\n  \"dispatch_site\" INTEGER NOT NULL REFERENCES warehouse(warehouse_id),\n  \"origin_carrier_id\" INTEGER NOT NULL REFERENCES delivery_carrier(carrier_id),\n  last_mile_carrier_id INTEGER NOT NULL REFERENCES delivery_carrier(carrier_id),\n  created_at TEXT NOT NULL,\n  promised_delivery_at TEXT NOT NULL,\n  planned_dispatch_at TEXT NOT NULL,\n  dispatched_at TEXT,\n  status TEXT NOT NULL\n)"
+    },
+    {
+      "table": "shipment_item",
+      "ddl": "CREATE TABLE shipment_item (\n  shipment_item_id INTEGER PRIMARY KEY,\n  \"shipment_ref\" TEXT NOT NULL REFERENCES shipment(\"shipment_ref\"),\n  line_no INTEGER NOT NULL,\n  \"sales_line_ref\" INTEGER NOT NULL REFERENCES order_item(\"line_key\"),\n  \"reservation_ref\" INTEGER NOT NULL UNIQUE REFERENCES inventory_allocation(\"reservation_no\"),\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  assigned_at TEXT NOT NULL,\n  UNIQUE(\"shipment_ref\",line_no)\n)"
+    },
+    {
+      "table": "fulfillment_task",
+      "ddl": "CREATE TABLE fulfillment_task (\n  \"job_no\" INTEGER PRIMARY KEY,\n  \"dispatch_ref\" TEXT NOT NULL REFERENCES shipment(\"shipment_ref\"),\n  task_type TEXT NOT NULL,\n  scheduled_start_at TEXT NOT NULL,\n  attempt_no INTEGER NOT NULL CHECK(attempt_no>0),\n  created_at TEXT NOT NULL,\n  started_at TEXT NOT NULL,\n  completed_at TEXT,\n  failed_at TEXT,\n  recorded_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  UNIQUE(\"dispatch_ref\",task_type,attempt_no),\n  CHECK((completed_at IS NULL)!=(failed_at IS NULL))\n)"
+    },
+    {
+      "table": "shipment_history",
+      "ddl": "CREATE TABLE shipment_history (\n  \"scan_record_no\" INTEGER PRIMARY KEY,\n  \"shipment_no\" TEXT NOT NULL REFERENCES \"shipment\"(\"shipment_no\"),\n  \"reported_by\" INTEGER NOT NULL REFERENCES delivery_carrier(carrier_id),\n  event_type TEXT NOT NULL,\n  attempt_no INTEGER,\n  occurred_at TEXT NOT NULL,\n  recorded_at TEXT NOT NULL\n)"
+    },
+    {
+      "table": "return_request",
+      "ddl": "CREATE TABLE return_request (\n  return_id INTEGER PRIMARY KEY,\n  return_no TEXT NOT NULL UNIQUE,\n  \"purchase_ref\" TEXT NOT NULL REFERENCES orders(order_id),\n  \"receipt_site\" INTEGER NOT NULL REFERENCES warehouse(warehouse_id),\n  pickup_carrier_id INTEGER REFERENCES delivery_carrier(carrier_id),\n  reason TEXT NOT NULL,\n  requested_at TEXT NOT NULL,\n  approved_at TEXT,\n  rejected_at TEXT,\n  collected_at TEXT,\n  expected_receipt_at TEXT,\n  received_at TEXT,\n  closed_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  CHECK((approved_at IS NULL)!=(rejected_at IS NULL))\n)"
+    },
+    {
+      "table": "return_item",
+      "ddl": "CREATE TABLE return_item (\n  return_item_id INTEGER PRIMARY KEY,\n  \"request_ref\" INTEGER NOT NULL REFERENCES return_request(return_id),\n  \"original_line_ref\" INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id),\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  registered_at TEXT NOT NULL,\n  inspected_at TEXT,\n  condition_code TEXT,\n  \"disposition_ref\" TEXT UNIQUE REFERENCES inventory_transaction(\"movement_ref\"),\n  UNIQUE(\"request_ref\",\"original_line_ref\")\n)"
+    },
+    {
+      "table": "refund",
+      "ddl": "CREATE TABLE refund (\n  \"refund_attempt_key\" TEXT NOT NULL PRIMARY KEY,\n  refund_ref TEXT NOT NULL,\n  attempt_no INTEGER NOT NULL CHECK(attempt_no>0),\n  \"capture_ref\" TEXT NOT NULL REFERENCES payment(\"attempt_ref\"),\n  \"shipped_line_ref\" INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id),\n  \"return_line_ref\" INTEGER REFERENCES return_item(return_item_id),\n  reason TEXT NOT NULL,\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  amount_minor INTEGER NOT NULL CHECK(amount_minor>0),\n  requested_at TEXT NOT NULL,\n  completed_at TEXT,\n  failed_at TEXT,\n  recorded_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  UNIQUE(refund_ref,attempt_no),\n  CHECK((completed_at IS NULL)!=(failed_at IS NULL))\n)"
+    },
+    {
+      "table": "settlement",
+      "ddl": "CREATE TABLE settlement (\n  \"batch_no\" INTEGER PRIMARY KEY,\n  \"merchant_ref\" INTEGER NOT NULL REFERENCES seller(\"merchant_key\"),\n  period_start TEXT NOT NULL,\n  period_end TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  approved_at TEXT NOT NULL,\n  paid_at TEXT NOT NULL,\n  scheduled_pay_at TEXT NOT NULL,\n  net_minor INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  UNIQUE(\"merchant_ref\",period_start)\n)"
+    },
+    {
+      "table": "settlement_item",
+      "ddl": "CREATE TABLE settlement_item (\n  settlement_item_id INTEGER PRIMARY KEY,\n  \"batch_ref\" INTEGER NOT NULL REFERENCES settlement(\"batch_no\"),\n  \"outbound_line_ref\" INTEGER NOT NULL REFERENCES shipment_item(shipment_item_id),\n  \"refund_attempt_ref\" TEXT UNIQUE REFERENCES refund(\"refund_attempt_key\"),\n  entry_type TEXT NOT NULL,\n  quantity INTEGER NOT NULL CHECK(quantity>0),\n  gross_minor INTEGER NOT NULL,\n  fee_minor INTEGER NOT NULL,\n  net_minor INTEGER NOT NULL,\n  booked_at TEXT NOT NULL,\n  CHECK(net_minor=gross_minor-fee_minor)\n)"
+    }
+  ]
+}

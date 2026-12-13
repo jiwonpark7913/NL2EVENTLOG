@@ -1,0 +1,46 @@
+{
+  "dataset": "CommerceFlow R23.4",
+  "base": "R23.3",
+  "level": "L23",
+  "status": "dataset_validated",
+  "integration_status": "NOT_RUN_THIS_VERIFICATION",
+  "publication": {
+    "status": "PUBLIC_TEXT_PUBLISHED_BINARY_TRANSFER_PENDING",
+    "public_archive_present": false
+  },
+  "tables": 23,
+  "columns": 211,
+  "rows": 94896,
+  "primary_requests": 120,
+  "primary_scenarios": 70,
+  "query_modes": {
+    "EE": 70,
+    "EI": 25,
+    "IE": 25
+  },
+  "database_sha256": "170d3aa70dd73993fc1f1e73b1ce745c5f886ebb2e02d9e547f87fcb6283aa39",
+  "dictionary_sha256": "f553846883ebadbe9e8964d76c1692d81d67a8bdf8d8434098c38d9a9a134a6e",
+  "questions_sha256": "758c914cd0e3f4d9bbd7127bd94e1c959f86a401756315c60ad2b8dca55ce558",
+  "model_files_sha256": {
+    "CommerceFlow_R23_Queries_Only.csv": "758c914cd0e3f4d9bbd7127bd94e1c959f86a401756315c60ad2b8dca55ce558",
+    "databases/L23/data_dictionary.json": "f553846883ebadbe9e8964d76c1692d81d67a8bdf8d8434098c38d9a9a134a6e",
+    "databases/L23/database.sqlite": "170d3aa70dd73993fc1f1e73b1ce745c5f886ebb2e02d9e547f87fcb6283aa39",
+    "databases/L23/schema.sql": "3abe52798fd3c1ff9dbad284e2cafd967b9beea8ea5352e434ef50e4235d6681",
+    "databases/L23/schema_constraints.json": "1507461129d80978d920c95fde72ae2dffe561d806dc65f3442456e3096a7034"
+  },
+  "model_archive": {
+    "name": "CommerceFlow_R23_4_Model_Inputs.zip",
+    "bytes": 3391850,
+    "sha256": "266be1de96ef01a322f45520609c28b520f039c3f4634531e69546f59af892a0"
+  },
+  "reference_identity": {
+    "base": "R23.3",
+    "reference_file_inventory_sha256": "ef0ee70668562284204b9f988d85dde6845878bfd8eca006f6593d2bde862f88",
+    "reference_replays": 70,
+    "gold_occurrences": 834860
+  },
+  "change_scope": "Four column descriptions only. DB, schema, queries, Gold, reference SQL and reference files unchanged.",
+  "source_semantics_verification": "PASS: simulator code and independent source occurrence/transition records matched frozen tables.",
+  "evaluator_distribution": "private_only; separately supplied",
+  "method_and_scorer_changed": false
+}

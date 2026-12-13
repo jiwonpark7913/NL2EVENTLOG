@@ -1,45 +1,20 @@
-# Dataset catalog
+# Thesis evaluation datasets
 
-Choose by **how the relational input was produced**. Record origin is a separate property. For example, AdventureWorks is an imported sample database, while Order Management starts with a simulated event log.
+Each benchmark comprises a fixed relational database, descriptive DD, natural-language requests and separately managed reference event logs. The ERDs describe physical schemas, not EEGs or Gold.
 
-| Database construction | Datasets | When to use them |
-|---|---:|---|
-| [Import upstream relational tables](source_relational/) | 3 | Study extraction on schemas defined outside this benchmark |
-| [Convert an upstream event log](from_event_logs/) | 2 | Compare recovered events and case assignments with direct event–object links in the source log |
-| [Generate a domain database](synthetic/) | 10 | Evaluate against authored references or compare controlled physical layouts |
+| Dataset | Snapshot | Requests | EE / EI / IE | ERD |
+|---|---|---:|---|---|
+| [AirlineFlow](synthetic/airlineflow/r20261205_rc/) | L15, 80,077 rows | 57 | 51 / 3 / 3 | [L15 ERD](synthetic/airlineflow/r20261205_rc/erd/ERD_L15.svg) |
+| [AutomotiveFlow](synthetic/automotiveflow/Automotive_vf/) | Reduced-50, 33,382 rows | 100 | 60 / 20 / 20 (design) | [Overview](synthetic/automotiveflow/Automotive_vf/erd/ERD_Overview.svg) |
+| [CommerceFlow](synthetic/commerceflow/r23_9/) | L23, 94,896 rows | 120 | 75 / 25 / 20 | [L23 ERD](synthetic/commerceflow/r23_9/erd/ERD_L23.svg) |
 
-## Choose a domain
+EE: case and activities explicit; EI: case explicit, activities implicit; IE: case implicit, activities explicit. These are registered design labels; independent semantic review remains separate. Send only the request text to the model.
 
-| Dataset | Source records or design basis | Base tables | Questions and reference material in this repository |
-|---|---|---:|---|
-| [AdventureWorks](source_relational/adventureworks/) | Microsoft OLTP sample exports | 71 | Source DB and dictionary |
-| [MIMIC-IV Demo](source_relational/mimic/) | Deidentified hospital and ICU records | 31 | Draft admission example for review |
-| [Olist](source_relational/olist/) | Anonymized Brazilian marketplace CSV tables | 9 | Source DB and dictionary |
-| [BPI Challenge 2019](from_event_logs/bpi2019_ocel/) | Purchasing event log converted to OCEL | 4 | Generated per-object-type reference logs |
-| [Order Management](from_event_logs/order_management_ocel/) | Simulated order-management OCEL | 15 | Generated per-object-type reference logs |
-| [HospitalFlow](synthetic/hospitalflow/) | MIMIC-IV-inspired hospital simulation | 12 | 40 requests, 40 reference logs |
-| [PlateFlow](synthetic/plateflow/) | Steel-plate production simulation | 12 | 40 requests, 40 reference logs |
-| [UniversityFlow](synthetic/universityflow/) | RSchema university requirements | 11 | 70 requests, 66 reference logs |
-| [WarehouseFlow](synthetic/warehouseflow/) | RSchema warehouse requirements | 12 | 40 requests, 40 reference logs |
-| [MaintenanceFlow](synthetic/maintenanceflow/) | Equipment maintenance, 13 layouts | 15 | 40 requests shared across layouts |
-| [ProcurementFlow](synthetic/procurementflow/) | Procurement to payment, 6 layouts | 15 | 40 requests shared across layouts |
+## How to use
 
-| [AirlineFlow L15](synthetic/airlineflow/r20261205_rc/) | Aviation operations | 15 | 57 main requests; four nested variants also registered |
-| [AutomotiveFlow](synthetic/automotiveflow/) | Automotive manufacturing | 41 | Reduced-50 DD and full RC3.9 release; 100 requests |
-| [CommerceFlow R23.9](synthetic/commerceflow/r23_9/) | Commerce and logistics | 23 | 120 requests; external database and evaluator |
-| [CommerceFlow-Test](synthetic/commercialflow_test/v1_0_final/) | Separate commerce benchmark | 32 | Registered external model and evaluator archives |
+1. Select a dataset README and pin the repository commit and DD edition.
+2. Obtain the exact SQLite snapshot; AutomotiveFlow Reduced-50 and CommerceFlow DBs are external. Do not substitute archived Full.
+3. Verify DB, DD, schema and request provenance. Obtain evaluator-only material separately and run [preflight](../AGENTS.md).
+4. Build an EEG once on the DB/DD, then run requests against the same snapshot.
 
-Table counts refer to the base SQLite layout or, for converted event logs, the published dictionary. A reference-log count is the number of question-specific CSV files. Variant counts include the base layout.
-
-## Find an artifact inside a dataset
-
-| Your question | Where to look |
-|---|---|
-| Where did the records come from? | Begin with the dataset README. Follow its upstream source, simulation or conversion instructions. |
-| What tables and keys are available? | Open the ERD or schema inventory. The machine-readable dictionary is under `input/`. |
-| What can the extraction method see? | Use `input/database.sqlite`, `input/data_dictionary.json` and one separately supplied question text. Check the dataset page for compressed or generated DBs. |
-| Which requests are available? | Follow the question list in the dataset README. `evaluation/` can also hold answerability and scope annotations for the evaluator. |
-| How can I inspect an EEG? | The [reviewer](../tools/review_gui/) accepts a genuine runtime export for its four supported datasets. A Flow dataset’s authored source projection is linked separately. |
-| How can I verify a reference? | Follow the dataset’s Gold review page to inspect traces, DFGs and source rows. Authored SQL/CSV is under `private/`; event-log-derived references are generated in `review/gold_flatten/`. |
-
-Not every dataset has a question set, Gold package or runtime EEG. Each dataset page identifies what is available.
+See [archived datasets](../old/datasets/) for historical research, not current evaluation.
