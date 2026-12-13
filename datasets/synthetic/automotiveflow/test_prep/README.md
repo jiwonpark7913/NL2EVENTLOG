@@ -26,6 +26,14 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 
 Verify the SQLite snapshot and the other model inputs with `sha256sum --check SHA256SUMS.txt` from this directory. Obtain the matching Reduced-50 evaluator separately from the maintainer.
 
+## Adjudication inputs
+
+The five files in [SHA256SUMS.txt](SHA256SUMS.txt) match the [v3 registration commit](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/35bf7c088f874ca780c6a9370af4f8ea780ed5d5/datasets/synthetic/automotiveflow/test_prep). The registered inputs pair the Reduced-50 SQLite snapshot and `Automotive_vf-mixed-clock-v1` dictionary with the 100 `test_prep-query-gold-v3` requests. Compare the hashes of the DB, dictionary, and request files supplied to each independent reviewer with this list before joining reviewer results to the evaluator.
+
+[DD_CHANGES.json](DD_CHANGES.json) records the dictionary edits. [REQUEST_CHANGES.json](REQUEST_CHANGES.json) records the five v3 request changes. The older RC3.9 reconstructed evaluation snapshot has the same DB and DDL hashes and different dictionary and request hashes.
+
+The [release manifest](release.json) identifies the private evaluator by filename, size, and SHA-256. Obtain that artifact from the maintainer for the original per-request design labels, scenario mappings, extraction rules, Reference SQL, Gold witnesses, and event logs.
+
 The public DD is an optional revision for the reduced snapshot, not proof that it is the exact edition used for every thesis result. Pin the approved DD and verify reduced request/Gold mapping before evaluation. The thesis reports 361 technical checks and scenario/occurrence validation; this reorganization does not rerun them. The archived [Full release](../../../../old/datasets/synthetic/automotiveflow/v1_0_final/) is for historical reproduction only.
 
 Do not provide ERD annotations, aggregate reference statistics or evaluator files to models.
