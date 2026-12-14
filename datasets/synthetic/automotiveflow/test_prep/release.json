@@ -7,8 +7,10 @@
   "rows": 33382,
   "design_requests": 100,
   "publication": {
-    "status": "PUBLIC_SQLITE_AND_MODEL_INPUTS",
-    "public_database_present": true
+    "status": "PUBLIC",
+    "public_database_present": true,
+    "gold": "gold/gold_release.json",
+    "evaluation_config": "evaluator/official_evaluation_config.json"
   },
   "database": {
     "path": "model_facing/database.sqlite",
@@ -34,46 +36,84 @@
   "evaluation": {
     "preflight_required": true,
     "requirements": [
-      "Pin the v4.3 request files and exact dictionary edition",
-      "Use the matching private v4.3 request registry bound to the unchanged v3 Gold and reference SQL",
-      "Record the evaluator contract and version; do not treat v6 Gold self-match as passed"
+      "Verify the v4.3 request, database and dictionary input hashes",
+      "Bind the unchanged v3 Gold Definition as the scoring reference",
+      "Bind the v6-compatible Witness Registry v2 as the submitted Witness",
+      "Use the registered frozen evaluator and preserve event multiplicity"
     ],
-    "reference_candidate": {
-      "id": "test_prep-query-v4.3-gold-v3",
-      "distribution": "external private only",
-      "archive_filename": "AutomotiveFlow_v4_3_Evaluator_Integration_PRIVATE.zip",
-      "archive_sha256": "569364c11f458d2910b9700f07eacfb1d1e74352165f4865de97b12813cdf837",
-      "archive_bytes": 9819527,
-      "source_status": "v4.3 requests, unchanged v3 reference occurrences and SQL; private integration package",
-      "verification": "60/60 reference replay and 100/100 request witness replay reported passed; official evaluator status recorded separately",
-      "single_case_per_occurrence": "PASS_ALL_60; occurrence ID and physical witness identity independently checked",
-      "official_evaluation_ready": false,
-      "previous_gold_archive": "AutomotiveFlow_test_prep_Query_Gold_v3_EVALUATOR_PRIVATE.zip",
-      "previous_gold_archive_sha256": "4f16d4be74ff11cd4cc246cf2a6d2391229de47fac8fb7fdd601e9093ee713c8"
+    "official_configuration": {
+      "path": "evaluator/official_evaluation_config.json",
+      "sha256": "9a755869e637c2be04185135fe94cbe56cbdf5663573a83b8914b558360a8d16"
+    },
+    "validation_report": {
+      "path": "validation/Validation_Report.md",
+      "sha256": "c52b8d8a1ce19346f8d31f987bea36f37be6061082591b454df420447b738de9"
+    },
+    "self_match_history": {
+      "path": "validation/Self_Match_History.json",
+      "sha256": "8b554d70f7d9af8a24cf08548f57a6b2a28a5e3ec974bfa2af0f35252b0a026b"
     },
     "evaluator_status": {
-      "official_evaluation_ready": false,
+      "official_evaluation_ready": true,
+      "gold_self_match": "PASS",
       "primary": "v6",
+      "secondary": "v7",
       "v6": {
         "commit": "54a2c41f7ee7337736576c5e04f510c9b15eefaf",
-        "gold_self_match": "FAIL",
-        "physical_exact_requests": 31,
+        "gold_self_match": "PASS",
+        "physical_exact_requests": 100,
         "total_requests": 100,
-        "limitation": "Activity output projection requirement rejects some WHERE-filtered constant labels despite matching physical occurrence coordinates"
+        "physical": {
+          "exact": 100,
+          "fn": 0,
+          "fp": 0,
+          "macro_f1": 1.0,
+          "micro_f1": 1.0,
+          "tp": 523131
+        },
+        "joint": {
+          "exact": 100,
+          "fn": 0,
+          "fp": 0,
+          "macro_f1": 1.0,
+          "micro_f1": 1.0,
+          "tp": 523131
+        },
+        "timeouts": 0,
+        "evaluation_errors": 0,
+        "receipt_sha256": "82d463f0627ac4eda945e0a92ed5711ece920d7e4939bdca337167625ce53e3c"
       },
       "v7": {
         "commit": "0bba36dfe45d2f96071a4e72cb051e29d3262e68",
-        "gold_self_match": "PASS_REPORTED",
+        "gold_self_match": "PASS",
         "physical_exact_requests": 100,
         "total_requests": 100,
-        "role": "secondary evaluator; retain separate scores"
+        "physical": {
+          "exact": 100,
+          "fn": 0,
+          "fp": 0,
+          "macro_f1": 1.0,
+          "micro_f1": 1.0,
+          "tp": 523131
+        },
+        "joint": {
+          "exact": 100,
+          "fn": 0,
+          "fp": 0,
+          "macro_f1": 1.0,
+          "micro_f1": 1.0,
+          "tp": 523131
+        },
+        "timeouts": 0,
+        "evaluation_errors": 0,
+        "receipt_sha256": "3aa0469e065a3df4513b0f4efc7b600f907ca321015cb8e1795754be9dfdc038"
       }
     }
   },
-  "evaluator_distribution": "external private only",
+  "evaluator_distribution": "Public evaluation assets under evaluator/",
   "preparation_version": "test_prep",
   "preparation_source_commit": "7b08066d02452e832f0aabac6b2f5798ffa0d295",
-  "preparation_status": "REQUESTS_V4_3_PUBLISHED; EVALUATOR_APPROVAL_SEPARATE",
+  "preparation_status": "FROZEN",
   "preparation_original_release": "Reduced-50",
   "dd_revision": {
     "id": "Automotive_vf-mixed-clock-v1",
@@ -140,5 +180,6 @@
     "previous_jsonl_sha256": "5a1b062e8ca7f62e1a4d891ef858f07e3c2571e340618b476b463ae3749bdc31",
     "change_log": "REQUEST_CHANGES.json",
     "semantic_review_status": "completed; request wording revised and adjudicated; reference event occurrences unchanged from v3"
-  }
+  },
+  "official_evaluation_ready": true
 }

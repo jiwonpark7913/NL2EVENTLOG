@@ -1,0 +1,12 @@
+SELECT a1."revision_id" AS case_id, 'Engineering change approved' AS activity, a0."approved_at" AS timestamp, 'engineering_change' AS source_table, a0."change_id" AS source_record_id, 'approved_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "engineering_change" WHERE (1=1)) a0 JOIN "bom_revision" a1 ON a0."change_id"=a1."change_id" WHERE a0."approved_at" IS NOT NULL
+UNION ALL
+SELECT a0."revision_id" AS case_id, 'BOM revision created' AS activity, a0."created_at" AS timestamp, 'bom_revision' AS source_table, a0."revision_id" AS source_record_id, 'created_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "bom_revision" WHERE (1=1)) a0  WHERE a0."created_at" IS NOT NULL
+UNION ALL
+SELECT a0."revision_id" AS case_id, 'BOM revision released' AS activity, a0."released_at" AS timestamp, 'bom_revision' AS source_table, a0."revision_id" AS source_record_id, 'released_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "bom_revision" WHERE (1=1)) a0  WHERE a0."released_at" IS NOT NULL
+UNION ALL
+SELECT a1."revision_id" AS case_id, 'Engineering change implemented' AS activity, a0."implemented_at" AS timestamp, 'engineering_change' AS source_table, a0."change_id" AS source_record_id, 'implemented_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "engineering_change" WHERE (1=1)) a0 JOIN "bom_revision" a1 ON a0."change_id"=a1."change_id" WHERE a0."implemented_at" IS NOT NULL
+UNION ALL
+SELECT a1."revision_id" AS case_id, 'Batch production started' AS activity, a0."actual_start_at" AS timestamp, 'production_order' AS source_table, a0."prod_id" AS source_record_id, 'actual_start_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "production_order" WHERE (1=1)) a0 JOIN "bom_revision" a1 ON a0."revision_id"=a1."revision_id" WHERE a0."actual_start_at" IS NOT NULL
+UNION ALL
+SELECT a2."revision_id" AS case_id, 'Vehicle manufacturing completed' AS activity, a0."completed_at" AS timestamp, 'vehicle' AS source_table, a0."vehicle_id" AS source_record_id, 'completed_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "vehicle" WHERE (1=1)) a0 JOIN "production_order" a1 ON a0."prod_id"=a1."prod_id" JOIN "bom_revision" a2 ON a1."revision_id"=a2."revision_id" WHERE a0."completed_at" IS NOT NULL
+ORDER BY case_id, timestamp, activity, source_table, source_record_id, source_timestamp_column;

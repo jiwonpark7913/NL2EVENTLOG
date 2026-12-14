@@ -1,0 +1,8 @@
+SELECT json_array(a1."so_id",a1."line_no") AS case_id, 'Sales line amended' AS activity, a0."changed_at" AS timestamp, 'sales_amendment' AS source_table, a0."amendment_id" AS source_record_id, 'changed_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "sales_amendment" WHERE (1=1)) a0 JOIN "sales_item" a1 ON a0."so_id"=a1."so_id" AND a0."line_no"=a1."line_no" WHERE a0."changed_at" IS NOT NULL
+UNION ALL
+SELECT json_array(a0."so_id",a0."line_no") AS case_id, 'Sales line accepted' AS activity, a0."accepted_at" AS timestamp, 'sales_item' AS source_table, json_array(a0."so_id",a0."line_no") AS source_record_id, 'accepted_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "sales_item" WHERE (1=1)) a0  WHERE a0."accepted_at" IS NOT NULL
+UNION ALL
+SELECT json_array(a0."so_id",a0."line_no") AS case_id, 'Sales line cancelled' AS activity, a0."cancelled_at" AS timestamp, 'sales_item' AS source_table, json_array(a0."so_id",a0."line_no") AS source_record_id, 'cancelled_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "sales_item" WHERE (1=1)) a0  WHERE a0."cancelled_at" IS NOT NULL
+UNION ALL
+SELECT json_array(a1."so_id",a1."line_no") AS case_id, 'Vehicle allocated to sales line' AS activity, a0."allocated_at" AS timestamp, 'vehicle_allocation' AS source_table, a0."allocation_id" AS source_record_id, 'allocated_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "vehicle_allocation" WHERE (1=1)) a0 JOIN "sales_item" a1 ON a0."so_id"=a1."so_id" AND a0."line_no"=a1."line_no" WHERE a0."allocated_at" IS NOT NULL
+ORDER BY case_id, timestamp, activity, source_table, source_record_id, source_timestamp_column;

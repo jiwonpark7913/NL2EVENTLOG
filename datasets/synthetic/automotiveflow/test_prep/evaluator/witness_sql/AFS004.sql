@@ -1,0 +1,6 @@
+SELECT a0."prod_id" AS case_id, 'Production order created' AS activity, a0."created_at" AS timestamp, 'production_order' AS source_table, a0."prod_id" AS source_record_id, 'created_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "production_order" WHERE (1=1)) a0  WHERE a0."created_at" IS NOT NULL
+UNION ALL
+SELECT a0."prod_id" AS case_id, 'Production order released' AS activity, a0."released_at" AS timestamp, 'production_order' AS source_table, a0."prod_id" AS source_record_id, 'released_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "production_order" WHERE (1=1)) a0  WHERE a0."released_at" IS NOT NULL
+UNION ALL
+SELECT a1."prod_id" AS case_id, 'Batch work instruction issued' AS activity, a0."instructed_at" AS timestamp, 'production_operation' AS source_table, json_array(a0."prod_id",a0."operation_no") AS source_record_id, 'instructed_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "production_operation" WHERE (1=1)) a0 JOIN "production_order" a1 ON a0."prod_id"=a1."prod_id" WHERE a0."instructed_at" IS NOT NULL
+ORDER BY case_id, timestamp, activity, source_table, source_record_id, source_timestamp_column;

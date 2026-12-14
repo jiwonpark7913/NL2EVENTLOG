@@ -18,7 +18,7 @@ Different case perspectives reuse the same event definitions. Distinct source oc
 
 ## Thesis benchmark datasets
 
-AirlineFlow dataset design is frozen in **`testdata`**. AutomotiveFlow and CommerceFlow remain under `test_prep` until individually approved. Dataset design approval is separate from production evaluator readiness.
+AirlineFlow dataset design is frozen in **`testdata`**. AutomotiveFlow v4.3 is frozen under **`test_prep`** with official v6 and v7 Self-Match PASS. CommerceFlow remains under `test_prep` pending final approval.
 
 | Dataset | Domain | Tables | Columns | Rows | Requests | Access |
 |---|---|---:|---:|---:|---:|---|
@@ -28,7 +28,7 @@ AirlineFlow dataset design is frozen in **`testdata`**. AutomotiveFlow and Comme
 
 ### Thesis Table 5.2 — Evaluation databases
 
-The table above records the current registered database sizes and request counts for Table 5.2 (AirlineFlow: 50, not the archived 57). AirlineFlow L15's intended final cohort is 50 EE requests across 36 reference scenarios; the dataset design is owner-approved as `testdata-50-v2` (50 EE requests, 36 scenarios). The final release changes only four DD descriptions and retains three other descriptions containing `actual` verbatim. The final release is published under `datasets/synthetic/airlineflow/testdata/` with separated model inputs and Gold. Frozen-evaluator integration remains pending. AutomotiveFlow and CommerceFlow figures refer to the currently registered snapshots and cohorts, pending their final release approval. Update this table if a subsequent frozen release changes these counts. Gold and reference artifacts must remain outside the model input directory and execution context, even when published for reproducibility.
+The table above records the current registered database sizes and request counts for Table 5.2 (AirlineFlow: 50, not the archived 57). AirlineFlow L15's intended final cohort is 50 EE requests across 36 reference scenarios; the dataset design is owner-approved as `testdata-50-v2` (50 EE requests, 36 scenarios). The final release changes only four DD descriptions and retains three other descriptions containing `actual` verbatim. The final release is published under `datasets/synthetic/airlineflow/testdata/` with separated model inputs and Gold. Frozen-evaluator integration remains pending. AutomotiveFlow figures refer to the frozen [v4.3 release](datasets/synthetic/automotiveflow/test_prep/release.json). CommerceFlow figures refer to its registered snapshot and cohort pending final release approval. Update this table if a subsequent frozen release changes these counts. Gold and reference artifacts must remain outside the model input directory and execution context, even when published for reproducibility.
 
 These are simulated operational snapshots. The [dataset catalog and ERDs](datasets/README.md) provide access and validation information. Verify each download against its release manifest. Obtain matching evaluator artifacts separately and follow the dataset’s evaluation requirements.
 

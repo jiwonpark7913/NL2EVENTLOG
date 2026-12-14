@@ -1,0 +1,82 @@
+{
+  "historical": true,
+  "original_v3_witness_v6_self_match": {
+    "status": "FAIL",
+    "physical": {
+      "complete_cohort": true,
+      "exact": 31,
+      "fn": 228161,
+      "fp": 228161,
+      "macro_f1": 0.6383562986622223,
+      "micro_f1": 0.5638549426434296,
+      "scored": 100,
+      "status_counts": {
+        "DETERMINED": 100
+      },
+      "tp": 294970
+    },
+    "joint": {
+      "complete_cohort": true,
+      "exact": 100,
+      "fn": 0,
+      "fp": 0,
+      "macro_f1": 1.0,
+      "micro_f1": 1.0,
+      "scored": 100,
+      "status_counts": {
+        "confirmed_exact": 100
+      },
+      "tp": 523131
+    },
+    "activity_projection_rejected_events": 228161,
+    "archived_summary_sha256": "814eec5700e418633721c0eb7d08a1e33adaee56add198a7d3430a3a5122d75b",
+    "registry_sha256": "18774a512b848e356e058310344dfa12a8a4dc84baa259af3dfcaab7cea449bf",
+    "former_release_status": {
+      "official_evaluation_ready": false,
+      "primary": "v6",
+      "v6": {
+        "commit": "54a2c41f7ee7337736576c5e04f510c9b15eefaf",
+        "gold_self_match": "FAIL",
+        "physical_exact_requests": 31,
+        "total_requests": 100,
+        "limitation": "Activity output projection requirement rejects some WHERE-filtered constant labels despite matching physical occurrence coordinates"
+      },
+      "v7": {
+        "commit": "0bba36dfe45d2f96071a4e72cb051e29d3262e68",
+        "gold_self_match": "PASS_REPORTED",
+        "physical_exact_requests": 100,
+        "total_requests": 100,
+        "role": "secondary evaluator; retain separate scores"
+      }
+    },
+    "former_reference_candidate": {
+      "id": "test_prep-query-v4.3-gold-v3",
+      "distribution": "external private only",
+      "archive_filename": "AutomotiveFlow_v4_3_Evaluator_Integration_PRIVATE.zip",
+      "archive_sha256": "569364c11f458d2910b9700f07eacfb1d1e74352165f4865de97b12813cdf837",
+      "archive_bytes": 9819527,
+      "source_status": "v4.3 requests, unchanged v3 reference occurrences and SQL; private integration package",
+      "verification": "60/60 reference replay and 100/100 request witness replay reported passed; official evaluator status recorded separately",
+      "single_case_per_occurrence": "PASS_ALL_60; occurrence ID and physical witness identity independently checked",
+      "official_evaluation_ready": false,
+      "previous_gold_archive": "AutomotiveFlow_test_prep_Query_Gold_v3_EVALUATOR_PRIVATE.zip",
+      "previous_gold_archive_sha256": "4f16d4be74ff11cd4cc246cf2a6d2391229de47fac8fb7fdd601e9093ee713c8"
+    }
+  },
+  "candidate_witness_used_as_gold_definition_v6_diagnostic": {
+    "status": "FAIL",
+    "scored_requests": 100,
+    "physical": {
+      "exact": 31,
+      "micro_f1": 0.5638549426434296,
+      "macro_f1": 0.6383562986622223,
+      "tp": 294970,
+      "fp": 228161,
+      "fn": 228161
+    },
+    "activity_projection_unverified_events": 228161,
+    "joint_exact": 100,
+    "registry_sha256": "15c4f96d2fb152a1f41746567a698d706187d03ae99e421458815b3240c3f0c0",
+    "archived_receipt_sha256": "b9681b0393ce9944e08bd26c0f58781f6480bc43083d50fd68d368d1dbebd91a"
+  }
+}

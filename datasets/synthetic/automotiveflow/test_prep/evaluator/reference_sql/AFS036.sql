@@ -1,0 +1,15 @@
+SELECT case_id, activity, timestamp FROM (
+SELECT CAST(a0.outbound_id AS TEXT) AS case_id, 'Carrier assigned' AS activity, a0.carrier_assigned_at AS timestamp, 'outbound_shipment/' || (CAST(a0.outbound_id AS TEXT)) || '/carrier_assigned' AS occurrence_id, 'outbound_shipment' AS source_table, (CAST(a0.outbound_id AS TEXT)) AS source_key FROM outbound_shipment a0  WHERE a0.carrier_assigned_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a1.outbound_id AS TEXT) AS case_id, 'Vehicle assigned to transport' AS activity, a0.assigned_at AS timestamp, 'shipment_vehicle/' || (CAST(a0.shipment_vehicle_id AS TEXT)) || '/transport_assigned' AS occurrence_id, 'shipment_vehicle' AS source_table, (CAST(a0.shipment_vehicle_id AS TEXT)) AS source_key FROM shipment_vehicle a0 JOIN outbound_shipment a1 ON a0.outbound_id=a1.outbound_id WHERE a0.assigned_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a1.outbound_id AS TEXT) AS case_id, 'Vehicle loaded for transport' AS activity, a0.loaded_at AS timestamp, 'shipment_vehicle/' || (CAST(a0.shipment_vehicle_id AS TEXT)) || '/vehicle_loaded' AS occurrence_id, 'shipment_vehicle' AS source_table, (CAST(a0.shipment_vehicle_id AS TEXT)) AS source_key FROM shipment_vehicle a0 JOIN outbound_shipment a1 ON a0.outbound_id=a1.outbound_id WHERE a0.loaded_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a0.outbound_id AS TEXT) AS case_id, 'Outbound shipment departed' AS activity, a0.departed_at AS timestamp, 'outbound_shipment/' || (CAST(a0.outbound_id AS TEXT)) || '/shipment_departed' AS occurrence_id, 'outbound_shipment' AS source_table, (CAST(a0.outbound_id AS TEXT)) AS source_key FROM outbound_shipment a0  WHERE a0.departed_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a0.outbound_id AS TEXT) AS case_id, 'Outbound shipment reached dealer' AS activity, a0.arrived_at AS timestamp, 'outbound_shipment/' || (CAST(a0.outbound_id AS TEXT)) || '/shipment_arrived' AS occurrence_id, 'outbound_shipment' AS source_table, (CAST(a0.outbound_id AS TEXT)) AS source_key FROM outbound_shipment a0  WHERE a0.arrived_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a1.outbound_id AS TEXT) AS case_id, 'Vehicle unloaded at dealer' AS activity, a0.unloaded_at AS timestamp, 'shipment_vehicle/' || (CAST(a0.shipment_vehicle_id AS TEXT)) || '/vehicle_unloaded' AS occurrence_id, 'shipment_vehicle' AS source_table, (CAST(a0.shipment_vehicle_id AS TEXT)) AS source_key FROM shipment_vehicle a0 JOIN outbound_shipment a1 ON a0.outbound_id=a1.outbound_id WHERE a0.unloaded_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a2.outbound_id AS TEXT) AS case_id, 'Dealer accepted vehicle' AS activity, a0.dealer_accepted_at AS timestamp, 'delivery/' || (CAST(a0.delivery_id AS TEXT)) || '/dealer_accepted' AS occurrence_id, 'delivery' AS source_table, (CAST(a0.delivery_id AS TEXT)) AS source_key FROM delivery a0 JOIN shipment_vehicle a1 ON a0.shipment_vehicle_id=a1.shipment_vehicle_id JOIN outbound_shipment a2 ON a1.outbound_id=a2.outbound_id WHERE a0.dealer_accepted_at IS NOT NULL AND (1=1)
+) ORDER BY case_id,timestamp,activity,occurrence_id;

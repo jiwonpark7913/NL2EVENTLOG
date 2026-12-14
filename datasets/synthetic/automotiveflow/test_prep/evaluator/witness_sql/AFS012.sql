@@ -1,0 +1,14 @@
+SELECT a0."outbound_id" AS case_id, 'Outbound shipment created' AS activity, a0."created_at" AS timestamp, 'outbound_shipment' AS source_table, a0."outbound_id" AS source_record_id, 'created_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "outbound_shipment" WHERE (1=1)) a0  WHERE a0."created_at" IS NOT NULL
+UNION ALL
+SELECT a1."outbound_id" AS case_id, 'Vehicle assigned to transport' AS activity, a0."assigned_at" AS timestamp, 'shipment_vehicle' AS source_table, a0."shipment_vehicle_id" AS source_record_id, 'assigned_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "shipment_vehicle" WHERE (1=1)) a0 JOIN "outbound_shipment" a1 ON a0."outbound_id"=a1."outbound_id" WHERE a0."assigned_at" IS NOT NULL
+UNION ALL
+SELECT a1."outbound_id" AS case_id, 'Vehicle loaded for transport' AS activity, a0."loaded_at" AS timestamp, 'shipment_vehicle' AS source_table, a0."shipment_vehicle_id" AS source_record_id, 'loaded_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "shipment_vehicle" WHERE (1=1)) a0 JOIN "outbound_shipment" a1 ON a0."outbound_id"=a1."outbound_id" WHERE a0."loaded_at" IS NOT NULL
+UNION ALL
+SELECT a0."outbound_id" AS case_id, 'Outbound shipment departed' AS activity, a0."departed_at" AS timestamp, 'outbound_shipment' AS source_table, a0."outbound_id" AS source_record_id, 'departed_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "outbound_shipment" WHERE (1=1)) a0  WHERE a0."departed_at" IS NOT NULL
+UNION ALL
+SELECT a0."outbound_id" AS case_id, 'Outbound shipment reached dealer' AS activity, a0."arrived_at" AS timestamp, 'outbound_shipment' AS source_table, a0."outbound_id" AS source_record_id, 'arrived_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "outbound_shipment" WHERE (1=1)) a0  WHERE a0."arrived_at" IS NOT NULL
+UNION ALL
+SELECT a1."outbound_id" AS case_id, 'Vehicle unloaded at dealer' AS activity, a0."unloaded_at" AS timestamp, 'shipment_vehicle' AS source_table, a0."shipment_vehicle_id" AS source_record_id, 'unloaded_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "shipment_vehicle" WHERE (1=1)) a0 JOIN "outbound_shipment" a1 ON a0."outbound_id"=a1."outbound_id" WHERE a0."unloaded_at" IS NOT NULL
+UNION ALL
+SELECT a2."outbound_id" AS case_id, 'Dealer accepted vehicle' AS activity, a0."dealer_accepted_at" AS timestamp, 'delivery' AS source_table, a0."delivery_id" AS source_record_id, 'dealer_accepted_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "delivery" WHERE (1=1)) a0 JOIN "shipment_vehicle" a1 ON a0."shipment_vehicle_id"=a1."shipment_vehicle_id" JOIN "outbound_shipment" a2 ON a1."outbound_id"=a2."outbound_id" WHERE a0."dealer_accepted_at" IS NOT NULL
+ORDER BY case_id, timestamp, activity, source_table, source_record_id, source_timestamp_column;

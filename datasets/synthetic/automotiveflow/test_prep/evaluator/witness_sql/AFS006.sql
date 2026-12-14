@@ -1,0 +1,8 @@
+SELECT a1."run_id" AS case_id, 'Individual job dispatched' AS activity, a0."assigned_at" AS timestamp, 'job_dispatch' AS source_table, json_array(a0."run_id",a0."dispatch_no") AS source_record_id, 'assigned_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "job_dispatch" WHERE (1=1)) a0 JOIN "vehicle_operation" a1 ON a0."run_id"=a1."run_id" WHERE a0."assigned_at" IS NOT NULL
+UNION ALL
+SELECT a1."run_id" AS case_id, 'Individual job paused' AS activity, a0."paused_at" AS timestamp, 'operation_interrupt' AS source_table, a0."interrupt_id" AS source_record_id, 'paused_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "operation_interrupt" WHERE (1=1)) a0 JOIN "vehicle_operation" a1 ON a0."run_id"=a1."run_id" WHERE a0."paused_at" IS NOT NULL
+UNION ALL
+SELECT a1."run_id" AS case_id, 'Individual job resumed' AS activity, a0."resumed_at" AS timestamp, 'operation_interrupt' AS source_table, a0."interrupt_id" AS source_record_id, 'resumed_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "operation_interrupt" WHERE (1=1)) a0 JOIN "vehicle_operation" a1 ON a0."run_id"=a1."run_id" WHERE a0."resumed_at" IS NOT NULL
+UNION ALL
+SELECT a1."run_id" AS case_id, CASE WHEN a0."confirmation_type" = 'U' THEN 'Job completion reported' END AS activity, a0."reported_at" AS timestamp, 'production_confirmation' AS source_table, a0."report_id" AS source_record_id, 'reported_at' AS source_timestamp_column, NULL AS occurrence_key FROM (SELECT * FROM "production_confirmation" WHERE (confirmation_type='U')) a0 JOIN "vehicle_operation" a1 ON a0."run_id"=a1."run_id" WHERE a0."reported_at" IS NOT NULL
+ORDER BY case_id, timestamp, activity, source_table, source_record_id, source_timestamp_column;

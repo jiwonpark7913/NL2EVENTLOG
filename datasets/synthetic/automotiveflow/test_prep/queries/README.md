@@ -6,4 +6,4 @@
 
 Length (whitespace-separated words): 20–73, mean 39.66, median 38.
 
-The current inputs must be paired with the maintainer's private v4.3 registry and v3 Gold. The prior difficulty aggregates remain in Git history; they are not model inputs. Evaluation status and fingerprints are recorded in [release.json](../release.json). Do not give this documentation or private evaluator files to models.
+Pair the current inputs with the [frozen evaluation configuration](../evaluator/official_evaluation_config.json). The prior difficulty aggregates remain in Git history; they are not model inputs. Evaluation status and fingerprints are recorded in [release.json](../release.json). Do not give this documentation or private evaluator files to models.

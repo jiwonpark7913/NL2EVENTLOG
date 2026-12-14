@@ -1,6 +1,6 @@
 # AutomotiveFlow — Reduced-50 / Automotive_vf — test_prep
 
-**Current request release: `test_prep-query-v4.3` (Reduced-50).** Database, dictionary and schema remain unchanged. The v4.3 request registry uses the original v3 Gold occurrences and private Reference SQL. Evaluator qualification is recorded separately in `release.json`; `official_evaluation_ready=false`.
+**Final release `test_prep-query-v4.3` (Reduced-50). Official v6 and v7 Self-Match PASS.** The frozen evaluation pairs the original v3 Gold Definition with v6-compatible Witness Registry v2.
 
 Synthetic automotive manufacturing across sales, procurement, production, quality inspection and delivery. The thesis uses 41 tables, 281 columns and 33,382 rows. The schema has 67 declared FK constraints; the 100-request design covers 60 scenarios (75 EE, 17 EI, 8 IE). The Full 65,493-row release shares the schema but is not the thesis DB.
 
@@ -23,12 +23,19 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 | [query documentation](queries/README.md) | Reference-derived aggregate documentation, not model input |
 | [release.json](release.json) | Snapshot fingerprints and validation |
 | [SHA256SUMS.txt](SHA256SUMS.txt) | Model input hashes |
+| [SHA256SUMS.ALL.txt](SHA256SUMS.ALL.txt) | Full dataset release checksums |
 
-Verify the SQLite snapshot and the other model inputs with `sha256sum --check SHA256SUMS.txt` from this directory. Obtain the matching Reduced-50 evaluator separately from the maintainer.
+Verify model inputs with `sha256sum -c SHA256SUMS.txt` or the full release with `sha256sum -c SHA256SUMS.ALL.txt` from this directory.
 
 ## Gold event logs
 
 The [public Gold release](gold/README.md) contains one three-column CSV per request for all 100 v4.3 requests. The [Gold Release Manifest](gold/gold_release.json) binds the logs to the Reduced-50 database and v4.3 request file. From `gold/`, run `sha256sum -c SHA256SUMS.txt`. Keep Gold outside model inputs, retrieval, and execution contexts.
+
+## Frozen evaluation
+
+The [official configuration](evaluator/official_evaluation_config.json) assigns the original [v3 Gold Definition](evaluator/gold_definition_v3.json) to the scoring reference and the [v2 Witness Manifest](evaluator/gold_manifest.json) to the submitted Witness. The [Reference SQL](evaluator/reference_sql/), [Witness SQL](evaluator/witness_sql/) and [request mapping](evaluator/request_mapping.csv) are evaluator-only assets.
+
+Frozen v6 and v7 each achieved Physical Exact and Joint Exact **100/100**, Physical and Joint Micro/Macro F1 **1.0000**, **TP 523,131**, and **FP/FN 0**. [Validation Report](validation/Validation_Report.md) · [Human Review](validation/Human_Review.html)
 
 ## Historical v3 adjudication inputs
 
@@ -36,7 +43,7 @@ The original v3 input checksums are preserved in the [v3 registration commit](ht
 
 [DD_CHANGES.json](DD_CHANGES.json) records the dictionary edits. [REQUEST_CHANGES.json](REQUEST_CHANGES.json) records the revision history, including the five v3 changes and the v4.3 wording revision. The older RC3.9 reconstructed evaluation snapshot has the same DB and DDL hashes and different dictionary and request hashes.
 
-The [release manifest](release.json) identifies the private evaluator by filename, size, and SHA-256. Obtain that artifact from the maintainer for the original per-request design labels, scenario mappings, extraction rules, Reference SQL, Gold witnesses, and occurrence validation materials.
+The [Self-Match history](validation/Self_Match_History.json) records the original private evaluator archive and the historical v6 qualification results.
 
 The public DD is an optional revision for the reduced snapshot, not proof that it is the exact edition used for every thesis result. Pin the approved DD and verify reduced request/Gold mapping before evaluation. The thesis reports 361 technical checks and scenario/occurrence validation; this reorganization does not rerun them. The archived [Full release](../../../../old/datasets/synthetic/automotiveflow/v1_0_final/) is for historical reproduction only.
 
@@ -69,8 +76,4 @@ The following sections describe the status at the time of each earlier revision,
 
 ## Request wording revision v4.3 (2026-12-14)
 
-The current public request set contains AF001–AF100, including 50 wording revisions relative to v3. The database, DD, schema and common task instruction are unchanged. The private v4.3 evaluation registry retains the 60 v3 reference scenarios and their reference occurrences and SQL. The adjudicated aggregate request classification is EE 75, EI 17, IE 8. Per-request classifications, Gold, witness SQL and scenario mappings are not public model inputs.
-
-Reference and request witness replays were reported as passing. The frozen v6 scorer did not pass original Gold self-match because of its Activity projection requirement (31/100 Physical Exact); the frozen v7 scorer was reported to pass 100/100. v6 is retained for the current experimental comparison and v7 separately for sensitivity analysis. Publication of the request revision does not certify v6 self-match or declare the official evaluation ready.
-
-Use `sha256sum --check SHA256SUMS.txt` to verify the exact inputs before running. Obtain the private v4.3 integration archive from the maintainer separately.
+The final request set contains AF001–AF100, with 50 wording revisions relative to v3. It retains the 60 reference scenarios and an adjudicated classification of 75 EE, 17 EI and 8 IE. Use the frozen evaluator configuration above for official evaluation.

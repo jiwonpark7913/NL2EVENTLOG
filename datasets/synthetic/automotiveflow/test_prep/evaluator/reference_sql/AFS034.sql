@@ -1,0 +1,15 @@
+SELECT case_id, activity, timestamp FROM (
+SELECT CAST(a0.inbound_id AS TEXT) AS case_id, 'Inbound shipment prepared' AS activity, a0.packed_at AS timestamp, 'supplier_shipment/' || (CAST(a0.inbound_id AS TEXT)) || '/inbound_packed' AS occurrence_id, 'supplier_shipment' AS source_table, (CAST(a0.inbound_id AS TEXT)) AS source_key FROM supplier_shipment a0  WHERE a0.packed_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a0.inbound_id AS TEXT) AS case_id, 'Inbound shipment dispatched' AS activity, a0.departed_at AS timestamp, 'supplier_shipment/' || (CAST(a0.inbound_id AS TEXT)) || '/inbound_departed' AS occurrence_id, 'supplier_shipment' AS source_table, (CAST(a0.inbound_id AS TEXT)) AS source_key FROM supplier_shipment a0  WHERE a0.departed_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a0.inbound_id AS TEXT) AS case_id, 'Inbound shipment reached plant' AS activity, a0.arrived_at AS timestamp, 'supplier_shipment/' || (CAST(a0.inbound_id AS TEXT)) || '/inbound_arrived' AS occurrence_id, 'supplier_shipment' AS source_table, (CAST(a0.inbound_id AS TEXT)) AS source_key FROM supplier_shipment a0  WHERE a0.arrived_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a1.inbound_id AS TEXT) AS case_id, 'Inbound line loaded' AS activity, a0.loaded_at AS timestamp, 'supplier_shipment_item/' || (CAST(a0.inbound_line_id AS TEXT)) || '/inbound_line_loaded' AS occurrence_id, 'supplier_shipment_item' AS source_table, (CAST(a0.inbound_line_id AS TEXT)) AS source_key FROM supplier_shipment_item a0 JOIN supplier_shipment a1 ON a0.inbound_id=a1.inbound_id WHERE a0.loaded_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a2.inbound_id AS TEXT) AS case_id, 'Received lot unloaded' AS activity, a0.unloaded_at AS timestamp, 'receipt/' || (CAST(a0.receipt_id AS TEXT)) || '/receipt_unloaded' AS occurrence_id, 'receipt' AS source_table, (CAST(a0.receipt_id AS TEXT)) AS source_key FROM receipt a0 JOIN supplier_shipment_item a1 ON a0.inbound_line_id=a1.inbound_line_id JOIN supplier_shipment a2 ON a1.inbound_id=a2.inbound_id WHERE a0.unloaded_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a2.inbound_id AS TEXT) AS case_id, 'Goods receipt posted' AS activity, a0.posted_at AS timestamp, 'receipt/' || (CAST(a0.receipt_id AS TEXT)) || '/receipt_posted' AS occurrence_id, 'receipt' AS source_table, (CAST(a0.receipt_id AS TEXT)) AS source_key FROM receipt a0 JOIN supplier_shipment_item a1 ON a0.inbound_line_id=a1.inbound_line_id JOIN supplier_shipment a2 ON a1.inbound_id=a2.inbound_id WHERE a0.posted_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a3.inbound_id AS TEXT) AS case_id, 'Received stock put away' AS activity, a0.moved_at AS timestamp, 'material_movement/' || (CAST(a0.movement_id AS TEXT)) || '/movement_putaway' AS occurrence_id, 'material_movement' AS source_table, (CAST(a0.movement_id AS TEXT)) AS source_key FROM material_movement a0 JOIN receipt a1 ON a0.receipt_id=a1.receipt_id JOIN supplier_shipment_item a2 ON a1.inbound_line_id=a2.inbound_line_id JOIN supplier_shipment a3 ON a2.inbound_id=a3.inbound_id WHERE a0.moved_at IS NOT NULL AND (a0.movement_type=311)
+) ORDER BY case_id,timestamp,activity,occurrence_id;

@@ -1,0 +1,9 @@
+SELECT case_id, activity, timestamp FROM (
+SELECT CAST(a0.rework_id AS TEXT) AS case_id, 'Rework authorized' AS activity, a0.authorized_at AS timestamp, 'rework_order/' || (CAST(a0.rework_id AS TEXT)) || '/rework_authorized' AS occurrence_id, 'rework_order' AS source_table, (CAST(a0.rework_id AS TEXT)) AS source_key FROM rework_order a0  WHERE a0.authorized_at IS NOT NULL AND (1=1)
+UNION ALL
+SELECT CAST(a2.rework_id AS TEXT) AS case_id, 'Corrective work started' AS activity, a0.occurred_at AS timestamp, 'rework_job_history/' || (CAST(a0.rework_run_id AS TEXT) || ':' || CAST(a0.entry_no AS TEXT)) || '/rework_started' AS occurrence_id, 'rework_job_history' AS source_table, (CAST(a0.rework_run_id AS TEXT) || ':' || CAST(a0.entry_no AS TEXT)) AS source_key FROM rework_job_history a0 JOIN rework_execution a1 ON a0.rework_run_id=a1.rework_run_id JOIN rework_order a2 ON a1.rework_id=a2.rework_id WHERE a0.occurred_at IS NOT NULL AND (a0.job_code='ST')
+UNION ALL
+SELECT CAST(a2.rework_id AS TEXT) AS case_id, 'Corrective work completed' AS activity, a0.occurred_at AS timestamp, 'rework_job_history/' || (CAST(a0.rework_run_id AS TEXT) || ':' || CAST(a0.entry_no AS TEXT)) || '/rework_finished' AS occurrence_id, 'rework_job_history' AS source_table, (CAST(a0.rework_run_id AS TEXT) || ':' || CAST(a0.entry_no AS TEXT)) AS source_key FROM rework_job_history a0 JOIN rework_execution a1 ON a0.rework_run_id=a1.rework_run_id JOIN rework_order a2 ON a1.rework_id=a2.rework_id WHERE a0.occurred_at IS NOT NULL AND (a0.job_code='CO')
+UNION ALL
+SELECT CAST(a0.rework_id AS TEXT) AS case_id, 'Rework order closed' AS activity, a0.closed_at AS timestamp, 'rework_order/' || (CAST(a0.rework_id AS TEXT)) || '/rework_closed' AS occurrence_id, 'rework_order' AS source_table, (CAST(a0.rework_id AS TEXT)) AS source_key FROM rework_order a0  WHERE a0.closed_at IS NOT NULL AND (1=1)
+) ORDER BY case_id,timestamp,activity,occurrence_id;

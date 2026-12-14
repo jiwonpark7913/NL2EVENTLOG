@@ -110,6 +110,11 @@
     "gold/AF099.csv": "15adeda465613294b22fdc224a3933bc0ef0b19f8690dd56f860b3557b893222",
     "gold/AF100.csv": "1e7c0bb75e9c8c53e94133f26867bbe9da59bedfca682ee536608add81926fe5"
   },
-  "official_evaluation_ready": false,
-  "note": "Gold event logs only. No SQL, witness, source keys, ED definitions, per-request classifications or private scenario mapping. For evaluation only; never supply Gold to extraction models."
+  "official_evaluation_ready": true,
+  "note": "Gold event logs only. No SQL, witness, source keys, ED definitions, per-request classifications or private scenario mapping. For evaluation only; never supply Gold to extraction models.",
+  "official_self_match": {
+    "v6": "PASS",
+    "v7": "PASS"
+  },
+  "official_evaluation_config": "../evaluator/official_evaluation_config.json"
 }
