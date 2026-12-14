@@ -1,6 +1,6 @@
 # AutomotiveFlow — Reduced-50 / Automotive_vf — test_prep
 
-**Current request release: `test_prep-query-v4.3` (Reduced-50).** Database, dictionary and schema remain unchanged. The private v3 Gold occurrences and reference SQL are retained with the updated v4.3 request registry. Evaluator qualification is recorded separately in `release.json`; `official_evaluation_ready=false`.
+**Current request release: `test_prep-query-v4.3` (Reduced-50).** Database, dictionary and schema remain unchanged. The v4.3 request registry uses the original v3 Gold occurrences and private Reference SQL. Evaluator qualification is recorded separately in `release.json`; `official_evaluation_ready=false`.
 
 Synthetic automotive manufacturing across sales, procurement, production, quality inspection and delivery. The thesis uses 41 tables, 281 columns and 33,382 rows. The schema has 67 declared FK constraints; the 100-request design covers 60 scenarios (75 EE, 17 EI, 8 IE). The Full 65,493-row release shares the schema but is not the thesis DB.
 
@@ -18,7 +18,7 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 | [data_dictionary.json](model_facing/data_dictionary.json) | Automotive_vf-mixed-clock-v1 DD, mixed timestamp wording and clarified business meanings |
 | [DATA_DICTIONARY.md](model_facing/DATA_DICTIONARY.md) | Human-readable DD |
 | [schema.sql](model_facing/schema.sql) | Shared RC3.9 schema |
-| [requests.jsonl](queries/requests.jsonl) | Public v4.3 request text; use the matching private v4.3 registry and v3 Gold |
+| [requests.jsonl](queries/requests.jsonl) | Public v4.3 request text; pair with the matching evaluator registry and v3 Gold |
 | [requests.csv](queries/requests.csv) | Same public request registry |
 | [query documentation](queries/README.md) | Reference-derived aggregate documentation, not model input |
 | [release.json](release.json) | Snapshot fingerprints and validation |
@@ -26,13 +26,17 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 
 Verify the SQLite snapshot and the other model inputs with `sha256sum --check SHA256SUMS.txt` from this directory. Obtain the matching Reduced-50 evaluator separately from the maintainer.
 
+## Gold event logs
+
+The [public Gold release](gold/README.md) contains one three-column CSV per request for all 100 v4.3 requests. The [Gold Release Manifest](gold/gold_release.json) binds the logs to the Reduced-50 database and v4.3 request file. From `gold/`, run `sha256sum -c SHA256SUMS.txt`. Keep Gold outside model inputs, retrieval, and execution contexts.
+
 ## Historical v3 adjudication inputs
 
 The original v3 input checksums are preserved in the [v3 registration commit](https://github.com/jiwonpark7913/NL2EVENTLOG/tree/35bf7c088f874ca780c6a9370af4f8ea780ed5d5/datasets/synthetic/automotiveflow/test_prep). That historical registration paired the Reduced-50 SQLite snapshot and `Automotive_vf-mixed-clock-v1` dictionary with the 100 `test_prep-query-gold-v3` requests. The current checksums refer to v4.3. Compare the hashes of the DB, dictionary, and request files supplied to each independent reviewer with this list before joining reviewer results to the evaluator.
 
 [DD_CHANGES.json](DD_CHANGES.json) records the dictionary edits. [REQUEST_CHANGES.json](REQUEST_CHANGES.json) records the revision history, including the five v3 changes and the v4.3 wording revision. The older RC3.9 reconstructed evaluation snapshot has the same DB and DDL hashes and different dictionary and request hashes.
 
-The [release manifest](release.json) identifies the private evaluator by filename, size, and SHA-256. Obtain that artifact from the maintainer for the original per-request design labels, scenario mappings, extraction rules, Reference SQL, Gold witnesses, and event logs.
+The [release manifest](release.json) identifies the private evaluator by filename, size, and SHA-256. Obtain that artifact from the maintainer for the original per-request design labels, scenario mappings, extraction rules, Reference SQL, Gold witnesses, and occurrence validation materials.
 
 The public DD is an optional revision for the reduced snapshot, not proof that it is the exact edition used for every thesis result. Pin the approved DD and verify reduced request/Gold mapping before evaluation. The thesis reports 361 technical checks and scenario/occurrence validation; this reorganization does not rerun them. The archived [Full release](../../../../old/datasets/synthetic/automotiveflow/v1_0_final/) is for historical reproduction only.
 
