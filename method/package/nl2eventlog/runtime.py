@@ -23,7 +23,7 @@ from nl2eventlog.step3_execute.execute_interpretation import complete_interpreta
 from nl2eventlog.common.llm_usage import chat_settings
 from nl2eventlog.native_policy import require_native_only
 
-METHOD_VERSION = '1.2.4'
+METHOD_VERSION = '1.2.5.dev9'
 ROOT = Path(__file__).resolve().parent
 HAIKU = SETTINGS['default_model']
 

@@ -34,7 +34,7 @@ These are simulated operational snapshots. The [dataset catalog and ERDs](datase
 
 ## Quick start
 
-**Native 1.2.4** is the active release. See [installation and provider setup](method/package/README.md), [execution contract](method/package/EXECUTION_SPEC.md), and [freeze manifest](method/package/freeze.json).
+**Native 1.2.5.dev9** is the frozen method for the final paper experiments. See the [method freeze](FINAL_NATIVE_METHOD_FREEZE.md) and [installation and provider setup](method/package/README.md).
 
 ```bash
 git clone https://github.com/jiwonpark7913/NL2EVENTLOG.git

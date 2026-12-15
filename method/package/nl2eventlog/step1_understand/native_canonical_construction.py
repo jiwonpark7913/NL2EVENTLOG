@@ -10,7 +10,7 @@ from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.graph_identifiers import content_hash
 from nl2eventlog.common.event_clock import documented_represented_clock
 from nl2eventlog.step1_understand.canonical_event_ownership import (
-    NOMINAL_ACTION, _canonical_definition, _documented_label, _read_memberships, _recorded_qualifiers,
+    NOMINAL_ACTION, _canonical_definition, _read_memberships, _recorded_qualifiers,
 )
 from nl2eventlog.step1_understand.occurrence_uniqueness import (
     documented_clock_scope, include_scalar_clock_domains, occurrence_domains, structural_pairs, summarize_sources,
@@ -69,31 +69,15 @@ def _value_authority(item, column):
             if candidate['meaning'].casefold().strip()==item['value_meaning'].casefold().strip()]
 
 
-def _integrated_label(clock, carrier, item, original):
-    """PURPOSE: Combine the role of the clock and an evidenced activity code.
-    INPUT: Public clock and carrier DD, resolved carrier value and any native sibling. OUTPUT: Meaning or None.
+def _integrated_label(item, original):
+    """PURPOSE: Carry an interpreted activity name into an equivalent canonical source partition.
+    INPUT: Value/clock receipt and any already interpreted native sibling. OUTPUT: Existing name or None.
     """
-    clock_text = clock.get('definition','')
-    carrier_text = carrier.get('definition','')
-    meaning = item['value_meaning']
-    if _CONTEXT.search(carrier_text):
-        return None
-    # A separate recorded posting/submission is an action on the artifact described by the code.
-    if re.search(r'\b(?:posting|submission)\b',clock_text,re.I):
-        artifact = re.search(r'\b(report|message|request|document)\b', carrier_text,re.I)
-        action = re.search(r'\b(posting|submission)\b',clock_text,re.I)
-        if artifact and re.search(r'\b'+artifact[0]+r'\b', meaning,re.I):
-            subject = re.split(r'\bwith\b',meaning,maxsplit=1,flags=re.I)[0].strip()
-            return subject[:1].upper()+subject[1:]+' '+NOMINAL_ACTION[action[0].casefold()]
-    explicit = _documented_label(clock_text, meaning)
-    if explicit:
-        return explicit
-    # Use independently interpreted code-to-clock bindings. A rejected or untimed pair is never a newer meaning.
-    if original and original.get('activity_semantics',{}).get('method') in {
-        'documented_carrier_clock','evidence_grounded_llm','evidence_grounded_llm_row',
-        'canonical-source-ownership-v1',POLICY,
-    }:
+    if original and original.get('activity_semantics', {}).get('occurrence_status') == 'supported':
         label = original['activity_label']
+        return label if not activity_label_issue(label) else None
+    if item.get('status') == 'supported' and item.get('reason') == 'cited_value_timestamp_relationship':
+        label = item.get('label')
         return label if not activity_label_issue(label) else None
     if item.get('reason') in {'documented_carrier_clock','documented_code_and_clock'}:
         label = item.get('label')
@@ -140,7 +124,7 @@ def _partitions(connection, domain, sources, broad, group, graph, docs):
             citations = _value_authority(item,doc) or evidence.get('citations')
             if not citations:
                 break
-            label = _integrated_label(clock_doc,doc,item,original)
+            label = _integrated_label(item,original)
             if not label:
                 break
             bundles = _recorded_qualifiers(connection,group,item,clock) or [((),label)]
@@ -226,7 +210,7 @@ def _recover_documented_occurrence(native, unit, key, document, *, peer_refs=())
     """
     label = _clock_label(document)
     existing = next((b for b in native if b['alpha']['kind']=='column' and not b.get('documented_source_conditions')),None)
-    if not label or not key:
+    if not label or not key or (existing and existing.get('requires_semantic_interpretation')):
         return None
     current = deepcopy(existing or {})
     review = current.get('occurrence_review') or {}
@@ -331,7 +315,15 @@ def construct_native(database, bindings, timestamps, table_keys, key_profiles, d
                 ancestors=[legacy['id'] for legacy,prior in zip(group,originals,strict=True) if sources & prior]
                 siblings=[legacy for legacy,prior in zip(group,originals,strict=True) if prior==sources]
                 ed['alternative_labels']=sorted({*ed['alternative_labels'],*(s['activity_label'] for s in siblings)})
-                if original := next((e for e in siblings if e['activity_label']==ed['activity_label']),None):
+                active_clock_condition = {'kind': 'not_null', 'column': clock}
+                qualifiers = [term for term in ed.get('documented_source_conditions', ())
+                              if term != active_clock_condition]
+                if original := next((e for e in siblings if e['source_kind'] == ed['source_kind']
+                                     and e.get('activity_column') == ed.get('activity_column')
+                                     and list(map(carrier_key, e['raw_values'])) ==
+                                     list(map(carrier_key, ed['raw_values']))
+                                     and [term for term in e.get('documented_source_conditions', ())
+                                          if term != active_clock_condition] == qualifiers), None):
                     ed['id']=original['id']
                 by_id[ed['id']]=_native_variant(by_id[broad[0]['id']],ed,ancestors)
                 by_id[ed['id']]['canonical_equivalent_source_ids']=sorted(row['id'] for row in siblings)

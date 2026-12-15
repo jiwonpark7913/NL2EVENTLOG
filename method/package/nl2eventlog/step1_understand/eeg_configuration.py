@@ -102,7 +102,7 @@ class DbuConfig:
         """
         values = asdict(self)
         values["eeg_contract_version"] = "step1-four-stage-v1"
-        values["construction_revision"] = "step1-batch-canonical-naming-v1"
+        values["construction_revision"] = "step1-source-evidence-semantic-review-v1"
         from nl2eventlog.step1_understand.native_canonical_construction import SEMANTIC_VERSION
         values["semantic_policy_version"] = SEMANTIC_VERSION
         from nl2eventlog.step1_understand.carrier_event_families import POLICY_VERSION

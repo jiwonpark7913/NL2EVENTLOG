@@ -10,11 +10,10 @@ from jsonschema import Draft202012Validator
 from nl2eventlog.common.llm_usage import chat_settings
 from nl2eventlog.common.prompt_loader import load_prompt
 from nl2eventlog.common.schema_metadata import stable_id
-from nl2eventlog.step1_understand.carrier_timestamp_binding import documented_phase, endpoint_label
 from nl2eventlog.step1_understand.resolve_activity_meanings import activity_label_issue
 from nl2eventlog.step1_understand.evidence_spans import evidence_spans, resolve_spans
 
-VERSION = "carrier-identification-v5-scoped-authority"
+VERSION = "carrier-identification-v6-scoped-evidence"
 BATCH_SIZE = 20
 
 
@@ -111,13 +110,15 @@ def _review(task, candidates, evidence, context, llm, model, cache, audits):
             presented["column_evidence_ids"] = source_handles.get(candidate["id"], [])
         if "clock_evidence_id" in presented:
             presented["clock_evidence_ids"] = source_handles[presented.pop("clock_evidence_id")]
+            presented["value_evidence_ids"] = [
+                span for ref in candidate["value_evidence_ids"] for span in source_handles.get(ref, [])]
         wire_candidates.append(presented)
     payload = {"task": task, "context": context, "candidates": wire_candidates,
                "evidence": {key: span["quote"] for key, span in spans.items()}}
     fields = {"id": _STRING,
               "decision": {"type": "string", "enum": _TASKS[task]},
               "evidence_ids": {"type": "array", "items": _STRING}}
-    if task == "carrier_value_semantics":
+    if task in {"carrier_value_semantics", "carrier_value_timestamp_relationship"}:
         fields.update(label=_STRING, reason=_STRING)
     choice = _record(fields)
     schema = _record({"decisions": {"type": "array", "items": choice}})
@@ -148,6 +149,8 @@ def _review(task, candidates, evidence, context, llm, model, cache, audits):
         submitted = value["decisions"]
         # Saved literal-only responses remain revalidatable against their previous proof.
         local_choice = dict(choice, required=[key for key in choice["required"] if key != "reason"])
+        if task == "carrier_value_timestamp_relationship":
+            local_choice = choice
         validator = Draft202012Validator(local_choice)
         counts = {}
         for item in submitted:
@@ -200,16 +203,19 @@ def identify_carriers(table, evaluations, profiles, columns, table_doc, clocks, 
             continue
         column = columns.get((table.name, item["column"]), {})
         text = column.get("definition", "")
-        if not text or set(item["rejection_reasons"]) & {"documented_not_activity",
-                "identifier_key_without_activity_code_evidence"}:
+        if not text or "identifier_key_without_activity_code_evidence" in item["rejection_reasons"]:
             continue
         evidence[item["column_id"]] = text
         candidates.append({"id": item["column_id"], "column": item["column"],
                            "distinct_count": item["distinct_count"],
-                           "sample": [r["value"] for r in profiles[item["column"]]["frequent_values"][:5]],
+                           "sample": profiles[item["column"]]["frequent_values"][:5],
+                           "storage_types": profiles[item["column"]]["storage_types"],
+                           "declared_type": next(c.declared_type for c in table.columns if c.name == item["column"]),
                            "evidence_ids": [item["column_id"], *([table_ref] if table_text else [])]})
     decisions = _review("event_encoding_identification", candidates, evidence, {
-        "table": table.name, "timestamp_descriptions": clocks}, llm, model, cache, audits)
+        "table": table.name, "table_description": table_text, "timestamp_descriptions": clocks,
+        "primary_key": table.primary_key, "foreign_keys": table.foreign_keys,
+        "unique_keys": table.unique_keys}, llm, model, cache, audits)
     for item in evaluations:
         choice = decisions.get(item["column_id"])
         if not choice:
@@ -268,10 +274,11 @@ def interpret_values(table, column_doc, resolutions, *, llm, model, cache, audit
                                            "source_evidence_id": c["evidence_id"]} for c in citations)
 
 
-def interpret_relationships(table, column, pending, *, llm, model, cache, audits):
+def interpret_relationships(table, column, pending, *, llm, model, cache, audits,
+                            table_doc=None, carrier_doc=None, source=None):
     """PURPOSE: Interpret unresolved value/clock links with separate clock and value evidence.
-    INPUT: Physical candidate pairs with supported values and clocks and their public evidence.
-    OUTPUT: Verified per-pair meanings or exclusions; independently known clock roles stay fixed.
+    INPUT: Typed selector/clock pairs with observed support, original DD and optional physical schema.
+    OUTPUT: Updates each reviewed pair with the cited disposition and the model's activity name.
     """
     for offset in range(0, len(pending), BATCH_SIZE):
         group = pending[offset:offset + BATCH_SIZE]
@@ -283,25 +290,40 @@ def interpret_relationships(table, column, pending, *, llm, model, cache, audits
             clock_ref = row["clock"]["id"]
             evidence.update(value_evidence)
             evidence[clock_ref] = row["clock"]["definition"]
+            context_refs = []
+            for document in (table_doc, carrier_doc):
+                if document and document.get("id") and document.get("definition"):
+                    evidence[document["id"]] = document["definition"]
+                    context_refs.append(document["id"])
             candidates.append({"id": identifier, "raw_value": row["value"], "value_meaning": row["resolution"]["code_meaning"],
                                "timestamp_columns": row["unit"]["columns"], "clock_role": row["unit"]["semantic_role"],
-                               "clock_evidence_id": clock_ref, "evidence_ids": [clock_ref, *value_evidence]})
+                               "timestamp_format": row["unit"].get("detected_format"),
+                               "observation": row.get("observation", {}),
+                               "value_evidence_ids": list(value_evidence),
+                               "clock_evidence_id": clock_ref,
+                               "evidence_ids": list(dict.fromkeys([clock_ref, *value_evidence, *context_refs]))})
         results = _review("carrier_value_timestamp_relationship", candidates, evidence, {
-            "table": table, "carrier_column": column}, llm, model, cache, audits)
+            "table": table, "carrier_column": column,
+            "code_lifecycle": (carrier_doc or {}).get("code_lifecycle", {}),
+            "primary_key": source.primary_key if source else [],
+            "foreign_keys": source.foreign_keys if source else []}, llm, model, cache, audits)
+        by_id = {candidate["id"]: candidate for candidate in candidates}
         for identifier, row in group:
             if llm is not None:
                 row["relationship"]["review_attempted"] = True
             decision = results.get(identifier)
             if not decision:
                 continue
-            clock_cited = {c["evidence_id"] == row["clock"]["id"] for c in decision["citations"]}
-            if clock_cited != {True, False}:
+            cited = {c["evidence_id"] for c in decision["citations"]}
+            if (row["clock"]["id"] not in cited or not cited.intersection(by_id[identifier]["value_evidence_ids"])
+                    or not decision["reason"].strip()):
                 continue
             relationship = row["relationship"]
             if decision["decision"] == "unrelated":
                 relationship.update(status="excluded", reason="cited_clock_not_for_value")
             if decision["decision"] == "actual":
-                phase = documented_phase(row["unit"], row["clock"]["definition"])
+                label = decision["label"].strip()
+                if activity_label_issue(label, identifier_values=[row["value"]]):
+                    continue
                 relationship.update(status="supported", reason="cited_value_timestamp_relationship",
-                                    phase=phase, label=endpoint_label(row["resolution"]["code_meaning"], phase),
-                                    citations=decision["citations"])
+                                    label=label, citations=decision["citations"])

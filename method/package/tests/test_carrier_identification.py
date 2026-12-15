@@ -213,8 +213,8 @@ def test_documented_prose_maps_elliptical_values_and_retained_transition():
     table={'row_grain':'One retained lifecycle transaction per order. The snapshot contains observed milestones.'}
     alpha={'kind':'value','column':'status','value':'CANCEL'}
     relation=carrier_clock_relationship(unit,clock,transition,alpha,meaning,{'support_count':1},table=table)
-    assert relation['reason']=='documented_transition_journal_clock'
-    assert occurrence_evidence({'alpha':alpha,'carrier_clock_relationship':relation},unit,table,transition)['status']=='supported'
+    assert relation['status']=='unresolved'
+    assert occurrence_evidence({'alpha':alpha,'carrier_clock_relationship':relation},unit,table,transition)['status']=='unresolved'
     current_state={'row_grain':'One snapshot of the current state per order.'}
     relation=carrier_clock_relationship(unit,clock,transition,alpha,meaning,{'support_count':1},table=current_state)
     assert relation['status']=='unresolved'

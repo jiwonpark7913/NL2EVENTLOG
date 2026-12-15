@@ -95,7 +95,26 @@ def test_fresh_graph_does_not_materialize_hedged_milestone(tmp_path):
     from nl2eventlog.step1_understand.project_runtime_evidence_graph import to_runtime_graph
     with pytest.raises(RuntimeError, match='did not complete any LLM requests'):
         prepare_eeg(db,dd,build_client=ExampleClient(),config=config,cache=tmp_path/'cache')
-    graph = to_runtime_graph(build_evidence_graph(db, dd, config, ExampleClient()), db)
+    class PermitClient(ExampleClient):
+        """Replay a qualified clock interpretation from the original source descriptions."""
+        def create(self, **request):
+            """PURPOSE: Exercise selective quoting. INPUT: Semantic request. OUTPUT: Fixture completion."""
+            from types import SimpleNamespace
+            import json
+            if request['response_format']['json_schema']['name'] != 'column_activity_semantics':
+                return super().create(**request)
+            packet = json.loads(request['messages'][-1]['content'].split('\n', 1)[1].rsplit('\n', 1)[0])
+            column = packet['timestamp_unit']['columns'][0]
+            quote = ('Time when the permit was issued.' if column == 'approved_at'
+                     else 'the permit may have been authorized')
+            decision = dict(status='supported', activity_name='Permit issued', occurrence='supported',
+                            time_role='business_occurrence', reason='The clock claims an occurrence.',
+                            citations=[{'evidence_id': f'C:permits.{column}', 'quote': quote}])
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+                content=json.dumps(decision)))], usage=None)
+
+    live_config = DbuConfig(repair=False, semantic_signatures=False)
+    graph = to_runtime_graph(build_evidence_graph(db, dd, live_config, PermitClient()), db)
     active = {tuple(ed['timestamp_columns']) for ed in graph['event_definitions']
               if ed['extraction_status']=='executable'}
     assert active == {('approved_at',)}

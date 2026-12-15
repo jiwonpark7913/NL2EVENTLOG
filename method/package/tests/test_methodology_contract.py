@@ -37,6 +37,19 @@ class ContractClient(ExampleClient):
         INPUT: SDK request using the public role schemas. OUTPUT: SDK-shaped response, without a network call.
         """
         role = kwargs['response_format']['json_schema']['name']
+        if role == 'column_activity_semantics':
+            body = kwargs['messages'][-1]['content']
+            packet = json.loads(body.split('\n', 1)[1].rsplit('\n', 1)[0])
+            column = packet['timestamp_unit']['columns'][0]
+            ref = f'C:work.{column}'
+            quote = next(item['text'] for item in packet['evidence'] if item['id'] == ref)
+            decision = dict(status='supported', activity_name={
+                'started_at': 'Job started', 'finished_at': 'Job completed'}[column],
+                occurrence='supported', time_role='business_occurrence',
+                reason='The clock describes when this phase of the job occurred.',
+                citations=[{'evidence_id': ref, 'quote': quote}])
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+                content=json.dumps(decision)))], usage=None)
         if role != 'carrier_evidence':
             return super().create(**kwargs)
         self.roles.append(role)
@@ -72,7 +85,7 @@ def typed_work(tmp_path):
                                  'code_meanings': {'1': 'inspection', '1.0': 'calibration'}},
                     'started_at': {'description': 'Actual job start time.'},
                     'finished_at': {'description': 'Actual job completion time.'}}}}))
-    config = DbuConfig(repair=False, semantic_signatures=False, activity_semantic_review_budget=0)
+    config = DbuConfig(repair=False, semantic_signatures=False)
     eeg = prepare_eeg(database, dictionary, build_client=ContractClient(), config=config, cache=tmp_path/'cache')
     return database, eeg
 

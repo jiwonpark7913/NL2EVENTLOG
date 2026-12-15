@@ -46,38 +46,13 @@ def _activity_provenance(table: str, alpha: dict[str, Any], unit: dict[str, Any]
 
 def _activity_name_from_timestamp(unit: dict[str, Any],
                                   dd_column: dict[str, Any] | None = None) -> str:
-    """PURPOSE: Reuse an explicit dictionary activity phrase, otherwise retain a readable column hypothesis.
+    """PURPOSE: Read a structured activity label or create a display hypothesis from the physical field.
     INPUT: Timestamp unit and temporal name tokens.
     OUTPUT: Title-cased residual name, falling back to the physical field.
     """
     documented = str((dd_column or {}).get("event_activity", "")).strip()
     if documented:
         return documented
-    definition = str((dd_column or {}).get("definition", ""))
-    from nl2eventlog.step1_understand.detect_and_normalize_timestamps import documented_milestone_label
-    if milestone := documented_milestone_label(definition):
-        return milestone
-    explicit_label = re.search(r"\bActual ([A-Z][A-Za-z ]{1,60}?) occurrence time\b", definition)
-    if explicit_label:
-        return explicit_label.group(1).strip()
-    after_time=re.search(r'\bactual (?:UTC )?(?:occurrence )?time (?:of|for) ([^.;]+)',definition,re.I)
-    if after_time:
-        phrase=after_time.group(1).strip()
-        if len(phrase.split())<=8:return phrase
-    semantic_label=re.search(r'\bactual\s+([A-Za-z][A-Za-z -]{1,65}?)\s+(?:occurrence\s+)?time\b',definition,re.I)
-    if semantic_label:
-        suffix=definition[semantic_label.end():]
-        scoped=re.match(r'\s+in\s+([A-Za-z_][A-Za-z0-9_]*)',suffix,re.I)
-        if not scoped or scoped.group(1).casefold()==str((dd_column or {}).get('table','')).casefold():
-            phrase=re.sub(r'\bUTC\b','',semantic_label.group(1),flags=re.I).strip()
-            if not re.fullmatch(r'(?:event|activity|occurrence|recorded|system)',phrase,re.I):return phrase.title()
-    phase = re.match(r"^actual (start|close|end|completion) of (?:the )?([^.;]+)", definition, re.I)
-    created = re.match(r"^time (?:when )?the ([\w -]+) was (created|received)\.?$", definition, re.I)
-    if phase:
-        verb = {"start":"started","close":"closed","end":"ended","completion":"completed"}[phase[1].casefold()]
-        return f"{phase[2].capitalize()} {verb}"
-    if created:
-        return f"{created[1].capitalize()} {created[2].lower()}"
     if unit.get("json_path"):
         source = unit["json_path"].rsplit(".", 1)[-1]
     else:
@@ -242,9 +217,9 @@ def represented_carrier(table, column, document, profile, units, clocks):
 def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, Any], dd: dict[str, Any],
                        timestamps: list[dict[str, Any]], classifications: dict[str, dict[str, Any]],
                        config: DbuConfig, *, llm=None, cache=None, audits=None, source_proved_carriers=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """PURPOSE: Discover row carriers and create row/column bindings according to §4.5.
-    INPUT: DB schema/profiles/DD, timestamps, initial table states and thresholds.
-    OUTPUT: Bindings plus C1–C4 activity decision traces.
+    """PURPOSE: Discover bounded row carriers and prepare physical row and column candidates.
+    INPUT: Read-only DB, schema/profiles/DD, timestamp units, table states and review limits.
+    OUTPUT: Bindings with original evidence and observations, plus C1–C4 selection traces.
     """
     indexes = dictionary_indexes(dd)
     ts_by_id = {item["ts_id"]: item for item in timestamps}
@@ -398,7 +373,7 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                         if clocks:
                             candidates.append({"value": value, "clocks": clocks})
                     physical_carriers[column] = candidates
-                    if indexes["columns"].get((table_name, column), {}).get("definition"):
+                    if candidates and indexes["columns"].get((table_name, column), {}).get("definition"):
                         item["plausible_carrier"] = True
             identify_carriers(table, evaluations, profiles[table_name]["columns"], indexes["columns"],
                               table_doc, [doc["definition"] for doc in clock_docs.values() if doc.get("definition")],
@@ -428,19 +403,17 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                 for ts_id in state["ts_ids"]:
                     unit = ts_by_id[ts_id]
                     dd_column = indexes["columns"].get((table_name, unit["columns"][0]), {})
-                    if (not occurrence_time_policy(unit)["eligible"]
-                            and not dd_column.get("event_activity")
-                            and documented_represented_clock(dd_column.get("definition", ""))):
-                        continue
                     name = _activity_name_from_timestamp(unit, dd_column)
                     alpha = {"kind": "column", "column": None, "value": None, "name": name}
                     bindings.append({"id": event_definition_id(table_name, alpha, ts_id),
                                      "table": table_name, "alpha": alpha, "ts_id": ts_id,
                                      "interpretation_status": (
-                                         "supported" if (dd_column.get("event_activity") or
-                                             occurrence_time_policy(unit)["eligible"]
-                                             and unit.get("confidence_basis") == "explicit_dictionary")
-                                         and unit.get("role_status") == "supported" else "unresolved"),
+                                         "supported" if dd_column.get("event_activity")
+                                         and occurrence_time_policy(unit)["eligible"] else "unresolved"),
+                                     "requires_semantic_interpretation": not bool(dd_column.get("event_activity")),
+                                     "candidate_observations": [
+                                         {"column": column, **profiles[table_name]["columns"][column]}
+                                         for column in unit["columns"]],
                                      **({'documented_column_clock': dd_column.get("id")}
                                          if unit.get("confidence_basis") == "explicit_dictionary" else {}),
                                      **_activity_provenance(
@@ -486,9 +459,11 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                                     and clock_doc.get("definition") and clock_doc.get("id")
                                     and (statistic["support_count"] or not statistic["population_count"])):
                                 pending.append((identifier, {"value": value, "resolution": resolution,
-                                    "unit": scoped, "clock": clock_doc, "relationship": relationship}))
+                                    "unit": scoped, "clock": clock_doc, "relationship": relationship,
+                                    "observation": statistic}))
                     interpret_relationships(table_name, column, pending, llm=llm, model=config.model,
-                                            cache=cache, audits=audits)
+                                            cache=cache, audits=audits, table_doc=table_doc,
+                                            carrier_doc=dd_column, source=table)
                     for resolution, (identifier, alpha, unit, statistic, relationship, probe) in pairs:
                         value = alpha["value"]
                         matrix.append({"table": table_name, "carrier": column, "value": value,
@@ -534,6 +509,7 @@ def extract_activities(db_path: Path, tables: list[Table], profiles: dict[str, A
                             }
                         if provisional:
                             binding["discovery_only"] = True
+                        binding["candidate_observations"] = [statistic]
                         if relationship.get("review_attempted"):
                             binding["pair_review_attempted"] = True
                         bindings.append(binding)

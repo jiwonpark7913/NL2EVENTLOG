@@ -127,8 +127,7 @@ def _semantic_presentation(binding, history, decision, source_name, source_defin
     existing_verified = (signature.get('naming_status')=='resolved' or
                          (semantics.get('status')=='supported' and semantics.get('occurrence_status')=='supported'))
     current = next((x for x in (binding.get('activity_label'), binding.get('activity'), alpha.get('name'))
-                    if _usable(x, identifiers, existing_verified=existing_verified) and name_key(x) not in rejected
-                    and (not phase or activity_stage(x) in {None, phase})), None)
+                    if _usable(x, identifiers, existing_verified=existing_verified) and name_key(x) not in rejected), None)
     name = current.strip() if current else None
     method = EXISTING_NAME_PRESERVED if name else DETERMINISTIC_FALLBACK
     if not name:

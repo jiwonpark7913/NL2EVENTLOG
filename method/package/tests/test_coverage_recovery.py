@@ -107,17 +107,15 @@ def test_missing_reverse_child_distinguished_from_forward_fk_loss():
             direct['null_reference_rows']) == (1, 0, 1)
 
 
-def test_nominal_milestone_preserves_explicit_actual_label():
-    """PURPOSE: Preserve the established label and recognize new nominal lifecycle wording.
-    INPUT: Timestamp descriptions using explicit actual or noun-first wording. OUTPUT: Names and eligibility.
+def test_nominal_milestone_keeps_the_physical_candidate_name():
+    """PURPOSE: Keep a clock's provisional name independent of DD phrasing.
+    INPUT: Semantically interpretable milestone descriptions. OUTPUT: Stable physical hypothesis and clock hints.
     """
     from nl2eventlog.step1_understand.interpret_event_definitions import _activity_name_from_timestamp
 
     unit = {'columns': ['clock']}
-    doc = {'definition': 'Actual warranty work completion time.'}
-    assert _activity_name_from_timestamp(unit, doc) == 'Warranty Work Completion'
-    for text, label in {'Task issuance time.': 'Task issuance',
-                        'Creation of the transfer instruction.': 'Transfer instruction creation'}.items():
+    for text in ('Actual warranty work completion time.', 'Task issuance time.',
+                 'Creation of the transfer instruction.'):
         doc = {'definition': text}
         assert timestamp_semantic_role('jobs', ['clock'], doc)['semantic_role'] == 'business_occurrence'
-        assert _activity_name_from_timestamp(unit, doc) == label
+        assert _activity_name_from_timestamp(unit, doc) == 'Clock'

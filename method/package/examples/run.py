@@ -52,6 +52,19 @@ class ExampleClient:
             reply = {'pair_decisions': []}
         elif role == 'entity_type_naming_review':
             reply = {'names': [], 'representation_names': []}
+        elif role == 'column_activity_semantics':
+            fixture_clocks = {
+                'C:depots.commissioned_at': 'Depot commissioned',
+                'C:transfers.dispatched_at': 'Dispatched',
+                'C:transfers.received_at': 'Received',
+            }
+            source = next((item for item in payload['evidence'] if item['id'] in fixture_clocks
+                           and item['id'] == f"C:{payload['table']}.{payload['timestamp_unit']['columns'][0]}"), None)
+            reply = (dict(status='supported', activity_name=fixture_clocks[source['id']], occurrence='supported',
+                          time_role='business_occurrence', reason='The source defines the moment of the action.',
+                          citations=[{'evidence_id': source['id'], 'quote': source['text']}]) if source else
+                     dict(status='unresolved', activity_name=None, occurrence='unresolved', time_role='unknown',
+                          reason='Outside this fixture’s annotated clock scope.', citations=[]))
         elif role == 'entity_event_review':
             definitions = payload['definitions']
             reply = dict(reviewed=[d['id'] for d in definitions], duplicates=[],

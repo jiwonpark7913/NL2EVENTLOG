@@ -113,8 +113,11 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
                      for table, entries in uncertainties.items()}
     # Ordinary single-definition occurrences have a single semantic owner. The patch review handles
     # unresolved choices between definitions, where the normal per-definition review cannot edit the set.
-    competing_tables = {table for table, group in patch_targets.items()
-                        if len(group) > 1 or any(local_events[u['id']].get('conflict_group') for u in group)}
+    competing_tables = {
+        table for table, group in patch_targets.items()
+        if any(local_events[u['id']].get('conflict_group') for u in group)
+        or sum(not local_events[u['id']].get('requires_semantic_interpretation') for u in group) > 1
+    }
     review_database_digest = (database_content_digest(Path(db_path)) if competing_tables and config.repair else None)
     repair_started = time.perf_counter()
     if config.repair and llm is not None:
@@ -211,6 +214,9 @@ def build_evidence_graph(db_path: Path, dd_path: Path, config: DbuConfig | None 
     original_bindings = [*bindings, *unresolved_candidates]
     bindings, canonical_receipt = measured('canonical_occurrence_construction', construct_native,
         Path(db_path), bindings, timestamps, table_keys, key_profiles, dd, matrix)
+    for binding in [*bindings, *original_bindings]:
+        binding.pop('requires_semantic_interpretation', None)
+        binding.pop('candidate_observations', None)
     naming = None
     if config.canonical_naming:
         from nl2eventlog.step1_understand.canonical_activity_naming import review_canonical_names

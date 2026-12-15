@@ -39,8 +39,20 @@ def test_documented_applicability_reaches_sql_and_preserves_broad_path(tmp_path)
                             'assessed_at': {'description': 'Actual permit assessment time.'},
                         }},
     }))
-    config = DbuConfig(repair=False, semantic_signatures=False, activity_semantic_review_budget=0)
-    eeg = prepare_eeg(database, dictionary, config=config, cache=tmp_path/'cache', build_client=ExampleClient())
+    class AssessmentClient(ExampleClient):
+        """Provide the independently authored assessment clock judgment."""
+        def create(self, **request):
+            """PURPOSE: Cite the assessment clock. INPUT: Existing semantic request. OUTPUT: Fixture completion."""
+            from types import SimpleNamespace
+            if request['response_format']['json_schema']['name'] != 'column_activity_semantics':
+                return super().create(**request)
+            reply = dict(status='supported', activity_name='Permit assessed', occurrence='supported',
+                         time_role='business_occurrence', reason='This clock times the assessment itself.',
+                         citations=[{'evidence_id': 'C:assessments.assessed_at',
+                                     'quote': 'Actual permit assessment time.'}])
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(reply)))])
+    config = DbuConfig(repair=False, semantic_signatures=False)
+    eeg = prepare_eeg(database, dictionary, config=config, cache=tmp_path/'cache', build_client=AssessmentClient())
     permit = next(et['id'] for et in eeg.graph['entity_types']
                   if any(m['table']=='permits' for m in (et.get('population') or {}).get('maps', [])))
     definition = next(ed['id'] for ed in eeg.graph['event_definitions']

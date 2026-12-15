@@ -1,4 +1,4 @@
-# NL2EventLog 1.2.4 execution specification
+# NL2EventLog 1.2.3 execution specification
 
 The source release uses B for EEG Construction, S0(V3) for Process Interpretation, and the approved Partial Execution policy. The runtime accepts public database, dictionary and request inputs. It binds one Case and validated attribution paths, then compiles and validates read-only SQL on one SQLite snapshot. The [release manifest](freeze.json) pins the runtime and its predecessor.
 
@@ -18,10 +18,6 @@ The execution receipt records `source_value_cases`, `comparison_key_cases`, `wal
 SQLite checks physical key uniqueness and evaluates attribution joins with the existing column affinity and collation. Key comparison preserves storage type and value. Current ESpecs retain INTEGER and TEXT in the same JSON array format. REAL values that need lossless representation and BLOBs use reversible typed JSON components. Predecessor scalar and legacy text encodings remain readable. Physical occurrence discriminators retain their existing meaning.
 
 The live attribution probe reports a verified data issue when one is observed. A probe stopped by the existing row or SQLite VM step limit records the exhausted resource and leaves that check unverified. A budget-only stop has terminal reason `validation_budget_exhausted`. A required check must complete before a log from that selection can be accepted.
-
-## Native recovery
-
-Native execution can revise the PI using EEG evidence and publish a validated subset under Partial Execution. A terminal Native failure ends the request with diagnostics. The runtime rejects enabled legacy Direct fallback options and unknown Native recovery routes.
 
 ## Partial Execution
 

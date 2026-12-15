@@ -17,7 +17,7 @@ from nl2eventlog.step1_understand.canonical_naming_evidence import (
 )
 from nl2eventlog.step1_understand.canonical_naming_fallback import (
     DETERMINISTIC_FALLBACK, EXISTING_NAME_PRESERVED, LLM_VALIDATED, RESOLVED, SEMANTIC_UNRESOLVED,
-    activity_stage as _stage, fallback_name,
+    fallback_name,
 )
 from nl2eventlog.step1_understand.resolve_activity_meanings import activity_label_issue
 
@@ -132,19 +132,15 @@ def _check(entry, card):
     if entry['status']!='resolved':
         return None
     name, definition = entry['canonical_name'].strip(), entry['business_definition'].strip()
-    phase, accepted_phase = _stage(card['current_name']), _stage(name)
-    if (activity_label_issue(name) or name_key(name) in GENERIC or len(definition.split())<5
-            or name_key(definition)==name_key(name) or (phase and accepted_phase and phase!=accepted_phase)):
-        return 'unusable_name_definition_or_lifecycle'
+    if (activity_label_issue(name) or name_key(name) in GENERIC or not definition
+            or name_key(definition)==name_key(name)):
+        return 'unusable_name_or_definition'
     for decision in decisions:
         if decision['disposition']=='synonym':
             alias = history[decision['candidate_ref']]
             alias_name = alias.get('name')
-            alias_phase = _stage(alias_name)
             if (activity_label_issue(alias_name) or name_key(alias_name) in GENERIC or
-                    (alias.get('candidate_id') not in card['equivalent_source_ids'] and
-                     name_key(alias_name)!=name_key(card['current_name'])) or
-                    (alias_phase and (phase or accepted_phase) and alias_phase!=(phase or accepted_phase))):
+                    alias.get('candidate_id') not in card['equivalent_source_ids']):
                 return 'unsupported_synonym_scope_or_lifecycle'
     return None
 

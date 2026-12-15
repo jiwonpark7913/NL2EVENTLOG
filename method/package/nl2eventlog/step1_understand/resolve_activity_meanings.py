@@ -16,7 +16,7 @@ from nl2eventlog.common.data_dictionary import dictionary_indexes
 from nl2eventlog.common.database_io import quote_identifier as qi
 from nl2eventlog.common.database_io import connect_readonly
 from nl2eventlog.common.event_clock import scoped_event_clock
-VERSION = "activity-semantics-v8-scoped-authority"
+VERSION = "activity-semantics-v9-source-evidence"
 STATUSES = {"supported", "ambiguous", "unresolved", "conflicting"}
 UNRESOLVED_ACTIVITY_LABEL = "Unresolved activity"
 from nl2eventlog.common.llm_usage import DEFAULT_MODEL, chat_settings
@@ -272,6 +272,8 @@ def occurrence_evidence(binding, timestamp, table_dd, column_dd, *, review_suppo
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
     if review_supported and occurrence_time_policy(timestamp)["eligible"]:
         return {"status": "supported", "semantic_type": "occurrence", "reason": "cited_occurrence_judgment"}
+    if binding.get("requires_semantic_interpretation"):
+        return {"status": "unresolved", "semantic_type": "unknown", "reason": "occurrence_interpretation_required"}
     table_text = " ".join(str(table_dd.get(k, "")) for k in ("definition", "description", "row_grain"))
     scoped_text = " ".join(str(item.get("text", "")) for item in additional_evidence)
     # A snapshot attribute elsewhere on the same row does not describe this selector.
@@ -431,20 +433,57 @@ def apply_cited_occurrence_role(timestamp, decision, event_definition_id):
 def _column_review_payload(binding, timestamp, table, dd):
     """PURPOSE: Scope one column definition's public evidence for model interpretation.
     INPUT: Column-kind binding, its TimestampUnit, physical Table and normalized DD.
-    OUTPUT: JSON payload with table-scoped DD statements and structural key/FK/time-role facts only.
+    OUTPUT: Verbatim source statements with a name-independent selector, key metadata and observations.
     """
     from nl2eventlog.step1_understand.detect_and_normalize_timestamps import occurrence_time_policy
-    return {'event_definition_id': binding["id"], "table": binding["table"],
+    indexes = dictionary_indexes(dd)
+    alpha = binding.get("alpha", {})
+    table_name = binding["table"]
+    columns = [*timestamp.get("columns", []), *([alpha["column"]] if alpha.get("column") else [])]
+    source_columns = [indexes["columns"][(table_name, column)] for column in dict.fromkeys(columns)
+                      if (table_name, column) in indexes["columns"]]
+    raw = str(alpha["value"]) if alpha.get("kind") == "value" else None
+    carrier_doc = indexes["columns"].get((table_name, alpha.get("column")), {})
+    code_ref = f"{carrier_doc['id']}:code:{raw}" if raw is not None and carrier_doc.get("id") else None
+    statements = [
+        s for s in _activity_evidence(dd, binding)
+        if (s["id"] == code_ref if s.get("field") == "code_meaning"
+            else "code" not in s or (s.get("column") == alpha.get("column") and s["code"] == raw))
+    ]
+    evidence = {s["id"]: s["text"] for s in statements}
+    table_doc = indexes["tables"].get(table_name, {})
+    for document in [table_doc, *source_columns]:
+        if document.get("id") and document.get("definition"):
+            evidence[document["id"]] = document["definition"]
+    clock_columns = set(timestamp.get("columns", ()))
+    clock_refs = {s["id"] for s in statements if s.get("table") == table_name
+                  and s.get("column") in clock_columns and "code" not in s
+                  and s.get("field") != "code_meaning"}
+    carrier_refs = {s["id"] for s in statements if s.get("table") == table_name
+                    and alpha.get("column") is not None and s.get("column") == alpha["column"]}
+    for document in source_columns:
+        if document.get("id") in evidence:
+            if document["column"] in clock_columns:
+                clock_refs.add(document["id"])
+            if document["column"] == alpha.get("column"):
+                carrier_refs.add(document["id"])
+    return {'event_definition_id': binding["id"], "table": table_name,
             "timestamp_unit": {k: timestamp.get(k) for k in
-                               ("ts_id", "columns", "json_path", "semantic_role", "role_status", "detected_format")},
+                               ("ts_id", "columns", "json_path", "semantic_role", "role_status", "detected_format",
+                                "parse_ratio", "timezone", "precision")},
             "occurrence_time_policy": occurrence_time_policy(timestamp)["status"],
-            "occurrence_condition": {"selector": binding.get("alpha"),
-                                     "conditions": binding.get("documented_source_conditions", [])},
+            "occurrence_condition": {"selector": {k: alpha.get(k) for k in ("kind", "column", "value")},
+                                     "conditions": binding.get("documented_source_conditions", []),
+                                     "requires_populated_timestamp": True},
             "structure": {"primary_key": list(table.primary_key) if table else [],
                           "unique_keys": [list(k) for k in table.unique_keys] if table else [],
-                          "foreign_keys": deepcopy(table.foreign_keys) if table else []},
-            "evidence": [{"id": s["id"], "text": s["text"]} for s in
-                         _activity_evidence(dd, binding)]}
+                          "foreign_keys": deepcopy(table.foreign_keys) if table else [],
+                          "declared_types": {c.name: c.declared_type for c in table.columns
+                                             if c.name in columns} if table else {}},
+            "observations": binding.get("candidate_observations", []),
+            "clock_evidence_ids": sorted(clock_refs),
+            "carrier_evidence_ids": sorted(carrier_refs),
+            "evidence": [{"id": ref, "text": text} for ref, text in evidence.items()]}
 
 
 def _activity_evidence(dd, binding):
@@ -453,9 +492,8 @@ def _activity_evidence(dd, binding):
     global rules enter only when they explicitly mention the table, carrier, value or activity label.
     """
     alpha = binding.get("alpha", {})
-    terms = {str(binding.get("table", "")), str(alpha.get("column", "")),
-             str(alpha.get("value", "")), str(binding.get("activity_label", "")),
-             str(alpha.get("name", ""))}
+    terms = {str(binding.get("table", "")), str(alpha.get("column", "")), str(alpha.get("value", "")),
+             *map(str, binding.get("occurrence_time_source", {}).get("columns", []))}
     terms = {term.casefold().strip() for term in terms if len(term.strip()) >= 3}
     selected = []
     for statement in dd.get("semantic_statements", []):
@@ -526,24 +564,23 @@ def _llm_column_resolution(payload, llm, model, cache):
             if issue:
                 raise ValueError("activity_label_" + issue)
             own = {f"C:{payload['table']}.{c}" for c in payload["timestamp_unit"].get("columns") or []}
-            clock_refs = {key for key in evidence if key in own or key.rsplit(":", 1)[0] in own}
+            clock_refs = set(payload.get("clock_evidence_ids", (
+                key for key in evidence if key in own or key.rsplit(":", 1)[0] in own)))
             if not any(c["evidence_id"] in clock_refs for c in citations):
                 raise ValueError("citation_does_not_cover_timestamp_column")
             if value['occurrence'] == 'supported' and value['time_role'] == 'business_occurrence':
-                from nl2eventlog.step1_understand.detect_and_normalize_timestamps import (
-                    cited_occurrence_clock_supported, clock_evidence_conflicts, occurrence_time_policy)
+                from nl2eventlog.step1_understand.detect_and_normalize_timestamps import clock_evidence_conflicts
                 unit = payload['timestamp_unit']
-                clock_text = [evidence[key] for key in sorted(clock_refs)]
-                if clock_evidence_conflicts(payload['table'], unit['columns'], clock_text):
+                if not column_review_eligible(unit):
+                    raise ValueError('semantic:unsupported_time_role_revision')
+                if clock_evidence_conflicts(payload['table'], unit['columns'],
+                                            [evidence[key] for key in sorted(clock_refs)]):
                     raise ValueError('clock_evidence_conflicts_with_occurrence')
-                if not occurrence_time_policy(unit)['eligible']:
-                    own_quotes = ' '.join(cite['quote'] for cite in citations if cite['evidence_id'] in clock_refs)
-                    if not cited_occurrence_clock_supported(payload['table'], unit['columns'], own_quotes, clock_text):
-                        raise ValueError('semantic:unsupported_time_role_revision')
             if row:
                 carrier_id = f"C:{payload['table']}.{row['column']}"
-                if not any(c['evidence_id'] == carrier_id or c['evidence_id'].startswith(carrier_id + ':')
-                           for c in citations):
+                carrier_refs = set(payload.get("carrier_evidence_ids", (
+                    ref for ref in evidence if ref == carrier_id or ref.startswith(carrier_id + ':'))))
+                if not any(c["evidence_id"] in carrier_refs for c in citations):
                     raise ValueError('citation_does_not_cover_activity_carrier')
         if cache is not None:
             cache[key] = deepcopy(value)
@@ -707,7 +744,8 @@ def attach_activity_semantics(db_path: Path, bindings, tables, timestamps, dd, *
                 result['candidates'] = []
                 method = 'revalidated_definition_review'
             relationship = binding.get('carrier_clock_relationship', {})
-            if relationship.get('status') == 'supported' and result['status'] == 'supported':
+            if (relationship.get('status') == 'supported' and result['status'] == 'supported'
+                    and not saved and reviewed is None and method != 'evidence_grounded_llm_row'):
                 result['code_meaning'] = relationship['label']
                 if relationship.get('reason') == 'cited_value_timestamp_relationship':
                     column_occurrence_supported = True

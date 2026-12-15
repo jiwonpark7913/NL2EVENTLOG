@@ -1,34 +1,56 @@
 {
   "name": "NL2EventLog",
-  "version": "1.2.4",
+  "version": "1.2.3",
   "status": "frozen",
-  "date_utc": "2026-12-10",
+  "date_utc": "2026-12-07",
+  "method_tag": "nl2eventlog-v1.2.3",
   "previous_public_tag": "nl2eventlog-v1.2.2",
   "method": {
-    "method": "1.2.4",
-    "source_sha256": "2bc54c210da557bf2f893815019d6640f8685eeae2f9329dafb151d0b5ba7b92",
-    "prompt_sha256": "b7d717f9f0850781873e3d01b491adef20d180ad9aeb053728bc526463138e4b",
-    "runtime_settings_sha256": "bb89ad25dc493ae959509ac9e9ddbb508627234b65ae8e6f701543e89c94d45d",
+    "method": "1.2.3",
+    "source_sha256": "d471609ccbeba3f1eda8d7a1acd1e0eff90c43d73a4845b3365f5817b257085c",
+    "prompt_sha256": "bbbde0ba6fc1ccbb8a228710f69e0f5fea0726306826b66c2bfcd5087d8170e1",
+    "runtime_settings_sha256": "dcacdbb066dd04628265c9aa86ea325a099c52265832177614008625afaa98ac",
     "schema_sha256": "c5908a3059f7d2850259227d439b2bf3a3dd94b37ff088b224ddbc63825059a3"
   },
-  "frozen_source": {
-    "method_commit": "c5155a0a1504e3b109ee418ef6c26ed394a525bb",
-    "method_package_tree": "028e7a90134f34dc05c0f600084fa20250b2ad32"
+  "approved_predecessor": {
+    "method_commit": "acc49191e7c1b0ef5ed4f02a03ce3ccc3f708216",
+    "method_tag": "nl2eventlog-v1.2.2",
+    "release_identity": {
+      "method": "1.2.2",
+      "source_sha256": "eb35fd02c4f03b2a7184acd6f435f4ebe2278c8c3258bb952eaa4c0ac1ae99a0",
+      "prompt_sha256": "bbbde0ba6fc1ccbb8a228710f69e0f5fea0726306826b66c2bfcd5087d8170e1",
+      "runtime_settings_sha256": "dcacdbb066dd04628265c9aa86ea325a099c52265832177614008625afaa98ac",
+      "schema_sha256": "c5908a3059f7d2850259227d439b2bf3a3dd94b37ff088b224ddbc63825059a3"
+    },
+    "freeze_manifest_sha256": "84802681c43d3e660c93ea058829e44d1a9f9a3fb3286320cd5babd2a8f2c990"
   },
   "changes": [
-    "Construct and validate canonical Event Definitions and preserve executable events when optional Activity naming fails.",
-    "Retain EEG-based revision and validated Partial Execution.",
-    "Remove Direct extraction fallback from Native execution and reject enabled legacy or unknown recovery options."
+    "Keep source-clock behavior from v1.2.2.",
+    "Preserve physical key storage class and values across attribution and extraction, with reversible extended JSON key scalars.",
+    "Preserve all structured identity conflict coordinates and localize them to the EDs that produced each occurrence.",
+    "Distinguish live validation limits from observed data violations, preserving the existing publication gates and limits.",
+    "Use the same registered-clock evaluator across the bundled CLI and independent grading."
   ],
   "eeg_graph_schema": 9,
-  "execution_spec_sha256": "b031de0c95c4523a6523a1a50fe3bf8bbfa7d8c9f1cec9c51ceb075127f1d4c4",
+  "execution_spec_sha256": "cd6412151fb72406b42881eb3198d6d0ad76e3a63a19d6002baeb3345fe6fc64",
   "locked_dependencies": {
     "requirements.lock": "0464039389d4ad46dbdee2f3af6e1917bb270fc266f90e9d667cc6de82dd12b0",
     "requirements-embedding.lock": "baf646fb0a9091048816a120c1f96e25a763c7b3d0c7184b3f237c70fc66b348"
   },
+  "evaluator": {
+    "version": "nl2eventlog-physical-evaluator-v2",
+    "timestamp_policy": "registered-clock-v2",
+    "freeze_manifest_sha256": "fdfb0b1ea0835bc0d10dee2894a6a679284a4e98436d523522c08969f00bda3b"
+  },
   "verification": {
     "command": "python -m pytest -q -p no:cacheprovider tests (with external sockets disabled)",
-    "passed": 233,
-    "subtests_passed": 14
+    "passed": 193,
+    "subtests_passed": 14,
+    "predecessor_espec_replay_checks": 1,
+    "predecessor_espec_replay_equal_rows": 200,
+    "probe_budget_minimum_reproductions": 2,
+    "performance_evaluation_run": false,
+    "new_provider_calls": 0,
+    "predecessor_eeg_and_index_snapshot_checks": 1
   }
 }

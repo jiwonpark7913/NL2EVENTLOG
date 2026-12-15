@@ -170,7 +170,21 @@ def test_fresh_pipeline_applies_review_to_display_without_changing_paths(tmp_pat
         """Reuse core fixture behavior and emit tested canonical display decisions."""
         def create(self, **request):
             """PURPOSE: Serve the new Step 1 role. INPUT: SDK request. OUTPUT: Local response."""
-            if request['response_format']['json_schema']['name']!='canonical_activity_naming':
+            role = request['response_format']['json_schema']['name']
+            if role == 'column_activity_semantics':
+                body = request['messages'][-1]['content']
+                packet = json.loads(body.split('\n', 1)[1].rsplit('\n', 1)[0])
+                column = packet['timestamp_unit']['columns'][0]
+                ref = f'C:work.{column}'
+                quote = next(item['text'] for item in packet['evidence'] if item['id'] == ref)
+                decision = dict(status='supported', activity_name={
+                    'started_at': 'Work started', 'finished_at': 'Work completed'}[column],
+                    occurrence='supported', time_role='business_occurrence',
+                    reason='The clock defines this phase of the work.',
+                    citations=[{'evidence_id': ref, 'quote': quote}])
+                return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+                    content=json.dumps(decision)))], usage=None)
+            if role != 'canonical_activity_naming':
                 return super().create(**request)
             packet=json.loads(request['messages'][-1]['content'])
             results=[]
@@ -194,7 +208,7 @@ def test_fresh_pipeline_applies_review_to_display_without_changing_paths(tmp_pat
                 raise TimeoutError('fixture timeout')
             return super().create(**request)
 
-    config=DbuConfig(repair=False,semantic_signatures=False,activity_semantic_review_budget=0)
+    config=DbuConfig(repair=False,semantic_signatures=False)
     base=to_runtime_graph(build_evidence_graph(db,dd,replace(config,canonical_naming=False),BuildClient()),db)
     named=to_runtime_graph(build_evidence_graph(db,dd,config,BuildClient()),db)
     assert base['attribution_paths']==named['attribution_paths']
@@ -287,7 +301,7 @@ def test_compared_clock_supports_only_a_related_concept():
     ('missing_batch', 'missing_or_duplicate_response', 2),
     ('bad_schema', 'invalid_response_schema', 2),
     ('foreign_evidence', 'invalid_evidence_or_reason', 2),
-    ('wrong_stage', 'unusable_name_definition_or_lifecycle', 2),
+    ('blank_name', 'unusable_name_or_definition', 2),
 ])
 def test_failed_naming_always_returns_active_owner_names(failure, reason, calls):
     """PURPOSE: Cover bounded failure paths. INPUT: Failed batch, budget or validation. OUTPUT: Names for every owner."""
@@ -307,8 +321,8 @@ def test_failed_naming_always_returns_active_owner_names(failure, reason, calls)
                 del row['business_definition']
             elif failure=='foreign_evidence':
                 row['evidence_ids'] = ['foreign:evidence']
-            elif failure=='wrong_stage':
-                row['canonical_name'] = 'Goods retrieval completed'
+            elif failure=='blank_name':
+                row['canonical_name'] = ' '
         return rows
 
     data = inputs()
