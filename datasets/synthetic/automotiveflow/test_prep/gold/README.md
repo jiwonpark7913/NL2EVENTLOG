@@ -1,3 +1,11 @@
 # AutomotiveFlow v4.3 — reference event logs
 
-Gold occurrence version: v3 (unchanged). `gold/AF001.csv` through `gold/AF100.csv` contain three columns: case_id, activity, timestamp. 100 requests cover 60 distinct scenarios; duplicate reference logs across paraphrases are intentional. 523,131 request-weighted event rows, 313,298 distinct-scenario event rows. Preserve duplicate triples and complete case keys. Gold files are evaluator-only inputs, not extraction model inputs. The frozen v6 and v7 Self-Match both passed 100/100 Physical Exact and Joint Exact. See the [Validation Report](../validation/Validation_Report.md) and [frozen evaluation configuration](../evaluator/official_evaluation_config.json).
+The Gold directory contains AF001.csv through AF100.csv, with three columns: `case_id`, `activity`, and `timestamp`.
+
+| Requests | Distinct scenarios | Scenario-level event rows | Request-weighted event rows |
+|---:|---:|---:|---:|
+| 100 | 60 | 313,298 | 523,131 |
+
+Requests belonging to the same reference scenario may share reference event logs. Preserve duplicate triples and complete case keys.
+
+Gold files are evaluator-only inputs, not extraction model inputs. See the [Gold release manifest](gold_release.json), [checksums](SHA256SUMS.txt), and [evaluation configuration](../evaluator/official_evaluation_config.json).

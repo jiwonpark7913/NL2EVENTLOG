@@ -1,22 +1,23 @@
 # Thesis evaluation datasets
 
-AirlineFlow is owner-approved under **`testdata`**. AutomotiveFlow v4.3 is frozen under **`test_prep`** with official v6 and v7 Self-Match PASS. CommerceFlow remains under `test_prep` pending final approval.
+NL2EventLog uses three synthetic relational database benchmarks representing airline operations, automotive manufacturing, and e-commerce fulfillment. Each dataset includes a SQLite database, a data dictionary, a database schema, natural-language event log extraction requests, and reference event logs for evaluation.
 
-Each benchmark comprises a fixed relational database, descriptive DD, natural-language requests and separately managed reference event logs. The ERDs describe physical schemas, not EEGs or Gold.
+## Dataset statistics
 
-| Dataset | Snapshot | Requests | EE / EI / IE | Public SQLite | ERD |
-|---|---|---:|---|---|---|
-| [AirlineFlow](synthetic/airlineflow/testdata/) | L15, 80,077 rows | 50 | 50 / 0 / 0 | [database.sqlite](synthetic/airlineflow/testdata/model_inputs/database.sqlite) | [Human review (includes ERD)](synthetic/airlineflow/testdata/validation/Human_Review.html) |
-| [AutomotiveFlow v4.3](synthetic/automotiveflow/test_prep/) | Reduced-50, 33,382 rows | 100 | 75 / 17 / 8 | [database.sqlite](synthetic/automotiveflow/test_prep/model_facing/database.sqlite) | [Overview](synthetic/automotiveflow/test_prep/erd/ERD_Overview.svg) |
-| [CommerceFlow](synthetic/commerceflow/test_prep/) | L23, 94,896 rows | 120 | 75 / 25 / 20 | [database.sqlite](synthetic/commerceflow/test_prep/databases/L23/database.sqlite) | [L23 ERD](synthetic/commerceflow/test_prep/erd/ERD_L23.svg) |
+| Dataset | Snapshot | Tables | Columns | Rows | Requests | Scenarios | EE / EI / IE |
+|---|---|---:|---:|---:|---:|---:|---:|
+| [AirlineFlow](synthetic/airlineflow/testdata/) | L15 | 15 | 125 | 80,077 | 50 | 36 | 50 / 0 / 0 |
+| [AutomotiveFlow](synthetic/automotiveflow/test_prep/) | Reduced-50 (v4.3) | 41 | 281 | 33,382 | 100 | 60 | 75 / 17 / 8 |
+| [CommerceFlow](synthetic/commerceflow/test_prep/) | L23 (R23.9) | 23 | 201 | 94,896 | 120 | 70 | 77 / 23 / 20 |
 
-EE: case and activities explicit; EI: case explicit, activities implicit; IE: case implicit, activities explicit. These are registered design labels; independent semantic review remains separate. Send only the request text to the model.
+Request types: EE = explicit case and activities; EI = explicit case, implicit activities; IE = implicit case, explicit activities.
 
-## How to use
+## Dataset access
 
-1. Select a dataset README and pin the repository commit and DD edition.
-2. Download the SQLite snapshot from the pinned commit and verify its SHA-256 against the release manifest.
-3. Verify DB, DD, schema and request provenance. Obtain evaluator-only material separately, check the release’s evaluation status and run [preflight](../AGENTS.md).
-4. Build an EEG once on the DB/DD, then run requests against the same snapshot.
+| Dataset | SQLite database | Data dictionary | Requests | ERD |
+|---|---|---|---|---|
+| AirlineFlow | [SQLite](synthetic/airlineflow/testdata/model_inputs/database.sqlite) | [JSON](synthetic/airlineflow/testdata/model_inputs/data_dictionary.json) | [CSV](synthetic/airlineflow/testdata/model_inputs/requests.csv) | [ERD (HTML)](synthetic/airlineflow/testdata/validation/Human_Review.html) |
+| AutomotiveFlow | [SQLite](synthetic/automotiveflow/test_prep/model_facing/database.sqlite) | [JSON](synthetic/automotiveflow/test_prep/model_facing/data_dictionary.json) | [CSV](synthetic/automotiveflow/test_prep/queries/requests.csv) | [ERD (SVG)](synthetic/automotiveflow/test_prep/erd/ERD_Overview.svg) |
+| CommerceFlow | [SQLite](synthetic/commerceflow/test_prep/databases/L23/database.sqlite) | [JSON](synthetic/commerceflow/test_prep/databases/L23/data_dictionary.json) | [CSV](synthetic/commerceflow/test_prep/CommerceFlow_R23_Queries_Only.csv) | [ERD (SVG)](synthetic/commerceflow/test_prep/erd/ERD_L23.svg) |
 
-See [archived datasets](../old/datasets/) for historical research, not current evaluation.
+The ERDs describe the physical relational schemas. Each dataset directory provides its release manifest and checksums for identifying the corresponding files. Reference event logs (Gold) and evaluator-only assets must remain separate from model inputs and retrieval. For experiment input requirements, see [repository instructions](../AGENTS.md).

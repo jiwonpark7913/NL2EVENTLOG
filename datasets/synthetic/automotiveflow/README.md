@@ -1,3 +1,5 @@
 # AutomotiveFlow
 
-Current thesis benchmark: [test_prep (Reduced-50)](test_prep/). The [public SQLite snapshot](test_prep/model_facing/database.sqlite) contains 33,382 rows. The Full 65,493-row release is archived under [old](../../../old/datasets/synthetic/automotiveflow/v1_0_final/) and must not replace the reduced snapshot.
+Synthetic automotive manufacturing, including sales, procurement, production, quality inspection, and delivery.
+
+[AutomotiveFlow Reduced-50 (v4.3)](test_prep/) contains 41 tables, 281 columns, 33,382 rows, and 100 natural-language requests. This is the thesis database snapshot.
