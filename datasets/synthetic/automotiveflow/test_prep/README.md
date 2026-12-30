@@ -8,11 +8,11 @@ Synthetic automotive manufacturing across sales, procurement, production, qualit
 |---:|---:|---:|---:|---:|---:|---:|
 | 41 | 281 | 33,382 | 67 | 100 | 60 | 75 / 17 / 8 |
 
-The Reduced-50 snapshot is the thesis database. The ERDs describe the shared relational schema; some row-count annotations refer to the Full snapshot.
+The Reduced-50 snapshot is the thesis database. The ERD row counts refer to this 33,382-row snapshot.
 
 ## Entity–relationship diagram
 
-![AutomotiveFlow shared-schema overview](erd/ERD_Overview.svg)
+![AutomotiveFlow Reduced-50 schema overview](erd/ERD_Overview.svg)
 
 [Detailed column-level ERD](erd/ERD_Detail.svg) · [Subsystem diagrams](erd/README.md)
 
