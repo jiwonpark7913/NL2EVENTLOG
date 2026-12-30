@@ -26,7 +26,7 @@ Synthetic e-commerce order-to-fulfillment operations: customer and seller onboar
 
 [Release metadata](release.json) · [File checksums](SHA256SUMS.txt)
 
-The CSV `query_type` field identifies the request type.
+The CSV `query_type` field identifies the request type. The cohort comprises 77 EE (64%), 23 EI (19%), and 20 IE (17%) requests. Request identifiers are stable; use the `query_type` field rather than the identifier suffix for classification.
 
 ## Reference event logs
 

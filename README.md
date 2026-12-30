@@ -18,19 +18,15 @@ Different case perspectives reuse the same event definitions. Distinct source oc
 
 ## Thesis benchmark datasets
 
-AirlineFlow dataset design is frozen in **`testdata`**. AutomotiveFlow v4.3 is frozen under **`test_prep`** with official v6 and v7 Self-Match PASS. CommerceFlow remains under `test_prep` pending final approval.
+| Dataset | Domain | Tables | Columns | Rows | Requests | Scenarios | EE / EI / IE |
+|---|---|---:|---:|---:|---:|---:|---:|
+| [AirlineFlow L15](datasets/synthetic/airlineflow/testdata/) | Airline operations | 15 | 125 | 80,077 | 50 | 36 | 50 / 0 / 0 |
+| [AutomotiveFlow Reduced-50 (v4.3)](datasets/synthetic/automotiveflow/test_prep/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | 60 | 75 / 17 / 8 |
+| [CommerceFlow R23.9 (L23)](datasets/synthetic/commerceflow/test_prep/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | 70 | 77 / 23 / 20 |
 
-| Dataset | Domain | Tables | Columns | Rows | Requests | Access |
-|---|---|---:|---:|---:|---:|---|
-| [AirlineFlow L15](datasets/synthetic/airlineflow/testdata/) | Airline operations | 15 | 125 | 80,077 | 50 | [Public SQLite](datasets/synthetic/airlineflow/testdata/model_inputs/database.sqlite) and inputs |
-| [AutomotiveFlow Reduced-50](datasets/synthetic/automotiveflow/test_prep/) | Automotive manufacturing | 41 | 281 | 33,382 | 100 | [Public SQLite](datasets/synthetic/automotiveflow/test_prep/model_facing/database.sqlite), DD, schema and requests |
-| [CommerceFlow R23.9](datasets/synthetic/commerceflow/test_prep/) | Commerce and logistics | 23 | 201 | 94,896 | 120 | [Public SQLite](datasets/synthetic/commerceflow/test_prep/databases/L23/database.sqlite), DD, schema and requests |
+Request types: EE = explicit case and activities; EI = explicit case, implicit activities; IE = implicit case, explicit activities. CommerceFlow contains 77 EE (64%), 23 EI (19%), and 20 IE (17%) requests.
 
-### Thesis Table 5.2 — Evaluation databases
-
-The table above records the current registered database sizes and request counts for Table 5.2 (AirlineFlow: 50, not the archived 57). AirlineFlow L15's intended final cohort is 50 EE requests across 36 reference scenarios; the dataset design is owner-approved as `testdata-50-v2` (50 EE requests, 36 scenarios). The final release changes only four DD descriptions and retains three other descriptions containing `actual` verbatim. The final release is published under `datasets/synthetic/airlineflow/testdata/` with separated model inputs and Gold. Frozen-evaluator integration remains pending. AutomotiveFlow figures refer to the frozen [v4.3 release](datasets/synthetic/automotiveflow/test_prep/release.json). CommerceFlow figures refer to its registered snapshot and cohort pending final release approval. Update this table if a subsequent frozen release changes these counts. Gold and reference artifacts must remain outside the model input directory and execution context, even when published for reproducibility.
-
-These are simulated operational snapshots. The [dataset catalog and ERDs](datasets/README.md) provide access and validation information. Verify each download against its release manifest. Obtain matching evaluator artifacts separately and follow the dataset’s evaluation requirements.
+These are simulated operational snapshots. See the [dataset catalog](datasets/README.md) for SQLite databases, data dictionaries, requests, ERDs, and reference event logs. Verify each download against its release manifest, and keep Gold and evaluator-only artifacts outside model inputs and retrieval.
 
 ## Quick start
 
