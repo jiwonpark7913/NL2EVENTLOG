@@ -67,16 +67,16 @@
           "exact": 100,
           "fn": 0,
           "fp": 0,
-          "macro_f1": 1.0,
-          "micro_f1": 1.0,
+          "macro_f1": 1,
+          "micro_f1": 1,
           "tp": 523131
         },
         "joint": {
           "exact": 100,
           "fn": 0,
           "fp": 0,
-          "macro_f1": 1.0,
-          "micro_f1": 1.0,
+          "macro_f1": 1,
+          "micro_f1": 1,
           "tp": 523131
         },
         "timeouts": 0,
@@ -92,16 +92,16 @@
           "exact": 100,
           "fn": 0,
           "fp": 0,
-          "macro_f1": 1.0,
-          "micro_f1": 1.0,
+          "macro_f1": 1,
+          "micro_f1": 1,
           "tp": 523131
         },
         "joint": {
           "exact": 100,
           "fn": 0,
           "fp": 0,
-          "macro_f1": 1.0,
-          "micro_f1": 1.0,
+          "macro_f1": 1,
+          "micro_f1": 1,
           "tp": 523131
         },
         "timeouts": 0,
@@ -118,57 +118,14 @@
   "dd_revision": {
     "id": "Automotive_vf-mixed-clock-v1",
     "date": "2026-12-13",
-    "previous_edition": "Automotive_vf",
     "source_commit": "43f74670f0fc8c03fe4aedc8f6a42ac853d4de6e",
-    "previous_dd_sha256": "ca0e1700796973923e4f6ebe8fa1896e857b7981d47d81f61cdc43e2df95f78a",
     "current_dd_sha256": "5ca913ae4bbfcbb14335c933e8cbe20e0d27a467d7faa34e75639aeda534b6ef",
-    "source_population": "76 archived timestamp definitions beginning with Actual; not a count of all timestamp fields",
-    "actual_restored": 20,
-    "semantic_clarification_without_actual": 25,
-    "unchanged_varied_wording": 31,
-    "description_changes": 45,
-    "change_log": "DD_CHANGES.json",
-    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; JSON_MD_AGREEMENT_FOR_EDITED_FIELDS_PASS; SEMANTIC_REVIEW_AND_MODEL_REGRESSION_NOT_RUN",
-    "selection_policy": "Describe business milestones and distinct physical, administrative, and system-recording times in natural language. Do not provide extraction instructions. No selection based on observed model performance."
+    "validation": "DESCRIPTION_ONLY_STRUCTURAL_COMPARISON_PASS; JSON_MD_AGREEMENT_FOR_EDITED_FIELDS_PASS; SEMANTIC_REVIEW_AND_MODEL_REGRESSION_NOT_RUN"
   },
   "request_revision": {
     "id": "test_prep-query-v4.3",
     "date": "2026-12-14",
     "source_commit": "f35e2dba4b99bb652eb03d6f799b86b484ed616e",
-    "previous_revision": {
-      "id": "test_prep-query-gold-v3",
-      "date": "2026-12-13",
-      "source_commit": "d3082b12e9a49a6287c2360dcc3bed02454bafb0",
-      "previous_revision": {
-        "id": "test_prep-query-gold-v2",
-        "date": "2026-12-13",
-        "source_commit": "6256a97032585a990db82ba415297c1d28355a44",
-        "previous_revision": {
-          "id": "test_prep-query-gold-v1",
-          "date": "2026-12-13",
-          "source_commit": "ce5a93fd3e4d231ce010b1e6480fee15de189a2a",
-          "changed_requests": 4,
-          "total_requests": 100,
-          "previous_csv_sha256": "3e3ec298982eeae25ac60729c4f4efc743e58b36f3f43d451b796c28c3a64b66",
-          "previous_jsonl_sha256": "9887cb153f2f03cbb201f3706abbe2ab09665088496a7e5c49da33692fd6e1fb",
-          "change_log": "REQUEST_CHANGES.json",
-          "independent_class_review": "PENDING"
-        },
-        "changed_requests": 9,
-        "total_requests": 100,
-        "previous_csv_sha256": "57379c668c5edcac275132b2c1e2ea826123362afab49076417715108a66143a",
-        "previous_jsonl_sha256": "ba38dd39d8a0107f8ea99318d15ece96bf204c6db7aeb5d31306b05e01a860a2",
-        "change_log": "REQUEST_CHANGES.json",
-        "independent_class_review": "PENDING"
-      },
-      "changed_requests": 5,
-      "total_requests": 100,
-      "previous_csv_sha256": "10c366286913c966774b88457e95dbd2dac0c8f6ad0288a1ae3242d19d685b08",
-      "previous_jsonl_sha256": "76f42fc556d9cd3b0bb6cbc642b555b1f4f065962fafb4028071fcffc0ed1e3c",
-      "change_log": "REQUEST_CHANGES.json",
-      "independent_class_review": "PENDING"
-    },
-    "changed_requests": 50,
     "total_requests": 100,
     "scenario_count": 60,
     "classification_aggregate": {
@@ -176,10 +133,23 @@
       "EI": 17,
       "IE": 8
     },
-    "previous_csv_sha256": "8607bf0be58c6fd9fd5af0da63f341b703bbf26d86e2e1a22b698c023bf6ed02",
-    "previous_jsonl_sha256": "5a1b062e8ca7f62e1a4d891ef858f07e3c2571e340618b476b463ae3749bdc31",
-    "change_log": "REQUEST_CHANGES.json",
     "semantic_review_status": "completed; request wording revised and adjudicated; reference event occurrences unchanged from v3"
   },
-  "official_evaluation_ready": true
+  "official_evaluation_ready": true,
+  "provenance_archive": {
+    "description": "Immutable records of the previous release metadata and the full request and data dictionary revision history.",
+    "commit": "37f32dc5fae10a90cc3a7ebaa95a6abf9ce35d61",
+    "release_metadata": {
+      "url": "https://github.com/jiwonpark7913/NL2EVENTLOG/blob/37f32dc5fae10a90cc3a7ebaa95a6abf9ce35d61/datasets/synthetic/automotiveflow/test_prep/release.json",
+      "sha256": "75827fda4f092758eec3ac194d193253ae452ff1e8eb3820cfe7f2b9a6d739bd"
+    },
+    "request_revision_history": {
+      "url": "https://github.com/jiwonpark7913/NL2EVENTLOG/blob/37f32dc5fae10a90cc3a7ebaa95a6abf9ce35d61/datasets/synthetic/automotiveflow/test_prep/REQUEST_CHANGES.json",
+      "sha256": "5691832394d1f8518f75aa2d20e337211b288b832541159f03fbb65b635cfbf7"
+    },
+    "dictionary_revision_history": {
+      "url": "https://github.com/jiwonpark7913/NL2EVENTLOG/blob/37f32dc5fae10a90cc3a7ebaa95a6abf9ce35d61/datasets/synthetic/automotiveflow/test_prep/DD_CHANGES.json",
+      "sha256": "66680ed9b9bdeba077b2bf91a1e0d3f203da55b8358e159a1ad6af71a8c04f1d"
+    }
+  }
 }
