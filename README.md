@@ -2,7 +2,7 @@
 
 **Understand the Database Once, Extract on Demand**
 
-NL2EventLog extracts case-centric event logs from a relational database and a natural-language process-analysis request. It accompanies the POSTECH master's thesis of the same title by Jiwon Park (2026).
+NL2EventLog extracts case-centric event logs from a relational database and a natural-language process-analysis request. It accompanies Jiwon Park's POSTECH master's thesis, *A Method for Extracting Event Logs from Relational Databases Based on Natural Language Requests* (2027).
 
 ## Method
 
@@ -71,4 +71,4 @@ Keep reference SQL, occurrence ledgers, Gold and evaluator metadata outside mode
 
 ## Citation
 
-Cite Jiwon Park, *NL2EventLog: Understand the Database Once, Extract on Demand*, master's thesis, POSTECH (2026), and record the exact repository commit and dataset/DD edition. No DOI is asserted here.
+Cite Jiwon Park, *A Method for Extracting Event Logs from Relational Databases Based on Natural Language Requests*, master's thesis, POSTECH (2027), and record the exact repository commit and dataset/DD edition. No DOI is asserted here.
