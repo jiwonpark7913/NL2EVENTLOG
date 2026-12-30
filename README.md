@@ -26,6 +26,8 @@ Different case perspectives reuse the same event definitions. Distinct source oc
 
 Request types: EE = explicit case and activities; EI = explicit case, implicit activities; IE = implicit case, explicit activities. CommerceFlow contains 77 EE (64%), 23 EI (19%), and 20 IE (17%) requests.
 
+See [detailed dataset characteristics (Thesis Table C.1)](datasets/README.md#dataset-characteristics-table-c1) for the complete comparison of database structure, extraction knowledge, event recording, and request complexity.
+
 These are simulated operational snapshots. See the [dataset catalog](datasets/README.md) for SQLite databases, data dictionaries, requests, ERDs, and reference event logs. Verify each download against its release manifest, and keep Gold and evaluator-only artifacts outside model inputs and retrieval.
 
 ## Quick start
